@@ -1,6 +1,8 @@
 package com.example.hikerview.utils.view;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -38,6 +40,8 @@ public final class DialogUtil {
     }
 
     public void showAsCard(Context context, AlertDialog alertDialog, int w) {
+        // 共用口判活：宿主已销毁则不弹（裸 show 抛 BadToken）；解不出 Activity 时不拦
+        if (hostDead(context)) return;
         useCardBg(alertDialog);
         // 宽在 show 之前落定（值与官形公式一字不变，只是把 show 后改宽挪到 show 前：
         // 首帧默认宽、随后跳到卡片宽＝出框动一下）
@@ -56,6 +60,18 @@ public final class DialogUtil {
 
     private int getPopupWidth(Context context, int w) {
         return (w * ScreenUtil.getScreenMin(context)) / 5;
+    }
+
+    private static boolean hostDead(Context context) {
+        Context c = context;
+        while (c instanceof ContextWrapper) {
+            if (c instanceof Activity) {
+                Activity activity = (Activity) c;
+                return activity.isFinishing() || activity.isDestroyed();
+            }
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return false;
     }
 
     public BasePopupView showCenterList(Context context, String[] list, OnSelectListener listener) {

@@ -164,6 +164,7 @@ public class PlayerChooser {
             try {
                 pm.getPackageInfo(pkg, 1);
             } catch (PackageManager.NameNotFoundException e) {
+                android.util.Log.e("PlayerChooser", "PlayerChooser.appInstalledOrNot failed", e);
                 return false;
             }
             return true;
@@ -574,6 +575,7 @@ public class PlayerChooser {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (Exception ignored) {
+            android.util.Log.e("PlayerChooser", "PlayerChooser.goWeb failed", ignored);
         }
     }
 

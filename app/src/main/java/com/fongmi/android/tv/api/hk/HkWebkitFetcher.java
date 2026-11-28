@@ -1,9 +1,18 @@
 package com.fongmi.android.tv.api.hk;
 
+import android.app.Activity;
+import android.content.Context;
+import android.net.http.SslError;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.SslErrorHandler;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -12,12 +21,13 @@ import com.fongmi.android.tv.App;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
@@ -29,37 +39,143 @@ import java.util.regex.Pattern;
  *     options.timeout（1000-30000ms，默认 30000ms）；同步等待 CountDownLatch；返回源码字符串。
  *   executeWebRule(url, rule, options)：WebView 里执行另一条 web 规则；同上超时机制。
  * 星辰实现：在主线程创建 WebView（WebView 必须在主线程），用 CountDownLatch 同步等待。
+ * 承载配置补齐（2026-11-27 多多影视批，工单 duoduo-playback-dig-20261127 增补）：
+ *   WebView 装配照官 ArticleWebkitHolder.initWebView 对齐——上下文取当前 Activity
+ *   （官 homeActivity 口径；无 Activity 在位时回落应用上下文，官无此回落支、点名口径）、
+ *   initWebSettings 十项全表、options.js/jsLoadingInject 注入两拍、SSL proceed、
+ *   非 http 址吞下、JS 弹窗三件走官「宿主不在位」cancel 支。官无的自加项两件已摘：
+ *   BlockNetworkImage、onReceivedError 提前收口（错误收口归闩＋超时，与官同）。
  */
 public class HkWebkitFetcher {
 
     // 切后台静默（账 bg-silence-land-20261114 #7）：在册登记——本类
     // 的 WebView 每调现建、错误/完成路自毁，但纯超时路不毁、残件
-    // 会续载。登记只为切后台时把在册的全毁掉（等待线程走既有
-    // 超时/错误收口）；弱引用集，正常自毁的件不留尸。
-    private static final Set<WebView> LIVE_VIEWS =
-            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    // 会续载。登记带每发一只收口旗（等待线程离闩时由该发自己置真）。
+    // 切后台只毁已收口的残件并摘册；在飞取码（闩未裁决）不进销毁
+    // 名单——官 fetcher 无切后台销毁机制，在飞件在后台照常跑完、
+    // 靠自身完成/异常/轮询耗尽路自毁（与官同）。旧形全毁在册且毁后
+    // 不放闩：在飞那发 onPageFinished 永不来、回调永不达，注定回空
+    // 且耗满整闩（duoduo-182-dig 两轮钉死、真机日志坐实触发），改此形。
+    private static final Map<WebView, AtomicBoolean> LIVE_VIEWS =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
-    private static void registerLive(WebView webView) {
-        if (webView != null) LIVE_VIEWS.add(webView);
+    private static void registerLive(WebView webView, AtomicBoolean fetchDone) {
+        if (webView != null) LIVE_VIEWS.put(webView, fetchDone);
     }
 
     /** 切后台调用（须主线程，BackgroundSilence 分发点即主线程）：
-     * 在册 WebView 全 destroy 并清册。新调用只来自前台流，后台
+     * 只 destroy 已收口（等待线程已离闩）的在册残件并摘册；在飞
+     * 取码跳过、留册待其自毁后下轮清。新调用只来自前台流，后台
      * 不新起，本口无需回前台恢复。 */
     public static void destroyLiveOnBackground() {
-        List<WebView> snapshot;
+        List<WebView> snapshot = new ArrayList<>();
         synchronized (LIVE_VIEWS) {
-            snapshot = new ArrayList<>(LIVE_VIEWS);
-            LIVE_VIEWS.clear();
+            Iterator<Map.Entry<WebView, AtomicBoolean>> it = LIVE_VIEWS.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<WebView, AtomicBoolean> entry = it.next();
+                if (entry.getValue().get()) {
+                    snapshot.add(entry.getKey());
+                    it.remove();
+                }
+            }
         }
         for (WebView webView : snapshot) {
-            try { webView.destroy(); } catch (Throwable ignored) {}
+            try { webView.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
         }
     }
 
     private static final int DEFAULT_TIMEOUT = 30000;
     private static final int MIN_TIMEOUT = 1000;
     private static final int MAX_TIMEOUT = 30000;
+
+    /**
+     * 官 WebView 上下文＝Application.getHomeActivity()（规则宿主 Activity）。
+     * 咱家同位取 App.activity()（当前前台 Activity）；不在位时回落应用上下文——
+     * 官此处无回落支（取不到即构造失败），咱家取码有后台发起的调用方（引擎桥），
+     * 全灭不如降级跑，此回落是点名口径、待复核。
+     */
+    private static Context webContext() {
+        Activity activity = App.activity();
+        return activity != null ? activity : App.get();
+    }
+
+    /** 官 ArticleWebkitHolder.initWebView 头段：多进程时才给 WebView 数据目录加后缀；主进程恒不触发。 */
+    private static void applyDataDirectorySuffix(Context ctx) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            String processName = android.app.Application.getProcessName();
+            if (processName != null && !ctx.getPackageName().equals(processName)) {
+                WebView.setDataDirectorySuffix(processName);
+            }
+        }
+    }
+
+    /**
+     * 官 ArticleWebkitHolder.initWebSettings 全表（官包 smali 亲读，与 GitHub 源码
+     * 快照的两处出入听官包：无 setAppCacheEnabled、混合内容无 SDK 门直接置 0）。
+     * 官尾部的 WebViewHelper.addServiceWorkerClient(holder) 是浏览子系统登记，
+     * 取码承载不接（浏览面 HkWebkitHolder 已有同位登记）。
+     */
+    private static void initWebSettings(WebSettings settings) {
+        settings.setJavaScriptEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setAllowUniversalAccessFromFileURLs(true);
+        settings.setDefaultTextEncodingName("UTF-8");
+        settings.setUseWideViewPort(true);
+        settings.setDomStorageEnabled(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+    }
+
+    /** 官 op["js"]（check-cast String）：缺/空回 null，异型照官抛 ClassCastException。 */
+    private static String extraJsOf(Map<String, Object> options) {
+        if (options == null) return null;
+        Object js = options.get("js");
+        if (js != null && !(js instanceof String)) {
+            throw new ClassCastException("js: " + js.getClass().getName() + " cannot be cast to String");
+        }
+        String s = (String) js;
+        return s == null || s.isEmpty() ? null : s;
+    }
+
+    /** 官 op["jsLoadingInject"]（check-cast Boolean）：缺/空回 false，异型照官抛 ClassCastException。 */
+    private static boolean jsLoadingInjectOf(Map<String, Object> options) {
+        if (options == null) return false;
+        Object v = options.get("jsLoadingInject");
+        if (v == null) return false;
+        if (!(v instanceof Boolean)) {
+            throw new ClassCastException("jsLoadingInject: " + v.getClass().getName() + " cannot be cast to Boolean");
+        }
+        return (Boolean) v;
+    }
+
+    /**
+     * 官 $1 WebChromeClient 的取码形：弹窗三件（onJsAlert/onJsConfirm/onJsPrompt）
+     * 在官是 XPopup 对话框、宿主（reference）不在位或 finishing 时一律 result.cancel()
+     * 收口。取码由后台 JS 线程发起、宿主页面不定，给后台取码弹真对话框不取，
+     * 恒走官的「不在位」支：cancel＋返回 true（不落系统默认处理，避免页面 JS
+     * 卡在未决的 alert/confirm 上）。onProgressChanged 官只转发 progressListener，
+     * fetcher 无监听，不覆写。
+     */
+    private static final WebChromeClient HEADLESS_CHROME_CLIENT = new WebChromeClient() {
+        @Override
+        public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+            result.cancel();
+            return true;
+        }
+
+        @Override
+        public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+            result.cancel();
+            return true;
+        }
+
+        @Override
+        public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
+            result.cancel();
+            return true;
+        }
+    };
 
     /** 8.83 fetchCodeByWebView 语义：返回 JS 渲染后的页面源码 */
     public static String fetchCodeByWebView(String url, Map<String, Object> options) {
@@ -78,19 +194,29 @@ public class HkWebkitFetcher {
             String s = (String) cj;
             checkJs = s == null || s.isEmpty() ? null : s;
         }
+        // 官 X5Extra 组装同位：op["js"]（check-cast String）与 op["jsLoadingInject"]
+        // （check-cast Boolean，缺省 false）——holder 在 onPageStarted（仅
+        // jsLoadingInject 时）与 onPageFinished（恒）两拍注入 js。异型照官抛
+        // ClassCastException、由上层 putFunction 的 catch 压成 ""（与 checkJs 同口径）。
+        final String extraJs = extraJsOf(options);
+        final boolean jsLoadingInject = jsLoadingInjectOf(options);
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<String> result = new AtomicReference<>("");
+        // 本发收口旗：等待线程离闩（取回/超时/中断任一）时置真，
+        // 切后台销毁名单只认已收口的残件（见 LIVE_VIEWS 注）。
+        final AtomicBoolean fetchDone = new AtomicBoolean(false);
         Handler mainHandler = new Handler(Looper.getMainLooper());
 
         mainHandler.post(() -> {
             WebView webView = null;
             try {
-                webView = new WebView(App.get());
-                registerLive(webView);
-                webView.getSettings().setJavaScriptEnabled(true);
-                webView.getSettings().setDomStorageEnabled(true);
-                webView.getSettings().setBlockNetworkImage(true);
+                Context ctx = webContext();
+                applyDataDirectorySuffix(ctx);
+                webView = new WebView(ctx);
+                registerLive(webView, fetchDone);
+                initWebSettings(webView.getSettings());
                 applyUa(webView, options);
+                webView.setWebChromeClient(HEADLESS_CHROME_CLIENT);
                 List<?> rules = blockRulesOf(options);
                 WebView finalWv = webView;
                 webView.setWebViewClient(new WebViewClient() {
@@ -104,20 +230,66 @@ public class HkWebkitFetcher {
                     }
 
                     @Override
+                    public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                        // 官 $2.onPageStarted 支：x5Extra.js 非空且 jsLoadingInject 时先注一拍
+                        if (extraJs != null && jsLoadingInject) {
+                            view.evaluateJavascript(extraJs, null);
+                        }
+                        super.onPageStarted(view, url, favicon);
+                    }
+
+                    @Override
                     public void onPageFinished(WebView view, String url) {
+                        // 官序：x5Extra.js 恒注在 finishPageConsumer（取码）之前
+                        if (extraJs != null) {
+                            view.evaluateJavascript(extraJs, null);
+                        }
                         if (checkJs != null) {
                             // 带 checkJs：走官轮询段（条件未成不取码），不走固定延迟
                             pollCheckJs(view, checkJs, 120, result, latch, finalWv);
                             return;
                         }
-                        // 等 JS 渲染完成，延迟 1 秒后取源码
-                        view.postDelayed(() -> fetchOuterHtml(view, result, latch, finalWv), 1000);
+                        // 官形当场取码：官 finishPageConsumer 在 onPageFinished
+                        // 内当场落 fetchCode→fetchCode0 取 outerHTML，零延时
+                        // （官包 WebkitFetcher.smali fetchCode/fetchCode0 亲读）。
+                        // 旧形 postDelayed 固定 1 秒是咱家独有损耗：闩的截止线
+                        // 卡「取回完成」一刻，页内慢回话拖到 29.x 秒才 finish
+                        // 的压线局必过闩回空（duoduo-182-dig2 钉死），摘除。
+                        fetchOuterHtml(view, result, latch, finalWv);
                     }
 
                     @Override
-                    public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                        latch.countDown();
-                        try { finalWv.destroy(); } catch (Throwable ignored) {}
+                    public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                        // 官 $2 同支：无条件 proceed
+                        handler.proceed();
+                    }
+
+                    @Override
+                    public void onReceivedHttpAuthRequest(WebView view, android.webkit.HttpAuthHandler handler, String host, String realm) {
+                        // 官 $2 支的前半：有存档凭据直接 proceed；弹窗支取码承载不落，无凭据 cancel（官无 Activity 支同形）
+                        String username = null;
+                        String password = null;
+                        if (handler.useHttpAuthUsernamePassword() && view != null) {
+                            String[] credentials = view.getHttpAuthUsernamePassword(host, realm);
+                            if (credentials != null && credentials.length == 2) {
+                                username = credentials[0];
+                                password = credentials[1];
+                            }
+                        }
+                        if (username != null && password != null) {
+                            handler.proceed(username, password);
+                        } else {
+                            handler.cancel();
+                        }
+                    }
+
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                        // 官 $2：http 放行（false）；非 http 经 dealLoadUrl 吞下（true）。
+                        // 取码承载无路由面，吞下即其在取码语境的等价形。
+                        String target = request == null || request.getUrl() == null ? "" : request.getUrl().toString();
+                        if (target.startsWith("http")) return false;
+                        return true;
                     }
                 });
                 Map<String, String> hdrs = headersOf(options);
@@ -125,7 +297,7 @@ public class HkWebkitFetcher {
             } catch (Throwable t) {
                 latch.countDown();
                 if (webView != null) {
-                    try { webView.destroy(); } catch (Throwable ignored) {}
+                    try { webView.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
                 }
             }
         });
@@ -134,6 +306,8 @@ public class HkWebkitFetcher {
             latch.await(timeout, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        } finally {
+            fetchDone.set(true);
         }
         String html = result.get();
         return html != null ? html : "";
@@ -157,12 +331,12 @@ public class HkWebkitFetcher {
                     view.postDelayed(() -> pollCheckJs(view, checkJs, retry - 1, result, latch, wv), 250);
                 } else {
                     latch.countDown();
-                    try { wv.destroy(); } catch (Throwable ignored) {}
+                    try { wv.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
                 }
             });
         } catch (Throwable t) {
             latch.countDown();
-            try { wv.destroy(); } catch (Throwable ignored) {}
+            try { wv.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
         }
     }
 
@@ -184,29 +358,36 @@ public class HkWebkitFetcher {
                         result.set(html);
                     }
                     latch.countDown();
-                    try { wv.destroy(); } catch (Throwable ignored) {}
+                    try { wv.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
                 });
         } catch (Throwable t) {
             latch.countDown();
-            try { wv.destroy(); } catch (Throwable ignored) {}
+            try { wv.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
         }
     }
 
     /** 8.83 executeWebRule 语义：在 WebView 里加载 url 后执行 JS 规则，返回执行结果 */
     public static String executeWebRule(String url, String ruleJs, Map<String, Object> options) {
         int timeout = getTimeout(options);
+        // 官 WebkitExecutor 同装配：X5Extra 亦读 js/jsLoadingInject（check-cast 同 fetch 支）
+        final String extraJs = extraJsOf(options);
+        final boolean jsLoadingInject = jsLoadingInjectOf(options);
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<String> result = new AtomicReference<>("");
+        // 本发收口旗：同 fetchCodeByWebView（见 LIVE_VIEWS 注）。
+        final AtomicBoolean fetchDone = new AtomicBoolean(false);
         Handler mainHandler = new Handler(Looper.getMainLooper());
 
         mainHandler.post(() -> {
             WebView webView = null;
             try {
-                webView = new WebView(App.get());
-                registerLive(webView);
-                webView.getSettings().setJavaScriptEnabled(true);
-                webView.getSettings().setDomStorageEnabled(true);
+                Context ctx = webContext();
+                applyDataDirectorySuffix(ctx);
+                webView = new WebView(ctx);
+                registerLive(webView, fetchDone);
+                initWebSettings(webView.getSettings());
                 applyUa(webView, options);
+                webView.setWebChromeClient(HEADLESS_CHROME_CLIENT);
                 List<?> rules = blockRulesOf(options);
                 WebView finalWv = webView;
                 webView.setWebViewClient(new WebViewClient() {
@@ -220,25 +401,64 @@ public class HkWebkitFetcher {
                     }
 
                     @Override
-                    public void onPageFinished(WebView view, String url) {
-                        view.postDelayed(() -> {
-                            try {
-                                view.evaluateJavascript(ruleJs, value -> {
-                                    result.set(value != null ? value : "");
-                                    latch.countDown();
-                                    try { finalWv.destroy(); } catch (Throwable ignored) {}
-                                });
-                            } catch (Throwable t) {
-                                latch.countDown();
-                                try { finalWv.destroy(); } catch (Throwable ignored) {}
-                            }
-                        }, 1000);
+                    public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                        if (extraJs != null && jsLoadingInject) {
+                            view.evaluateJavascript(extraJs, null);
+                        }
+                        super.onPageStarted(view, url, favicon);
                     }
 
                     @Override
-                    public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                        latch.countDown();
-                        try { finalWv.destroy(); } catch (Throwable ignored) {}
+                    public void onPageFinished(WebView view, String url) {
+                        // 官序：x5Extra.js 恒注在 finish 后执行段之前
+                        if (extraJs != null) {
+                            view.evaluateJavascript(extraJs, null);
+                        }
+                        // 官形当场执行：官 WebkitExecutor 把 rule 经
+                        // generateExtraJS 包装进 x5Extra.js、由 holder 在
+                        // onPageFinished 当场注入执行、桥回结果即 accept＋
+                        // destroy，全程零延时（官包 WebkitExecutor.smali 亲读）。
+                        // 旧形 postDelayed 固定 1 秒与 fetch 支同病，摘除。
+                        try {
+                            view.evaluateJavascript(ruleJs, value -> {
+                                result.set(value != null ? value : "");
+                                latch.countDown();
+                                try { finalWv.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
+                            });
+                        } catch (Throwable t) {
+                            latch.countDown();
+                            try { finalWv.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
+                        }
+                    }
+
+                    @Override
+                    public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                        handler.proceed();
+                    }
+
+                    @Override
+                    public void onReceivedHttpAuthRequest(WebView view, android.webkit.HttpAuthHandler handler, String host, String realm) {
+                        String username = null;
+                        String password = null;
+                        if (handler.useHttpAuthUsernamePassword() && view != null) {
+                            String[] credentials = view.getHttpAuthUsernamePassword(host, realm);
+                            if (credentials != null && credentials.length == 2) {
+                                username = credentials[0];
+                                password = credentials[1];
+                            }
+                        }
+                        if (username != null && password != null) {
+                            handler.proceed(username, password);
+                        } else {
+                            handler.cancel();
+                        }
+                    }
+
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                        String target = request == null || request.getUrl() == null ? "" : request.getUrl().toString();
+                        if (target.startsWith("http")) return false;
+                        return true;
                     }
                 });
                 Map<String, String> hdrs = headersOf(options);
@@ -246,7 +466,7 @@ public class HkWebkitFetcher {
             } catch (Throwable t) {
                 latch.countDown();
                 if (webView != null) {
-                    try { webView.destroy(); } catch (Throwable ignored) {}
+                    try { webView.destroy(); } catch (Throwable ignored) { /* 可忽略：WebView 已弃置、结果与闩锁已定，destroy 失败无后续影响 */ }
                 }
             }
         });
@@ -255,6 +475,8 @@ public class HkWebkitFetcher {
             latch.await(timeout, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        } finally {
+            fetchDone.set(true);
         }
         String r = result.get();
         return r != null ? r : "";
@@ -303,6 +525,7 @@ public class HkWebkitFetcher {
                     return timeout;
                 }
             } catch (Throwable ignored) {
+                // 可忽略：timeout 选项畸形时按既有口径回默认 30 秒（DEFAULT_TIMEOUT），不影响取数主链。
             }
         }
         return DEFAULT_TIMEOUT;

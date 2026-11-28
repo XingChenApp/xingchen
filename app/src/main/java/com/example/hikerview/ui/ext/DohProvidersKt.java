@@ -78,6 +78,7 @@ public final class DohProvidersKt {
             Object inst = c.getField("INSTANCE").get(null);
             builder.addInterceptor((Interceptor) inst);
         } catch (Throwable ignored) {
+            // Silent by design: Brotli is an optional interceptor absent from this build's dependencies; the client works without it.
         }
         builder.addNetworkInterceptor(chain -> {
             Response response = chain.proceed(chain.request());
@@ -227,7 +228,7 @@ public final class DohProvidersKt {
             Map<String, List<InetAddress>> hosts = toHostMap(url, host);
             builder.dns(new DohHostsDns(doh, hosts, httpUrl.host()));
         } catch (Exception e) {
-            e.printStackTrace();
+            android.util.Log.e("DohProviders", "dohCustom failed; builder left with its default DNS", e);
         }
         return builder;
     }

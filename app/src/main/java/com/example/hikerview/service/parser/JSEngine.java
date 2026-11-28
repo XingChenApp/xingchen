@@ -46,6 +46,7 @@ public class JSEngine {
         try {
             return App.activity();
         } catch (Throwable ignored) {
+            // Silent by design: no live Activity is available to the bridge, and null is the value callers already handle.
             return null;
         }
     }

@@ -176,6 +176,11 @@ public class HkDetailBridge implements HkArticleFragment.DetailBridge {
         default void startPlayerSingle(Activity activity, String title, String url) {
         }
 
+        /** PlayerChooser 单集直达（带封面）：条目 pic 照带进交接，不许在组装点写空。 */
+        default void startPlayerSingle(Activity activity, String title, String url, String pic) {
+            startPlayerSingle(activity, title, url);
+        }
+
         /** PlayerChooser 选集交接。 */
         default void startPlayerChapters(Activity activity, List<HkArticleFragment.HkChapter> chapters,
                                          String pageUrl, String mTitle, Bundle extraData) {
@@ -449,6 +454,11 @@ public class HkDetailBridge implements HkArticleFragment.DetailBridge {
     @Override
     public void startPlayerSingle(Activity activity, String title, String url) {
         hooks().startPlayerSingle(activity, title, url);
+    }
+
+    @Override
+    public void startPlayerSingle(Activity activity, String title, String url, String pic) {
+        hooks().startPlayerSingle(activity, title, url, pic);
     }
 
     @Override

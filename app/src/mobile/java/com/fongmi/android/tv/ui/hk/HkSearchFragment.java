@@ -1045,7 +1045,8 @@ public class HkSearchFragment extends Fragment implements HkSearchModel.Callback
             if (!cleared.equals(itemCleared) && !TextUtils.isEmpty(codeAndHeader)
                     && !bridge.canParseX5(result.getUrl()) && !bridge.canParseWebkit(result.getUrl())
                     && HkListActivity.playDataOf(url) == null) {
-                bridge.startPlayerSingle(getActivity(), getItemTitle(position), url);
+                bridge.startPlayerSingle(getActivity(), getItemTitle(position), url,
+                        result.getImg() == null ? "" : result.getImg());
                 return;
             }
             String actTitle = getActivity().getTitle() == null ? "" : String.valueOf(getActivity().getTitle());

@@ -54,6 +54,7 @@ public class HkNovelFetcher {
                 HkRule rule = new com.google.gson.Gson().fromJson(session.hkRuleJson, HkRule.class);
                 if (rule != null) return fetchText(rule, chapterUrl);
             } catch (Throwable ignored) {
+                android.util.Log.e("HkNovelFetcher", "HkNovelFetcher.fetchText failed", ignored);
             }
         }
         return fetchText(session == null ? "" : session.ruleTitle, chapterUrl);

@@ -185,7 +185,21 @@ public final class HkEngineBridge implements HkArticleListModel.EngineBridge {
         }
         try {
             // 走第①块备好的带规则重载：求值前按当前页规则重绑（与 runtimeFor 的重绑同口径，双保险）
-            return rt.parseSearch(rule, engine.getFindRule(), url, keyword, page);
+            List<com.fongmi.android.tv.api.hk.SearchResult> results =
+                    rt.parseSearch(rule, engine.getFindRule(), url, keyword, page);
+            // 成功收口补呈面（账 hk-one-error-box-fix3，复核 fix2 不过点）：与
+            // 首页路同形——规则 JS 自行 catch＋setError 后正常返回时，错误被
+            // 抑投只存不用，此前按成功交回上层、源被标成功、错误无呈面。搜
+            // 索路既有错误出口只有抛异常一形（上层 callBackError 标源失败、
+            // 不弹框，他亲定口径），故在此判 rt.getError() 非空即按抛异常路
+            // 同形上抛，由下方 catch 统一以 rt.getError() 为消息收口，与 JS
+            // 未 catch 时的终态一致；搜索通道成功/失败二选、无结果与错误并
+            // 存形，部分结果不交。box 无错时原样返回、一字不惊动。
+            String settledError = rt.getError();
+            if (settledError != null && !settledError.isEmpty()) {
+                throw new Exception(settledError);
+            }
+            return results;
         } catch (Exception e) {
             String err = rt.getError();
             throw new Exception(err != null && !err.isEmpty() ? err : e.getMessage(), e);
@@ -215,7 +229,13 @@ public final class HkEngineBridge implements HkArticleListModel.EngineBridge {
             // S3 求值中途回页通道（官 callbackHomeResult 的 onSuccess 分段同位）：
             // PRE 段在求值中途以本载 key 落替换路先上屏（占位得见、删除事件有
             // 活表可删），正式段以 AFTER key 落追加路；分段收口后不再整表重绑
-            // ——合成表含已删占位、重绑会令占位复活。无 PRE 的普通载行为不变。
+            // ——合成表含已删占位、重绑会令占位复活。
+            // 2026-11-20 补 phase=null 支（账 hk-bookmark-search-magnet-logdig）：
+            // 无 PRE 的正式交付官形同样是 setResult 当场 onSuccess 落表——先
+            // 落占位条、再在同一次求值里靠 batchExecute＋addItem 按锚流式回
+            // 填的规则（书签UI 聚合搜索）靠这一支在求值堵住期间上屏；落上即
+            // 置 segmented 摘掉求值后整表重绑（活表已随事件流演进、与官终态
+            // 同），未落上保持旧路：求值后按合成表整表重绑。
             // 递交改本发直挂（双圆点案，账 hk-loading-dots §一.7 RACE 钉根）：
             // 监听只活在本发局部、随下方 parseList 入参递进运行时挂本发汇点；
             // 旧形写运行时共享字段＋finally 清场，同规则另一发的清场能落进
@@ -227,6 +247,11 @@ public final class HkEngineBridge implements HkArticleListModel.EngineBridge {
                 if (HkFindDelivery.PHASE_AFTER.equals(phase)) {
                     segmented.set(true);
                     return callback.bindArrayToView(HkFindDelivery.PHASE_AFTER, segItems);
+                }
+                if (phase == null) {
+                    boolean landed = callback.bindArrayToView(key, segItems);
+                    if (landed) segmented.set(true);
+                    return landed;
                 }
                 return callback.bindArrayToView(key, segItems);
             };
@@ -248,6 +273,20 @@ public final class HkEngineBridge implements HkArticleListModel.EngineBridge {
                 rt.setBindObjectToViewListener(null);
             }
             if (!segmented.get()) callback.bindArrayToView(key, list);
+            // 成功收口补呈面（账 hk-one-error-box-fix3，复核 fix2 不过点）：规则
+            // JS 自己 catch 住错误、调 setError 后正常返回（空/部分结果）时，
+            // setError 已被运行时抑投、box().error 只存不用——抛异常路有下方
+            // 泛型 catch 呈面，正常返回路此前无任何呈面（页面只剩空/残列表，
+            // 比改前还差）。在此按官形补：结果照交（上方已整表绑/分段已落），
+            // 错误另走本页既有 callback.error 出口，msg 拼法与泛型 catch 同形
+            // （规则名＋解析失败！＋明细，明细即 rt.getError()），落点仍是壳子
+            // 框、标题恒定，不新造第二种呈面；box 无错时一字不惊动。
+            String settledError = rt.getError();
+            if (settledError != null && !settledError.isEmpty()) {
+                SpiderDebug.log("hk", "hk: home findList settled-with-error rule=%s err=%s",
+                        rule.getTitle(), settledError);
+                callback.error("JS解析失败", rule.getTitle() + "解析失败！" + settledError, "404", null);
+            }
         } catch (HkJsRuntime.DeliveryVoidedException voided) {
             // 分段作废（双圆点案，账 hk-loading-dots §一.5/§一.7）：PRE 段没
             // 真落到活表上、本发已在交付层作废——不回合成表（内含没上屏的
@@ -275,7 +314,13 @@ public final class HkEngineBridge implements HkArticleListModel.EngineBridge {
             // 到根因再取 message。
             Throwable cause = e instanceof java.util.concurrent.ExecutionException
                     && e.getCause() != null ? e.getCause() : e;
-            String msg = rule.getTitle() + "解析失败！运行出错：" + cause.getMessage();
+            // 本发已由 setError 报过（明细存 rt.getError()、求值内已抑投
+            // ToastEvent）时优先用它拼 msg：与 setError 原拼法同形（规则名＋
+            // 解析失败！＋来源/代码/行数/详情），明细随壳子框进详情；为空才
+            // 回落「运行出错：」拼法（JS 没接住的真 Java 层失败）。
+            String msg = detail != null && !detail.isEmpty()
+                    ? rule.getTitle() + "解析失败！" + detail
+                    : rule.getTitle() + "解析失败！运行出错：" + cause.getMessage();
             callback.error("JS解析失败", msg, "404", null);
         }
     }

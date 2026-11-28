@@ -73,6 +73,7 @@ public class DetailUIHelper {
             String activityTitle = HkDetailBridge.getActivityTitle(activity);
             return (HkStringUtil.isEmpty(activityTitle) ? "" : activityTitle + "-") + itemTitle;
         } catch (Exception e) {
+            android.util.Log.e("DetailUIHelper", "DetailUIHelper.getItemTitle failed", e);
             return HkDetailBridge.getActivityTitle(activity);
         }
     }
@@ -150,6 +151,7 @@ public class DetailUIHelper {
                     return data.toJson();
                 }
             } catch (Exception e) {
+                // 静默可忽略：官 catch 本无日志、照官不打（类注 C5 口径）；失败回 null 与官一致、无状态变更（批G处置）
                 return null;
             }
         }
@@ -179,6 +181,7 @@ public class DetailUIHelper {
                 // MY_RULE.params={} 等复合值整单回 null。
                 return HkRuleManager.parseRuleJson(json.toString());
             } catch (Exception ignored) {
+                android.util.Log.e("DetailUIHelper", "DetailUIHelper.toRule failed", ignored);
                 return null;
             }
         }

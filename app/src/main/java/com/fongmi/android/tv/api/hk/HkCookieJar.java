@@ -3,6 +3,8 @@ package com.fongmi.android.tv.api.hk;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.fongmi.android.tv.cloud.SecurePrefs;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -16,17 +18,24 @@ import okhttp3.HttpUrl;
 /**
  * 移植自 8.83: com.lzy.okgo.cookie.CookieJarImpl（Application.getCookieJar()）
  * 持久化 Cookie 存储，海阔规则很多站需要 Cookie 才能出图/出数据。
+ * 持久化准存储是加密轨 SecurePrefs 独立文件（2026-11-22 结构账件4）：规则站
+ * Cookie 是登录态，不再明文躺在 hiker_cookie 里，旧明文经迁移形收口。
+ * loadForRequest 热路仍先走内存表，restore 只在内存未命中时读盘——解密
+ * 不上热路。
  */
 public class HkCookieJar implements CookieJar {
 
     private static final String PREF = "hiker_cookie";
+    private static final String SECURE_FILE = "hk_cookies_secure";
     private static volatile HkCookieJar instance;
 
     private final SharedPreferences prefs;
+    private final Context appContext;
     private final Map<String, List<Cookie>> memory = new HashMap<>();
 
     private HkCookieJar(Context context) {
-        prefs = context.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        appContext = context.getApplicationContext();
+        prefs = appContext.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
     public static HkCookieJar get(Context context) {
@@ -80,6 +89,8 @@ public class HkCookieJar implements CookieJar {
     public synchronized void clear() {
         memory.clear();
         try {
+            // 加密文件是 Cookie 专用文件，整表清只清 Cookie、不碰别的凭证。
+            SecurePrefs.get(appContext, SECURE_FILE).edit().clear().apply();
             prefs.edit().clear().apply();
         } catch (Throwable t) {
             // 内存已清、持久化没清成：下次启动旧 Cookie 会复活，失败必须留痕可查，不许无痕。
@@ -87,12 +98,12 @@ public class HkCookieJar implements CookieJar {
         }
     }
 
-    /** 清空指定 host 的 Cookie。 */
+    /** 清空指定 host 的 Cookie：加密轨与旧明文双轨一并删。 */
     public synchronized void clearHost(String host) {
         if (host == null || host.isEmpty()) return;
         memory.remove(host);
         try {
-            prefs.edit().remove(host).apply();
+            SecurePrefs.removeMigrated(appContext, SECURE_FILE, prefs, host);
         } catch (Throwable t) {
             android.util.Log.e("HkCookieJar", "clearHost persisted cookies failed host=" + host, t);
         }
@@ -108,7 +119,7 @@ public class HkCookieJar implements CookieJar {
                         .append(c.expiresAt()).append("\t").append(c.secure()).append("\t")
                         .append(c.httpOnly()).append("\t").append(c.hostOnly());
             }
-            prefs.edit().putString(host, sb.toString()).apply();
+            SecurePrefs.writeMigrated(appContext, SECURE_FILE, prefs, host, sb.toString());
         } catch (Exception e) {
             // 内存里仍有效、仅跨重启丢失；CookieJar 接口无抛错通道，失败走 logcat 留痕。
             android.util.Log.e("HkCookieJar", "persist cookies failed host=" + host, e);
@@ -118,7 +129,9 @@ public class HkCookieJar implements CookieJar {
     private List<Cookie> restore(String host) {
         List<Cookie> list = new ArrayList<>();
         try {
-            String s = prefs.getString(host, null);
+            // 只在 loadForRequest 内存未命中时走到：加密轨读＋旧明文迁移读，
+            // 网络热路（内存命中）不经此处、不付解密成本。
+            String s = SecurePrefs.readMigrated(appContext, SECURE_FILE, prefs, host);
             if (s == null || s.isEmpty()) return list;
             for (String line : s.split("\n")) {
                 String[] p = line.split("\t", -1);

@@ -42,6 +42,7 @@ import com.example.hikerview.ui.view.PopImageLoaderNoView;
 import com.example.hikerview.ui.view.popup.MyXpopup;
 import com.example.hikerview.ui.view.popup.OnSrcViewUpdateListener;
 import com.example.hikerview.ui.view.popup.XPopupImageLoader;
+import com.example.hikerview.utils.AutoImportHelper;
 import com.example.hikerview.utils.DisplayUtil;
 
 import com.fongmi.android.tv.App;
@@ -104,12 +105,22 @@ public class HkListActivity extends AppCompatActivity
     private static final int TEMP_RULE_LIMIT = 0x32000;
     private static final String PREF_LAST_CLICK = "hk_last_click";
 
-    /** 原版 Application.tempRuleData 等价：大数据规则 JSON 的进程内静态槽。 */
-    private static volatile String tempRuleData;
-    /** 静态槽/缓存文件里那份规则的指纹（putTempRule 写入、onCreate 回退消费时核对）：
-     * 没有指纹或对不上就绝不消费——此前无条件回退会把上一个大规则的 body
-     * 静默安到本次开页头上（标题对、内容全错的串页，1.3.11 花都影视实证）。 */
-    private static volatile String tempRuleKey;
+    /** 原版 Application.tempRuleData 的等价物：大数据规则 JSON 的进程内静态槽。
+     * 按规则指纹分份存（官是单槽、后开的大规则覆写先开的）——子规则继承父规则
+     * 的 pages、JSON 同样超限且指纹不同，单槽时每开一个子页就把父页的兜底覆掉，
+     * 父页被系统重建时认领不到自己那份、只能走回收提示退出（2026-11-20 真机
+     * 实证：书签UI 搜完点进子页、切走回来撞「页面数据被系统回收」）。指纹认领
+     * 本身保留：没有指纹或对不上就绝不消费——无条件回退会把上一个大规则的
+     * body 静默安到本次开页头上（标题对、内容全错的串页，1.3.11 花都影视实证）。
+     * 容量上限 8 份（栈上同时活着的大规则页远少于此），超限摘最旧一份。 */
+    private static final java.util.Map<String, String> TEMP_RULE_SLOTS =
+            java.util.Collections.synchronizedMap(
+                    new java.util.LinkedHashMap<String, String>(8, 0.75f, true) {
+                        @Override
+                        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                            return size() > 8;
+                        }
+                    });
     /** 原版 FilmListActivity.tempParentData 等价：#autoPage# 子页的父页续页数据静态槽（消费后清空）。 */
     private static volatile HkArticleFragment.AutoPageData tempParentData;
 
@@ -281,7 +292,10 @@ public class HkListActivity extends AppCompatActivity
         }
     };
 
-    /** 与旧内页同款：深色小盒（#212121/圆角16）+ 菊花 + 文案，60 秒看门狗兜底关。 */
+    /** 与旧内页同款：白盒 + 菊花 + 文案，60 秒看门狗兜底关。白盒构造与片段
+     * showLoadingPopup 的裸 Dialog 同款（默认对话框窗背景＋内容 padding 24/18），
+     * 两框同色同宽、叠起来看着像一个（2026-11-28 他亲口裁：加载框改白、跟白框
+     * 一样大，偏离官方深色口径）；文案/菊花前景取原深色盒底色 #212121，白底看得清。 */
     private void showHkLoading(String text) {
         try {
             if (hkLoadingDialog == null) {
@@ -291,21 +305,16 @@ public class HkListActivity extends AppCompatActivity
                 LinearLayout box = new LinearLayout(this);
                 box.setOrientation(LinearLayout.VERTICAL);
                 box.setGravity(Gravity.CENTER);
-                int pad = dp(22);
-                box.setPadding(pad, pad, pad, pad);
-                GradientDrawable bg = new GradientDrawable();
-                bg.setShape(GradientDrawable.RECTANGLE);
-                bg.setColor(0xFF212121);
-                bg.setCornerRadius(dp(16));
-                box.setBackground(bg);
+                box.setPadding(dp(24), dp(18), dp(24), dp(18));
 
                 ProgressBar bar = new ProgressBar(this);
+                bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFF212121));
                 LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(dp(28), dp(28));
                 barLp.gravity = Gravity.CENTER_HORIZONTAL;
                 box.addView(bar, barLp);
 
                 hkLoadingText = new TextView(this);
-                hkLoadingText.setTextColor(0xFFEEEEEE);
+                hkLoadingText.setTextColor(0xFF212121);
                 hkLoadingText.setTextSize(14);
                 hkLoadingText.setGravity(Gravity.CENTER);
                 hkLoadingText.setMaxLines(1);
@@ -319,12 +328,11 @@ public class HkListActivity extends AppCompatActivity
                 root.addView(box, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                hkLoadingDialog = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+                hkLoadingDialog = new android.app.Dialog(this);
                 hkLoadingDialog.setContentView(root);
                 hkLoadingDialog.setCancelable(true);
                 hkLoadingDialog.setCanceledOnTouchOutside(true);
                 if (hkLoadingDialog.getWindow() != null) {
-                    hkLoadingDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
                     hkLoadingDialog.getWindow().setDimAmount(0.5f);
                 }
             }
@@ -384,14 +392,13 @@ public class HkListActivity extends AppCompatActivity
             return;
         }
         // 每次开页都给 Intent 带上规则指纹：走静态槽/缓存文件的大规则靠它认领，
-        // 别的开页（没经 putTempRule 的）没有指纹，永远认领不到残留（见 tempRuleKey）。
+        // 别的开页（没经 putTempRule 的）没有指纹，永远认领不到残留（见 TEMP_RULE_SLOTS）。
         String key = md5Hex(ruleJson);
         intent.putExtra("ruleKey", key);
         int length = ruleJson.getBytes(StandardCharsets.UTF_8).length;
         Log.d(TAG, String.format("变量传递, length: %s", length));
         if (length > TEMP_RULE_LIMIT) {
-            tempRuleData = ruleJson;
-            tempRuleKey = key;
+            TEMP_RULE_SLOTS.put(key, ruleJson);
             writeTempRuleCache(key, ruleJson);
         } else {
             intent.putExtra("data", ruleJson);
@@ -514,7 +521,13 @@ public class HkListActivity extends AppCompatActivity
 
             @Override
             public void startPlayerSingle(Activity activity, String title, String url) {
+                startPlayerSingle(activity, title, url, "");
+            }
+
+            @Override
+            public void startPlayerSingle(Activity activity, String title, String url, String pic) {
                 if (activity == null || TextUtils.isEmpty(url)) return;
+                String itemPic = pic == null ? "" : pic;
                 String playUrl = url;
                 // x5Play 分类（定根账 hk-sniff-route-miswire-20261113）：官家
                 // x5Play 是播放器地址（PlayerChooser 强制内置播放器），壳里
@@ -548,14 +561,14 @@ public class HkListActivity extends AppCompatActivity
                             JSONObject o = new JSONObject();
                             o.put("name", title == null ? "" : title);
                             o.put("url", target);
-                            o.put("pic", "");
+                            o.put("pic", itemPic);
                             one.put(o);
                             // sig=4 是「播放音频」钮：专辑名用页标题（帖子名），
                             // 钮面文字只作章节名，不拿它当专辑名。
                             String albumName = sig == 4 && !pTitle.isEmpty() ? pTitle
                                     : (title == null ? "" : title);
                             if (com.fongmi.android.tv.ui.HkRadioRouter.routeHkWithTitles(activity,
-                                    hTitle, pTitle, title, "默认", target, title, albumName, "",
+                                    hTitle, pTitle, title, "默认", target, title, albumName, itemPic,
                                     one.toString(), 0)) {
                                 return;
                             }
@@ -572,12 +585,12 @@ public class HkListActivity extends AppCompatActivity
                     JSONObject o = new JSONObject();
                     o.put("name", title == null ? "" : title);
                     o.put("url", playUrl);
-                    o.put("pic", "");
+                    o.put("pic", itemPic);
                     arr.put(o);
                 } catch (Exception ignored) {
                 }
                 VideoActivity.startHkPlay(activity, hostRuleTitle(activity), "默认",
-                        playUrl, title, title, "", arr.toString(), 0);
+                        playUrl, title, title, itemPic, arr.toString(), 0);
             }
 
             @Override
@@ -746,6 +759,87 @@ public class HkListActivity extends AppCompatActivity
                         return;
                     } catch (Throwable t) {
                         android.util.Log.e(TAG, "audio divert failed", t);
+                    }
+                }
+                // 音乐格：有效规则自声明 type=="music" 才认（名字口径的认领
+                // 在 VideoActivity 的 MusicVodRouter 已有，不在此重叠）；
+                // 章节整表组队进音乐播放器，取链走 HkMusicSource 的 hk_
+                // 解析（解析名＋章节地址，与视频链同一口子）。标题带电台/
+                // 广播的不抢——留给下方电台问询原链。改道失败落回原分发。
+                String declType = effRule != null
+                        ? (effRule.getType() == null ? "" : effRule.getType().trim())
+                        : ReadingGate.hkRuleType(ruleTitle).trim();
+                if ("music".equals(declType)
+                        && !idTitle.contains("电台") && !idTitle.contains("广播")) {
+                    try {
+                        // 线路名与听书格同两口回收（音乐存档写入实值订正，
+                        // 账 hk-music-read-reopen-20261114 音乐节）：此前写死
+                        // 「默认」进每首 rawJson，多线路音乐规则存档里的
+                        // line 恒错名、再播按错线名解析。先全表回收当前线
+                        // 名，再看被点章 PlayData 的线名表，都回收不到才
+                        // 回落「默认」（单线路规则的惯例名）。
+                        java.util.List<String> mRawUrls = new java.util.ArrayList<>();
+                        int midx = 0;
+                        for (int i = 0; i < chapters.size(); i++) {
+                            mRawUrls.add(playUrlForChapter(chapters.get(i)));
+                            if (chapters.get(i).use) midx = i;
+                        }
+                        String mLine = currentLineNameOf(chapters, mRawUrls);
+                        if (mLine.isEmpty() && midx >= 0 && midx < mRawUrls.size()) {
+                            HkPlayData mPd = playDataOf(mRawUrls.get(midx));
+                            if (mPd != null && mPd.getNames() != null && !mPd.getNames().isEmpty()
+                                    && !TextUtils.isEmpty(mPd.getNames().get(0))) {
+                                mLine = mPd.getNames().get(0);
+                            }
+                        }
+                        if (mLine.isEmpty()) mLine = "默认";
+                        java.util.List<com.fongmi.android.tv.bean.music.MusicTrack> queue =
+                                new java.util.ArrayList<>();
+                        for (int i = 0; i < chapters.size(); i++) {
+                            HkArticleFragment.HkChapter ch = chapters.get(i);
+                            String nm = !TextUtils.isEmpty(ch.title) ? ch.title
+                                    : (ch.memoryTitle == null ? "" : ch.memoryTitle);
+                            queue.add(com.fongmi.android.tv.music.HkMusicSource.trackFor(
+                                    resTitle, mLine, mRawUrls.get(i), nm,
+                                    ch.pic == null ? "" : ch.pic));
+                        }
+                        if (!queue.isEmpty()) {
+                            // 海阔历史（同小说格口径）：先建记录，键随队
+                            // 列 routeParams 带入——音乐侧断点保存凭它把
+                            // 当前曲与进度回写海阔 History（音乐自家断点
+                            // 与最近播放对海阔队列整条不写，不留痕口径）。
+                            String mKey = TextUtils.isEmpty(pageUrl)
+                                    || pageUrl.equals(mRawUrls.get(midx))
+                                    ? com.fongmi.android.tv.api.hk.HkHistoryRecorder.keyOfDirect(resTitle, mRawUrls.get(midx),
+                                            com.fongmi.android.tv.api.hk.HkDetailBridge.KIND_MUSIC)
+                                    : com.fongmi.android.tv.api.hk.HkHistoryRecorder.keyOf(resTitle, pageUrl);
+                            String mName = !TextUtils.isEmpty(mTitle) && !mTitle.equals(ruleTitle)
+                                    ? mTitle : queue.get(midx).title;
+                            String mCover = "";
+                            for (com.fongmi.android.tv.bean.music.MusicTrack mt : queue) {
+                                if (!TextUtils.isEmpty(mt.cover)) {
+                                    mCover = mt.cover;
+                                    break;
+                                }
+                            }
+                            com.fongmi.android.tv.api.hk.HkHistoryRecorder.recordOpened(
+                                    mKey, mName, mCover, mLine,
+                                    queue.get(midx).title, mRawUrls.get(midx));
+                            java.util.Map<String, String> mParams = new java.util.HashMap<>();
+                            mParams.put("hkHistoryKey", mKey);
+                            // 终点动作回主线程（掉帧批 ①）：起播回主线程执行。
+                            // 用户在小程序里亲手点播：递完队紧接着进播放页（借面），
+                            // 开页点从本页发、关页正落回本页（小程序原页）。
+                            final int playIdx = midx;
+                            runTerminalOnMain(activity, () -> {
+                                com.fongmi.android.tv.music.MusicController.get().play(
+                                        queue, playIdx, idTitle, "list", mParams);
+                                com.fongmi.android.tv.ui.MusicVodRouter.openPlayerPage(activity);
+                            });
+                            return;
+                        }
+                    } catch (Throwable t) {
+                        android.util.Log.e(TAG, "music divert failed", t);
                     }
                 }
                 int selIdx = 0;
@@ -1308,6 +1402,8 @@ public class HkListActivity extends AppCompatActivity
      * 识别与导入全走 HkRuleManager 中央分发（云口令/￥home_rule￥包装/base64 壳/裸 JSON/JS 规则），
      * 真导入了才返回 true。云口令要联网拉取：命中即认领、后台导入（原版 RuleImporterManager.parse
      * 命中即 true 同款），拉取失败由后台提示交代，不假报成功。
+     * ￥home_rule_url￥ 远程口令不在此分发：口令里没本体，官方该支先弹窗确认、再按第三段
+     * 地址拉本体导入，整支委托树内官转写 AutoImportHelper.realCheckAutoText 执行（见下）。
      */
     static boolean importRuleText(Activity activity, String text) {
         if (activity == null || TextUtils.isEmpty(text)) return false;
@@ -1323,6 +1419,12 @@ public class HkListActivity extends AppCompatActivity
                 }
             }).start();
             return true;
+        }
+        if (HkRuleManager.isHomeRuleUrlCommand(t)) {
+            // 远程规则口令：官方 realCheckAutoText 的 home_rule_url 支——弹窗确认后按
+            // 第三段地址拉规则本体，单规则走回本法（importJsonList）、合集走合集弹窗，
+            // 弹窗/文案/失败提示全在官转写本体内（AutoImportHelper），命中即认领。
+            return AutoImportHelper.realCheckAutoText(activity, t);
         }
         try {
             HkRule imported;
@@ -2231,7 +2333,7 @@ public class HkListActivity extends AppCompatActivity
             // 回退消费必须凭 Intent 里的规则指纹认领，对不上就当没有（走回收提示），
             // 绝不把上一个大规则静默安过来——那正是串页（花都影视出 MissAV 内容）的机制。
             String key = getIntent().getStringExtra("ruleKey");
-            if (key != null && key.equals(tempRuleKey)) data = tempRuleData;
+            if (key != null) data = TEMP_RULE_SLOTS.get(key);
             if (data == null && key != null) data = readTempRuleCache(key);
         }
         if (TextUtils.isEmpty(data)) {
@@ -2958,23 +3060,36 @@ public class HkListActivity extends AppCompatActivity
 
     // —— tempRule 缓存文件（原版 DataTransferUtils "tempRule" 的等价兜底）——
 
-    private static File tempRuleCacheFile() {
+    /** 每份大规则一份缓存文件（文件名带指纹）：单文件时后开的大规则（子页/别的
+     * 规则）一写就把先开页面的兜底覆掉，进程死后重建认领不到——见 TEMP_RULE_SLOTS 注。 */
+    private static File tempRuleCacheFile(String key) {
+        return new File(App.get().getCacheDir(), "hk_temp_rule_" + key + ".txt");
+    }
+
+    /** 旧版单文件落点（只读兼容：升级后第一次重建还能认领 161 及更早写的兜底）。 */
+    private static File legacyTempRuleCacheFile() {
         return new File(App.get().getCacheDir(), "hk_temp_rule.txt");
     }
 
     private static void writeTempRuleCache(String key, String ruleJson) {
         // 用流而非 java.nio.file.Files：minSdk 24 的设备上后者不存在（API 26 才有）
         // 文件首行写规则指纹，读时核对，防跨规则认领（旧格式无指纹行自然核不上、作废一次自愈）
-        try (java.io.FileOutputStream out = new java.io.FileOutputStream(tempRuleCacheFile())) {
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(tempRuleCacheFile(key))) {
             out.write((key + "\n" + ruleJson).getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
         }
     }
 
     private static String readTempRuleCache(String expectedKey) {
+        if (expectedKey == null) return null;
+        String data = readTempRuleCacheFile(tempRuleCacheFile(expectedKey), expectedKey);
+        if (data == null) data = readTempRuleCacheFile(legacyTempRuleCacheFile(), expectedKey);
+        return data;
+    }
+
+    private static String readTempRuleCacheFile(File file, String expectedKey) {
         try {
-            File file = tempRuleCacheFile();
-            if (!file.exists() || expectedKey == null) return null;
+            if (!file.exists()) return null;
             String text = readFileText(file);
             int nl = text.indexOf('\n');
             if (nl < 0) return null;

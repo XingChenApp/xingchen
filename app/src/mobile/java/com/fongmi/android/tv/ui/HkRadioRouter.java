@@ -31,6 +31,7 @@ public class HkRadioRouter {
         try {
             SpiderDebug.log("hk", "looksRadio rule=%s hit=%b", ruleTitle, hit);
         } catch (Throwable ignored) {
+            // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
         }
         return hit;
     }
@@ -83,6 +84,7 @@ public class HkRadioRouter {
             SpiderDebug.log("hk", "claimSignal sig=%d rule=%s page=%s item=%s",
                     sig, ruleTitle, pageTitle, itemTitle);
         } catch (Throwable ignored) {
+            // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
         }
         return sig;
     }
@@ -90,7 +92,7 @@ public class HkRadioRouter {
     /**
      * 海阔直接播放点电台条目：整表进听书专辑、从被点那台起播，返回 true；
      * 不是电台规则返回 false，调用方继续走音乐/视频链。
-     * episodesJson 两种形态与 音乐改道.hkQueueFromJson 同口径
+     * episodesJson 两种形态与 MusicVodRouter.hkQueueFromJson 同口径
      * （扁平 [{name,url,pic}] / {flags:[{name,episodes:[...]}]}）。
      */
     public static boolean routeHk(Activity activity, String ruleTitle, String line,
@@ -129,6 +131,7 @@ public class HkRadioRouter {
                 try {
                     SpiderDebug.log("hk", "routeHk miss rule=%s reason=empty-url", ruleTitle);
                 } catch (Throwable ignored) {
+                    // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
                 }
                 return false;
             }
@@ -177,6 +180,7 @@ public class HkRadioRouter {
                 SpiderDebug.log("hk", "routeHk claimed rule=%s chapters=%d start=%d",
                         ruleTitle, album.chapters.size(), start);
             } catch (Throwable ignored) {
+                // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
             }
             return true;
         } catch (Throwable t) {
@@ -184,6 +188,7 @@ public class HkRadioRouter {
                 SpiderDebug.log("hk", "routeHk miss rule=%s reason=error %s",
                         ruleTitle, t.getClass().getSimpleName());
             } catch (Throwable ignored) {
+                // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
             }
             return false;
         }
@@ -191,7 +196,7 @@ public class HkRadioRouter {
 
     /**
      * 海阔详情整表：收藏/历史走 startHk 打开视频详情页时，电台规则在详情
-     * 数据到手后改道听书（与 音乐改道.routeHkDetail 同位、优先于它）。
+     * 数据到手后改道听书（与 MusicVodRouter.routeHkDetail 同位、优先于它）。
      * 取第一条非空线路的选集建专辑，从第一台起播。
      */
     public static boolean routeHkDetail(Activity activity, String ruleTitle,
@@ -222,6 +227,7 @@ public class HkRadioRouter {
                 try {
                     SpiderDebug.log("hk", "routeHkDetail miss rule=%s reason=no-chapters", ruleTitle);
                 } catch (Throwable ignored) {
+                    // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
                 }
                 return false;
             }
@@ -242,6 +248,7 @@ public class HkRadioRouter {
                 SpiderDebug.log("hk", "routeHkDetail claimed rule=%s chapters=%d",
                         ruleTitle, album.chapters.size());
             } catch (Throwable ignored) {
+                // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
             }
             return true;
         } catch (Throwable t) {
@@ -249,6 +256,7 @@ public class HkRadioRouter {
                 SpiderDebug.log("hk", "routeHkDetail miss rule=%s reason=error %s",
                         ruleTitle, t.getClass().getSimpleName());
             } catch (Throwable ignored) {
+                // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
             }
             return false;
         }

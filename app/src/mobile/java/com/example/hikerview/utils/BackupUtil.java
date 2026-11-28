@@ -209,7 +209,9 @@ public class BackupUtil {
                         }
                     }).show();
         } catch (IOException e) {
-            e.printStackTrace();
+            android.util.Log.e("BackupUtil", "BackupUtil.recoveryDBAndJsNow failed", e);
+            new Handler(Looper.getMainLooper())
+                    .post(() -> Toast.makeText(App.get(), "恢复失败：" + e.getLocalizedMessage(), Toast.LENGTH_SHORT).show());
         }
     }
 

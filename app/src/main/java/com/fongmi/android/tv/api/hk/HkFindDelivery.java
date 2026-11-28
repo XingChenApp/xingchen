@@ -30,6 +30,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * 里、删除事件到页面时无对象可删（占位永不撤）。故 Sink 可挂一只分段监听：
  * deliverPre 记账后、deliver 打出 AFTER 段时，同步（求值线程）把该段递给
  * 监听——与官回调同位同时机；无监听时行为与旧形逐字一致（合成返回表）。
+ * 2026-11-20 补：无 PRE 的 phase=null 正式交付同经此口（官 onSuccess 对
+ * 正式交付同样是 setResult 当场同步回调，旧形独漏这一支）——先 setResult
+ * 占位、再按锚流式回填的规则在求值堵住时全靠它，见 SegmentListener 注。
  *
  * 落表确认与作废（双圆点案 §一.5/§一.7，账 hk-loading-dots-dig-20261118）：
  * 官不变量是 PRE 段先落在活表上、求值才继续。监听 onSegment 回报本段是否
@@ -46,11 +49,19 @@ public final class HkFindDelivery {
 
     /**
      * 分段交付监听（官 callbackHomeResult 注册回调的 onSuccess 同位）：PRE 段
-     * 在求值中途触发、AFTER 段在正式交付触发，均在求值线程同步回调；载荷为
-     * 该段条目的副本。phase=null 的单段正式交付不经此口（调用方走合成返回表）。
-     * 返回值＝本段是否真落到页面活表上（落表确认，账 hk-loading-dots §一.7）：
-     * PRE 段回 false 触发本发作废（见类头注）；AFTER 段的返回值只经
-     * notifySegment 透出、deliver 不据此改记账。
+     * 在求值中途触发、AFTER 段与 phase=null 单段正式交付在正式交付触发，均在
+     * 求值线程同步回调；载荷为该段条目的副本。phase=null 正式交付同经此口
+     * （2026-11-20 订正，账 hk-bookmark-search-magnet-logdig）：官 setResult 一
+     * 调用即同步回调 onSuccess 落表（JSEngine.callbackHomeResult 原文），先
+     * setResult 占位条、再靠 addItem/updateItem 按 extra.id 锚流式回填的规则
+     * （书签UI 聚合搜索为实证）全靠这一口——旧形只记账、等求值结束才由调用
+     * 方整表绑页，求值若堵在 batchExecute 里（慢网分钟级），页面一直停在求
+     * 值前的旧表上、锚不在活表里，流式事件被页面逐条丢弃（161 真机日志实
+     * 证：620+ 条 onItemModify 锚未命中全丢）。返回值＝本段是否真落到页面
+     * 活表上（落表确认，账 hk-loading-dots §一.7）：PRE 段回 false 触发本
+     * 发作废（见类头注）；AFTER 与 phase=null 段的返回值只经 notifySegment
+     * 透出、deliver 不据此改记账（phase=null 未落时调用方仍走求值后合成表
+     * 重绑旧路兜底）。
      */
     public interface SegmentListener {
         boolean onSegment(String phase, List<HkItem> items);
@@ -207,9 +218,14 @@ public final class HkFindDelivery {
         sink.add(phase, payload);
         sink.close();
         sinks.remove(sink.key(), sink);
-        // 分段收口（官 onSuccess(AFTER) 同位）：本发有 PRE 段时正式段经通道
-        // 追加回页，调用方不再整表重绑（合成表含已删占位、重绑会令其复活）。
+        // 分段收口（官 onSuccess 同位）：本发有 PRE 段时正式段经通道追加回
+        // 页，调用方不再整表重绑（合成表含已删占位、重绑会令其复活）。
         if (PHASE_AFTER.equals(phase)) sink.notifySegment(phase, payload);
+        // 无 PRE 的单段正式交付同经此口求值中途回页（官 setResult 同步回调
+        // onSuccess 的时机，见 SegmentListener 注）：占位条先落活表，后续
+        // addItem/updateItem 的锚才命中；未落表不作废——调用方求值后仍按
+        // 合成表整表重绑（旧路），回报只透出不改记账。
+        else if (phase == null) sink.notifySegment(null, payload);
         return true;
     }
 

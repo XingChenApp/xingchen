@@ -10,7 +10,7 @@ import static org.junit.Assert.assertArrayEquals;
 /**
  * HkEpisodeSorter 单测：用例 ①② 取材于用户 2026-10-23 两张真机截图的污染形态
  * （标签簇＋页内锚点、海报图直链＋多加速节点），③④⑤ 为常规形态防误删。
- * 2026-11-07 两刀补订（诊断账 bridge-tag-episodes-20261107）：@rule= 硬
+ * 2026-11-07 两刀补订（诊断账 hg-bridge-tag-episodes-20261107）：@rule= 硬
  * 剔＋全单例编号门——allSingletonsKeptAsIs 的预期随之变更（见该用例注），
  * 另加无编号全收/落单一条不剔/@rule= 混入/词段标签四条新用例。
  */

@@ -3,6 +3,7 @@ package com.example.hikerview.ui.setting.office;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
@@ -32,6 +33,7 @@ import com.example.hikerview.utils.StringUtil;
 import com.example.hikerview.utils.ThreadTool;
 import com.example.hikerview.utils.ToastMgr;
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.cloud.SecurePrefs;
 import com.fongmi.android.tv.api.hk.HkHttpHelper;
 import com.fongmi.android.tv.api.hk.HkJsRuntime;
 import com.fongmi.android.tv.api.hk.HkRule;
@@ -225,7 +227,7 @@ public final class MoreSettingOfficer {
             field.setAccessible(true);
             cpuAbi = (String) field.get(info);
         } catch (Exception e) {
-            e.printStackTrace();
+            android.util.Log.e("MoreSettingOfficer", "MoreSettingOfficer.getCpuAbi failed", e);
         }
         if (TextUtils.isEmpty(cpuAbi)) {
             cpuAbi = Build.SUPPORTED_ABIS[0];
@@ -596,6 +598,7 @@ public final class MoreSettingOfficer {
                     break;
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("MoreSettingOfficer", "MoreSettingOfficer.syncDnsToShell failed", ignored);
         }
     }
 
@@ -611,19 +614,45 @@ public final class MoreSettingOfficer {
      * 官 PreferenceMgr.getString/put/remove（默认文件 "share_data"）按本文件
      * 既有先例直连 SharedPreferences（put 对 String 走 putString、remove
      * 走 edit().remove()，均 apply，与官 SharedPreferencesCompat.apply 同效）。
+     * 唯一例外是 "ppwd"：隐私密码是凭证，准存储走加密轨 SecurePrefs
+     * （2026-11-22 明文凭证同型补账，件4 同形），三个 helper 对此键特判走
+     * 迁移形（写加密→回读校验→删明文／双轨删），读口保官的「未设」与
+     * 「显式空串」之分；其余键（含 "ppr" 名单）形态不变。
      */
+    private static final String KEY_PPWD = "ppwd";
+
+    private static SharedPreferences shareData(Context context) {
+        return context.getSharedPreferences("share_data", Context.MODE_PRIVATE);
+    }
+
     private static String prefGetString(Context context, String key, String def) {
-        return context.getSharedPreferences("share_data", Context.MODE_PRIVATE).getString(key, def);
+        if (KEY_PPWD.equals(key)) {
+            SharedPreferences secure = SecurePrefs.get(context, SecurePrefs.FILE_CREDENTIALS);
+            if (secure.contains(KEY_PPWD)) {
+                String v = secure.getString(KEY_PPWD, null);
+                return v == null ? def : v;
+            }
+            SharedPreferences legacy = shareData(context);
+            if (!legacy.contains(KEY_PPWD)) return def;
+            return SecurePrefs.readMigrated(context, SecurePrefs.FILE_CREDENTIALS, legacy, KEY_PPWD);
+        }
+        return shareData(context).getString(key, def);
     }
 
     private static void prefPutString(Context context, String key, String value) {
-        context.getSharedPreferences("share_data", Context.MODE_PRIVATE)
-                .edit().putString(key, value).apply();
+        if (KEY_PPWD.equals(key)) {
+            SecurePrefs.writeMigrated(context, SecurePrefs.FILE_CREDENTIALS, shareData(context), KEY_PPWD, value);
+            return;
+        }
+        shareData(context).edit().putString(key, value).apply();
     }
 
     private static void prefRemove(Context context, String key) {
-        context.getSharedPreferences("share_data", Context.MODE_PRIVATE)
-                .edit().remove(key).apply();
+        if (KEY_PPWD.equals(key)) {
+            SecurePrefs.removeMigrated(context, SecurePrefs.FILE_CREDENTIALS, shareData(context), KEY_PPWD);
+            return;
+        }
+        shareData(context).edit().remove(key).apply();
     }
 
     /**
@@ -973,9 +1002,10 @@ public final class MoreSettingOfficer {
      * 官 checkAppUpdate(Activity, boolean)（smali:6999＋checkAppUpdate$1，
      * .line 1113-1145）：官以 GlobalScope＋Dispatchers.IO 协程跑——先以
      * R.string.version_check_url 取最新版，VersionInfo 为空或其 v/url
-     * 任一为空时改以 version_check_url2 再取；随后 ThreadTool.runOnUI 走
-     * UI 段。本树以 ThreadTool.async 承接 IO 段（同本文件 loadTrackers
-     * 先例），两段结构与官一一对应。
+     * 任一为空时改以 version_check_url2 再取；随后 UI 段。本树以
+     * ThreadTool.async 承接 IO 段（同本文件 loadTrackers 先例）；UI 段
+     * 投递改走 CheckUpdateEvent 定向事件（G1 结构改法，见投递点注），
+     * 与官 runOnUI 直达的差别只在投递通道、出面本体逐字不变。
      */
     public final void checkAppUpdate(final Activity context, final boolean silence) {
         ThreadTool.INSTANCE.async(() -> {
@@ -984,21 +1014,24 @@ public final class MoreSettingOfficer {
                 info = getLatestVersion(context.getResources().getString(R.string.version_check_url2));
             }
             final VersionInfo fInfo = info;
-            ThreadTool.INSTANCE.runOnUI(() -> onCheckUpdateResult(fInfo, silence));
+            // UI 段改投 EventBus 定向事件（G1 结构改法）：以投递当时当前页为目标，
+            // 由 BaseActivity 订阅面接收出面；页已销毁即已注销、到不了，不判活
+            Activity current = ActivityManager.getInstance().getCurrentActivity();
+            EventBus.getDefault().post(new com.fongmi.android.tv.event.CheckUpdateEvent(current, fInfo, silence));
         });
     }
 
     /**
      * 官 checkAppUpdate$1.invokeSuspend$lambda$2（.line 1121-1142）：UI 段，
-     * 宿主取 ActivityManager 当前 Activity。VersionInfo 无效（空或 v/url
+     * 宿主为投递当时 ActivityManager 当前 Activity（经 CheckUpdateEvent
+     * 定向投递由该页本尊接收，G1 结构改法）。VersionInfo 无效（空或 v/url
      * 任一为空）时 toast「检查新版本失败」（不看 silence，照官）；c 大于
      * 本机 versionCode 时 XPopup 确认（16dp 圆角、「有新版本」／「检查到
      * 有新版本V{v}，更新内容请更新后查看，是否立即更新？」／取消／立即
      * 更新／isHideCancel=false），确认走 goWeb(url)；否则非 silence 时
      * toast「已是最新版」。
      */
-    private void onCheckUpdateResult(VersionInfo info, boolean silence) {
-        Activity current = ActivityManager.getInstance().getCurrentActivity();
+    public static void onCheckUpdateResult(Activity current, VersionInfo info, boolean silence) {
         if (info == null || StringUtil.isEmpty(info.getV()) || StringUtil.isEmpty(info.getUrl())) {
             ToastMgr.shortCenter(current, "检查新版本失败");
             return;
@@ -1077,6 +1110,7 @@ public final class MoreSettingOfficer {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (Exception ignored) {
+            android.util.Log.e("MoreSettingOfficer", "MoreSettingOfficer.goWeb failed", ignored);
         }
     }
 }

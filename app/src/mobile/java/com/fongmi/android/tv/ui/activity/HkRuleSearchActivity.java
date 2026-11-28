@@ -231,6 +231,7 @@ public class HkRuleSearchActivity extends BaseActivity {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.hideSoftInputFromWindow(binding.etKeyword.getWindowToken(), 0);
         } catch (Exception ignored) {
+            android.util.Log.e("HkRuleSearchActivity", "HkRuleSearchActivity.hideKeyboard failed", ignored);
         }
     }
 
@@ -251,6 +252,7 @@ public class HkRuleSearchActivity extends BaseActivity {
                 try {
                     return android.graphics.Color.parseColor(iconDef);
                 } catch (Exception ignored) {
+                    // 静默可忽略：数值/日期解析失败按既定默认值回退，调用方以默认值继续、无数据丢失（批G处置）
                 }
             }
             return -1;

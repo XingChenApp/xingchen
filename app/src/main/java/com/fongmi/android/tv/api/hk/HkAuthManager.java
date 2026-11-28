@@ -234,6 +234,19 @@ public class HkAuthManager {
         final boolean[] allowed = {false};
         activity.runOnUiThread(() -> {
             try {
+                // 宿主生死收尾改走 ON_DESTROY 观察者（G1 结构改法）：宿主销毁时
+                // 观察者 countDown、按未授权落（allowed 保持 false），锁存契约
+                // 不变；投递到达不再判活——宿主已死时 show 自抛、由下方 catch
+                // 收口 countDown，结果同为未授权
+                if (activity instanceof androidx.lifecycle.LifecycleOwner) {
+                    ((androidx.lifecycle.LifecycleOwner) activity).getLifecycle().addObserver(
+                            new androidx.lifecycle.DefaultLifecycleObserver() {
+                                @Override
+                                public void onDestroy(@androidx.annotation.NonNull androidx.lifecycle.LifecycleOwner owner) {
+                                    latch.countDown();
+                                }
+                            });
+                }
                 new XPopup.Builder(activity)
                         .borderRadius((float) DisplayUtil.dpToPx(activity, 16))
                         .dismissOnBackPressed(Boolean.FALSE)

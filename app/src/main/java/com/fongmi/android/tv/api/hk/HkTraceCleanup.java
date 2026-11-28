@@ -4,22 +4,25 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import com.fongmi.android.tv.music.MusicLibrary;
 import com.fongmi.android.tv.read.ReadingBookmarkStore;
 import com.fongmi.android.tv.read.ReadingStore;
-
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 /**
  * 存量清理（2026-11-14 不留痕新规首启一次性）：新规之前，海阔借音乐播放
  * 器/阅读器播的小说、听书、音乐曾在对方自家存档里留下记录；新版首启把
- * 这些旧痕清掉，只清海阔来源、阅读/音乐自家来源的记录一字不动。
+ * 这些旧痕清掉，只清海阔来源、阅读/音乐自家来源的记录一字不动。音乐侧
+ * 现只剩收藏一面（见下）；最近播放与队列断点已按 2026-11-20 17:52 现行
+ * 口径摘出清理面——「不留痕」对音乐已作废，海阔的歌进音乐自家队列、
+ * 断点、历史，与本地/115/py 同等待遇（15435d647 落的接收形态），那两
+ * 段清理已整段摘除、本类不再碰。
  *
  * <p>判据（全部用记录自带的身份字段，与写入侧同一把尺）：
  * <ul>
- *   <li>音乐最近播放/队列断点/收藏/歌单：曲目 platform == "hk"
- *       （HkMusicSource.PLATFORM，trackFor 造数时写死）；</li>
+ *   <li>音乐收藏：platform == "hk"（purgeHkTracks 删行；收藏跟出身走，
+ *       海阔收藏不进音乐自家收藏，存量是旧痕）；最近播放、队列断点、
+ *       歌单均不在清理面（2026-11-20 口径：海阔的歌进音乐自家历史/
+ *       断点/歌单，全是正当数据）；</li>
  *   <li>听书记录：kind == "AUDIO" 且 legadoKey 以 "hk:" 开头（海阔专辑
  *       legadoKey 造数口径）；</li>
  *   <li>小说/朗读记录：kind ∈ {NOVEL, TTS} 且 siteKey 空、legadoKey 空、
@@ -57,9 +60,15 @@ public final class HkTraceCleanup {
         }
     }
 
-    /** @return 四段是否全跑完；任一段抛错回 false（调用方据此不落完成标记）。 */
+    /** @return 两段是否全跑完；任一段抛错回 false（调用方据此不落完成标记）。 */
     private static boolean runOnce() {
         boolean ok = true;
+        // —— 音乐侧 ——
+        try {
+            MusicLibrary.purgeHkTracks();
+        } catch (Throwable ignored) {
+            ok = false;
+        }
         // —— 阅读侧 ——
         try {
             for (ReadingStore.Record r : ReadingStore.list()) {

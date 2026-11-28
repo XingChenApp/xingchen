@@ -66,6 +66,7 @@ public class HkJuFetcher {
         try {
             host = HkRuleManager.get().getRule(session.ruleTitle);
         } catch (Throwable ignored) {
+            android.util.Log.e("HkJuFetcher", "HkJuFetcher.evalChapter failed", ignored);
         }
         if (host == null) {
             SpiderDebug.log("reading", "ju eval no host rule: %s", session.ruleTitle);
@@ -103,6 +104,7 @@ public class HkJuFetcher {
             return new org.json.JSONObject()
                     .put("url", ch.url == null ? "" : ch.url).toString();
         } catch (Throwable ignored) {
+            android.util.Log.e("HkJuFetcher", "HkJuFetcher.paramsOf failed", ignored);
             return "{}";
         }
     }
@@ -172,6 +174,7 @@ public class HkJuFetcher {
                     : HkRuleManager.get().getRule(session.ruleTitle);
             if (host != null) ua = host.resolvedUa();
         } catch (Throwable ignored) {
+            android.util.Log.e("HkJuFetcher", "HkJuFetcher.fetchHtml failed", ignored);
         }
         com.github.catvod.net.SourceGate.Mark prevMark =
                 com.github.catvod.net.SourceGate.push(
@@ -211,6 +214,7 @@ public class HkJuFetcher {
             }
             return sb.toString().trim();
         } catch (Throwable t) {
+            android.util.Log.e("HkJuFetcher", "HkJuFetcher.extractArticleText failed", t);
             return "";
         }
     }
@@ -231,6 +235,7 @@ public class HkJuFetcher {
             }
             return out;
         } catch (Throwable t) {
+            android.util.Log.e("HkJuFetcher", "HkJuFetcher.extractImages failed", t);
             return out;
         }
     }

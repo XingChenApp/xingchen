@@ -169,6 +169,8 @@ public class HkPublishHelper {
             Log.w(TAG, "showPublishGuide: no host activity");
             return;
         }
+        // Handler 投递到达时宿主可能已销毁：判活再 show（裸 show 抛 BadToken，同树 MrConfirm 口径）
+        if (activity.isFinishing() || activity.isDestroyed()) return;
         float radius = 16 * activity.getResources().getDisplayMetrics().density + 0.5f;
         OnConfirmListener onConfirm = () -> {
             // 接线点：PublishCodeEditActivity 未落（见类注），官此支为开编辑页。

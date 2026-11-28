@@ -400,9 +400,11 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
      * 生产方已恢复（HkJsRuntime.toast 直弹、setError 无回调支投本事件）。
      * 咱家落点照 A1-A5 迁移先例放本 Fragment：门用本类 isOnPause()（宿主
      * 暂停或 hint 假，W4 F15 同款），呈现走咱家 HkErrorUtil.showErrorMsg
-     * （DebugUtil 对等件），参数照官 onToast 原形：title=msg、code="500"
-     * （咱家 ruleTitle 槽位传 "500"，非 home@ 不出删除规则钮，与官同效）、
-     * msg=msg、 throwable=new Exception(msg)（官现造异常，详情堆栈非空）。
+     * （DebugUtil 对等件），code="500"（咱家 ruleTitle 槽位传 "500"，非
+     * home@ 不出删除规则钮，与官同效）、msg=msg、throwable=new Exception(msg)
+     * （官现造异常，详情堆栈非空）。标题 2026-11-28 他亲定偏离官形：不用
+     * 官的 title=msg——规则出错只弹壳子框一个，标题恒「规则执行过程中出现
+     * 错误」，解析失败全文只作 msg 进详情（账 hk-one-error-box-fix）。
      */
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onToastEvent(com.fongmi.android.tv.api.hk.event.home.ToastEvent event) {
@@ -410,7 +412,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         if (getActivity() == null || getActivity().isFinishing()) return;
         if (isOnPause()) return;
         com.fongmi.android.tv.api.hk.HkErrorUtil.showErrorMsg(getActivity(),
-                event.message, "500", event.message, new Exception(event.message));
+                "规则执行过程中出现错误", "500", event.message, new Exception(event.message));
     }
 
     /**
@@ -2954,6 +2956,12 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         // —— 播放器交接（PlayerChooser）——
         void startPlayerSingle(android.app.Activity activity, String title, String url);
 
+        /** 带封面的单集直达：点中条目自带 pic 时照带进交接（旧形三参把 pic
+         * 在组装点写空，单曲封面摄入即丢）；默认退化为无图版，老调用点不改。 */
+        default void startPlayerSingle(android.app.Activity activity, String title, String url, String pic) {
+            startPlayerSingle(activity, title, url);
+        }
+
         void startPlayerChapters(android.app.Activity activity, java.util.List<HkChapter> chapters,
                                  String pageUrl, String mTitle, android.os.Bundle extraData);
 
@@ -3280,7 +3288,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             return;
         }
         if (recordHistory) codeAndHeader = null;
-        // 定根诊断：只记空/非空不记内容；fromLazy=懒解析回灌（recordHistory=false）
+        // 红果定根诊断：只记空/非空不记内容；fromLazy=懒解析回灌（recordHistory=false）
         SpiderDebug.log("hk", "collect-check rule=%s pos=%d fromLazy=%b codeAndHeaderEmpty=%b",
                 articleListRule == null ? "" : articleListRule.getTitle(), position, !recordHistory,
                 TextUtils.isEmpty(codeAndHeader));
@@ -3439,6 +3447,8 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
     private void showLoadingPopup(String title, boolean skipShow) {
         dismissLoadingPopup();
         if (getContext() == null) return;
+        // 引擎/下载事件回调直达：宿主已结束/销毁则不弹（裸 show 抛 BadToken，同 HkDialogs 判活口径）
+        if (HkDialogs.isHostGone(getContext())) return;
         android.widget.TextView tv = new android.widget.TextView(getContext());
         tv.setText(title);
         tv.setPadding(dpToPx(24), dpToPx(18), dpToPx(24), dpToPx(18));
@@ -4127,18 +4137,25 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             req.ruleJson = new com.google.gson.Gson().toJson(articleListRule);
             req.url = pageUrl;
             req.title = detailBridge == null ? item.getTitle() : detailBridge.getTitleText(item.getTitle());
-            req.chapters = getChapters(url, position, titlePrefix, codeAndHeader);
             if (listHost) {
                 req.cUrl = articleListRule.getUrl();
                 req.mTitle = actTitle;
             }
             req.fromLastPage = fromLast;
-            int nowPage = 0;
-            for (int i = 0; i < req.chapters.size(); i++) {
-                if (req.chapters.get(i).use) nowPage = i;
-            }
-            req.nowPage = nowPage;
-            if (detailBridge != null) detailBridge.openPictureList(getActivity(), req);
+            // 收段（含干跑门）挪后台（ANR 定根，账 duoduo-anr-dig-20261128，
+            // 见 collectChaptersAsync）：req 其余字段在主线程先组好，chapters
+            // 与 nowPage 待收段回主线程后补齐再开图列，落点不变。
+            final String fUrl = url;
+            collectChaptersAsync(fUrl, position, titlePrefix, codeAndHeader, false,
+                    (chapters, snapshot) -> {
+                        req.chapters = chapters;
+                        int nowPage = 0;
+                        for (int i = 0; i < chapters.size(); i++) {
+                            if (chapters.get(i).use) nowPage = i;
+                        }
+                        req.nowPage = nowPage;
+                        if (detailBridge != null) detailBridge.openPictureList(getActivity(), req);
+                    });
             return;
         }
         if (com.fongmi.android.tv.api.hk.HkRouter.isMagnetLink(url)) {
@@ -4215,7 +4232,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             // 代价：极少数首页本身即一部剧集列表的规则，点封面也只剩点中一条。
             boolean byHomeOnly = collect && !listHost;
             boolean singleOnly = byPlayDataOnly || byHomeOnly;
-            // 定根诊断：记 collect 定值与实际走的分支（单播/单集章节/收全选集），不记地址内容
+            // 红果定根诊断：记 collect 定值与实际走的分支（单播/单集章节/收全选集），不记地址内容
             SpiderDebug.log("hk", "collect-branch collect=%b byPlayDataOnly=%b byHomeOnly=%b branch=%s", collect, byPlayDataOnly, byHomeOnly,
                     singleOnly ? "single-chapter" : (!collect ? "single" : "chapters"));
             // 电台问询（媒体支补问，与下方非媒体支的问询前置同口径）：媒体门
@@ -4226,58 +4243,65 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             // 分发（startHkPlay 内 routeHk 会认领）；标题/钮面命中
             // （sig>=2）按问询前置同款 askRadioDirect 直问路由器，未成
             // 原样落回下方分发，一行不变。
-            {
-                String rTitle = articleListRule == null ? null : articleListRule.getTitle();
-                int sig = com.fongmi.android.tv.ui.HkRadioRouter.claimSignal(rTitle, actTitle, itemTitle);
-                if (sig >= 2) {
-                    dealBranchMark("radio-ask-media", url);
-                    java.util.List<HkChapter> chs = singleOnly
-                            ? singleChapter(url, position, titlePrefix, codeAndHeader)
-                            : getChapters(url, position, titlePrefix, codeAndHeader);
-                    int sel = 0;
-                    for (int i = 0; i < chs.size(); i++) {
-                        if (chs.get(i).use) {
-                            sel = i;
-                            break;
-                        }
-                    }
-                    String albumName = !TextUtils.isEmpty(actTitle) ? actTitle : itemTitle;
-                    if (askRadioDirect(getActivity(), rTitle, actTitle, itemTitle, url,
-                            albumName, item.getPic() == null ? "" : item.getPic(), chs, sel)) {
-                        return;
-                    }
-                    // 认领未成：落回下方原分发
-                }
-            }
-            if (!collect && !singleOnly) {
-                detailBridge.startPlayerSingle(getActivity(), itemTitle, url);
+            String rTitle = articleListRule == null ? null : articleListRule.getTitle();
+            int sig = com.fongmi.android.tv.ui.HkRadioRouter.claimSignal(rTitle, actTitle, itemTitle);
+            boolean radioAsk = sig >= 2;
+            if (radioAsk) dealBranchMark("radio-ask-media", url);
+            if (!radioAsk && !collect && !singleOnly) {
+                detailBridge.startPlayerSingle(getActivity(), itemTitle, url,
+                        item.getPic() == null ? "" : item.getPic());
                 return;
             }
-            java.util.List<HkChapter> chapters = singleOnly
-                    ? singleChapter(url, position, titlePrefix, codeAndHeader)
-                    : getChapters(url, position, titlePrefix, codeAndHeader);
-            android.os.Bundle bundle = new android.os.Bundle();
-            String vc = detailBridge.getViewCollectionExtraData(getActivity(), articleListRule.getUrl());
-            if (!TextUtils.isEmpty(vc)) bundle.putString("viewCollectionExtraData", vc);
-            if (getActivity().getTitle() != null) {
-                bundle.putString("film", getActivity().getTitle().toString());
-            }
-            // 交接前置挪交接执行器（掉帧批 ①）：规则 Gson＋enrichHandover
-            // 全表扫随分发任务在执行器上先跑（adapter 列表在主线程先取快照
-            // 保后台读安全），bundle 内容与今天主线程同步组装逐字一致。
-            final java.util.List<HkItem> handoverItems =
-                    adapter == null ? null : new java.util.ArrayList<>(adapter.getList());
-            final HkRule handoverRule = articleListRule;
-            Runnable handoverPrepare = () -> {
-                bundle.putString("rule", new com.google.gson.Gson().toJson(handoverRule));
-                // G3 线组 + G8 详情回采的交接附带数据（识别拿不准不写键，播放链原样）
-                HkListActivity.enrichHandover(bundle, handoverItems, chapters, actTitle);
-            };
-            if (listHost) {
-                detailBridge.startPlayerChapters(getActivity(), chapters, articleListRule.getUrl(), actTitle, bundle, handoverPrepare);
-            } else {
-                detailBridge.startPlayerChapters(getActivity(), chapters, myUrl, "", bundle, handoverPrepare);
-            }
+            // 收段（含干跑门）挪后台（ANR 定根，账 duoduo-anr-dig-20261128，
+            // 见 collectChaptersAsync）：电台问询与下方分发共用这一发收段
+            // 结果（同步形下问询未成时分发会再收一遍、同值白跑一遍干跑），
+            // 回主线程后先问询、未成再落原分发，次序与落点不变。
+            final String fUrl = url;
+            final String fMyUrl = myUrl;
+            collectChaptersAsync(fUrl, position, titlePrefix, codeAndHeader, singleOnly,
+                    (chapters, snapshot) -> {
+                        if (radioAsk) {
+                            int sel = 0;
+                            for (int i = 0; i < chapters.size(); i++) {
+                                if (chapters.get(i).use) {
+                                    sel = i;
+                                    break;
+                                }
+                            }
+                            String albumName = !TextUtils.isEmpty(actTitle) ? actTitle : itemTitle;
+                            if (askRadioDirect(getActivity(), rTitle, actTitle, itemTitle, fUrl,
+                                    albumName, item.getPic() == null ? "" : item.getPic(), chapters, sel)) {
+                                return;
+                            }
+                            // 认领未成：落回下方原分发
+                        }
+                        if (!collect && !singleOnly) {
+                            detailBridge.startPlayerSingle(getActivity(), itemTitle, fUrl,
+                                    item.getPic() == null ? "" : item.getPic());
+                            return;
+                        }
+                        android.os.Bundle bundle = new android.os.Bundle();
+                        String vc = detailBridge.getViewCollectionExtraData(getActivity(), articleListRule.getUrl());
+                        if (!TextUtils.isEmpty(vc)) bundle.putString("viewCollectionExtraData", vc);
+                        if (getActivity().getTitle() != null) {
+                            bundle.putString("film", getActivity().getTitle().toString());
+                        }
+                        // 交接前置挪交接执行器（掉帧批 ①）：规则 Gson＋enrichHandover
+                        // 全表扫随分发任务在执行器上先跑（条目表＝收段同一发
+                        // 快照，与选集同代际、保后台读安全），bundle 内容与
+                        // 同步形主线程组装逐字一致。
+                        final HkRule handoverRule = articleListRule;
+                        Runnable handoverPrepare = () -> {
+                            bundle.putString("rule", new com.google.gson.Gson().toJson(handoverRule));
+                            // G3 线组 + G8 详情回采的交接附带数据（识别拿不准不写键，播放链原样）
+                            HkListActivity.enrichHandover(bundle, snapshot, chapters, actTitle);
+                        };
+                        if (listHost) {
+                            detailBridge.startPlayerChapters(getActivity(), chapters, articleListRule.getUrl(), actTitle, bundle, handoverPrepare);
+                        } else {
+                            detailBridge.startPlayerChapters(getActivity(), chapters, fMyUrl, "", bundle, handoverPrepare);
+                        }
+                    });
             return;
         }
         if (lower.startsWith("http") && "apk".equalsIgnoreCase(ext)) {
@@ -4308,34 +4332,37 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                 SpiderDebug.log("hk", "radio-ask collect=%b byPlayDataOnly=%b branch=%s", collect, byPlayDataOnly,
                         byPlayDataOnly ? "single-chapter" : (!collect ? "single" : "chapters"));
                 if (!collect && !byPlayDataOnly) {
-                    detailBridge.startPlayerSingle(getActivity(), itemTitle, url);
+                    detailBridge.startPlayerSingle(getActivity(), itemTitle, url,
+                            item.getPic() == null ? "" : item.getPic());
                     return;
                 }
-                java.util.List<HkChapter> chapters = byPlayDataOnly
-                        ? singleChapter(url, position, titlePrefix, codeAndHeader)
-                        : getChapters(url, position, titlePrefix, codeAndHeader);
-                android.os.Bundle bundle = new android.os.Bundle();
-                String vc = detailBridge.getViewCollectionExtraData(getActivity(), articleListRule.getUrl());
-                if (!TextUtils.isEmpty(vc)) bundle.putString("viewCollectionExtraData", vc);
-                if (getActivity().getTitle() != null) {
-                    bundle.putString("film", getActivity().getTitle().toString());
-                }
-                // 交接前置挪交接执行器（掉帧批 ①）：同媒体支口径——规则
-                // Gson＋enrichHandover 随分发任务在执行器上先跑，adapter
-                // 列表在主线程先取快照，bundle 内容逐字不变。
-                final java.util.List<HkItem> handoverItems =
-                        adapter == null ? null : new java.util.ArrayList<>(adapter.getList());
-                final HkRule handoverRule = articleListRule;
-                Runnable handoverPrepare = () -> {
-                    bundle.putString("rule", new com.google.gson.Gson().toJson(handoverRule));
-                    // G3 线组 + G8 详情回采的交接附带数据（识别拿不准不写键，播放链原样）
-                    HkListActivity.enrichHandover(bundle, handoverItems, chapters, actTitle);
-                };
-                if (listHost) {
-                    detailBridge.startPlayerChapters(getActivity(), chapters, articleListRule.getUrl(), actTitle, bundle, handoverPrepare);
-                } else {
-                    detailBridge.startPlayerChapters(getActivity(), chapters, myUrl, "", bundle, handoverPrepare);
-                }
+                // 收段（含干跑门）挪后台（ANR 定根，账 duoduo-anr-dig-20261128，
+                // 见 collectChaptersAsync）：回主线程后组 bundle 走原分发。
+                final String fUrl = url;
+                final String fMyUrl = myUrl;
+                collectChaptersAsync(fUrl, position, titlePrefix, codeAndHeader, byPlayDataOnly,
+                        (chapters, snapshot) -> {
+                            android.os.Bundle bundle = new android.os.Bundle();
+                            String vc = detailBridge.getViewCollectionExtraData(getActivity(), articleListRule.getUrl());
+                            if (!TextUtils.isEmpty(vc)) bundle.putString("viewCollectionExtraData", vc);
+                            if (getActivity().getTitle() != null) {
+                                bundle.putString("film", getActivity().getTitle().toString());
+                            }
+                            // 交接前置挪交接执行器（掉帧批 ①）：同媒体支口径——规则
+                            // Gson＋enrichHandover 随分发任务在执行器上先跑，条目表
+                            // ＝收段同一发快照，bundle 内容逐字不变。
+                            final HkRule handoverRule = articleListRule;
+                            Runnable handoverPrepare = () -> {
+                                bundle.putString("rule", new com.google.gson.Gson().toJson(handoverRule));
+                                // G3 线组 + G8 详情回采的交接附带数据（识别拿不准不写键，播放链原样）
+                                HkListActivity.enrichHandover(bundle, snapshot, chapters, actTitle);
+                            };
+                            if (listHost) {
+                                detailBridge.startPlayerChapters(getActivity(), chapters, articleListRule.getUrl(), actTitle, bundle, handoverPrepare);
+                            } else {
+                                detailBridge.startPlayerChapters(getActivity(), chapters, fMyUrl, "", bundle, handoverPrepare);
+                            }
+                        });
                 return;
             }
             if (sig > 1) {
@@ -4346,24 +4373,39 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
                 boolean collect = cleared.equals(itemCleared) || !TextUtils.isEmpty(codeAndHeader)
                         || detailBridge.canParseX5(item.getUrl()) || detailBridge.canParseWebkit(item.getUrl());
                 boolean byPlayDataOnly = !collect && HkListActivity.playDataOf(url) != null;
-                java.util.List<HkChapter> chs = collect
-                        ? getChapters(url, position, titlePrefix, codeAndHeader)
-                        : singleChapter(url, position, titlePrefix, codeAndHeader);
-                int sel = 0;
-                for (int i = 0; i < chs.size(); i++) {
-                    if (chs.get(i).use) {
-                        sel = i;
-                        break;
-                    }
-                }
-                String albumName = !TextUtils.isEmpty(actTitle) ? actTitle : itemTitle;
-                if (askRadioDirect(getActivity(), rTitle, actTitle, itemTitle, url,
-                        albumName, item.getPic() == null ? "" : item.getPic(), chs, sel)) {
-                    return;
-                }
-                // 认领未成：落回下面的 web 支
+                // 收段（含干跑门）挪后台（ANR 定根，账 duoduo-anr-dig-20261128，
+                // 见 collectChaptersAsync）：问询在收段回主线程的续点里做，
+                // 未成落回路由尾（dealWithUrlTail），与同步形落点一致。
+                final String fUrl = url;
+                collectChaptersAsync(fUrl, position, titlePrefix, codeAndHeader, !collect,
+                        (chs, snapshot) -> {
+                            int sel = 0;
+                            for (int i = 0; i < chs.size(); i++) {
+                                if (chs.get(i).use) {
+                                    sel = i;
+                                    break;
+                                }
+                            }
+                            String albumName = !TextUtils.isEmpty(actTitle) ? actTitle : itemTitle;
+                            if (askRadioDirect(getActivity(), rTitle, actTitle, itemTitle, fUrl,
+                                    albumName, item.getPic() == null ? "" : item.getPic(), chs, sel)) {
+                                return;
+                            }
+                            // 认领未成：落回路由尾（web 支起）
+                            dealWithUrlTail(fUrl, position, lower);
+                        });
+                return;
             }
         }
+        dealWithUrlTail(url, position, lower);
+    }
+
+    /**
+     * dealWithUrl 路由尾（web 支＋cannot-handle 支＋未处理尾）：同步落点与
+     * 电台问询的异步续点共用同一份，分支与落点逐字不变（异步形只是把
+     * 「问询未成后落回这里」从同帧直落改成收段回主线程后续落）。
+     */
+    private void dealWithUrlTail(String url, int position, String lower) {
         if (lower.startsWith("http") || lower.startsWith("file://")) {
             dealBranchMark("web", url);
             memoryPosition(position);
@@ -4466,22 +4508,86 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
     }
 
     /**
+     * 点击路收段后台执行器（2026-11-28 ANR 定根，账 duoduo-anr-dig-20261128）：
+     * getChapters 的干跑 ACTION 门逐集 evalLazyDry——submit().get() 停等，
+     * 每发还要整份 JS scope 装配，同步挂在主线程点击栈上时，百集量级的段
+     * 就是十几秒主线程封冻、系统弹「无响应」。收段整段挪到这里串行跑：
+     * 单线程保多次点击的收段顺序与今天主线程串行一致（与交接执行器
+     * HANDOVER_EXECUTOR 同形），算完回主线程再走原分发。干跑判定逻辑
+     * 本身一字不动（HkEpisodeDryClassifier 与 dryFetchCut 口径原样）。
+     */
+    private static final java.util.concurrent.ExecutorService CHAPTER_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "hk-chapter-collect");
+                t.setDaemon(true);
+                return t;
+            });
+    private static final android.os.Handler MAIN_HANDLER =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** 收段完成回调（恒在主线程执行）：chapters 为收段结果，snapshot 为提交时的条目快照（与收段同代际）。 */
+    private interface ChaptersReady {
+        void onReady(java.util.List<HkChapter> chapters, java.util.List<HkItem> snapshot);
+    }
+
+    /**
+     * 点击路收段异步形（dealWithUrl 各支与 onMagnetRoute 共用）：提交时
+     * （主线程）先取 adapter 列表快照与干跑上下文（规则／myUrl），后台在
+     * 快照上跑 singleChapter/getChapters（含干跑分类），结果回主线程交
+     * ready。快照是列表副本、条目本体与今天同读法（同交接前置
+     * handoverItems 的快照口径，保后台读安全）；干跑上下文以点击时值
+     * 为准，不随页面后续重载漂移。异常归宿与交接执行器同口径：记一行、
+     * 回主线程原样重抛（同步形下异常穿出点击回调走未捕获通道，不许在
+     * 后台静默吞）。宿主已去（未 isAdded）时无处交接、整发静默弃——
+     * 同步形下点击链与宿主同生共死、不存在「算完宿主已去」这一格，
+     * 异步形以弃单收口，不补发。
+     */
+    private void collectChaptersAsync(String url, int position, String titlePrefix, String codeAndHeader,
+                                      boolean singleOnly, ChaptersReady ready) {
+        final java.util.List<HkItem> snapshot = adapter == null
+                ? new java.util.ArrayList<>() : new java.util.ArrayList<>(adapter.getList());
+        final HkRule dryRule = articleListRule != null ? articleListRule : articleListRuleDTO;
+        final String dryMyUrl = myUrl;
+        CHAPTER_EXECUTOR.execute(() -> {
+            final java.util.List<HkChapter> chapters;
+            try {
+                chapters = singleOnly
+                        ? singleChapter(snapshot, url, position, titlePrefix, codeAndHeader)
+                        : getChapters(snapshot, url, position, titlePrefix, codeAndHeader, dryRule, dryMyUrl);
+            } catch (Throwable t) {
+                SpiderDebug.forceLog("hk", "chapter collect failed err=%s", t.toString());
+                MAIN_HANDLER.post(() -> {
+                    if (t instanceof RuntimeException) throw (RuntimeException) t;
+                    if (t instanceof Error) throw (Error) t;
+                    throw new RuntimeException(t);
+                });
+                return;
+            }
+            MAIN_HANDLER.post(() -> {
+                if (!isAdded() || getActivity() == null) return;
+                ready.onReady(chapters, snapshot);
+            });
+        });
+    }
+
+    /**
      * 照抄原版 getChapters：以被点条目为 use=true 的当前集，向前/向后收集同组条目为选集。
      * 非 playlist 时向前只到同 type 连续段开头、向后遇不同 type 即止；playlist 时按 extra.cls 分组、全表收集。
      * 过滤：header、空 url、含 ignoreVideo/ignoreMusic、含 @rule= 的条目；每集带 codeAndHeader 时另存 originalUrl。
+     * （收段核心以入参条目表为准：调用方传提交时快照，算法逐字不变。）
      */
     /** 只带被点这一条的章节表：构造与 getChapters 的当前集完全一致，不收同页其他条目。 */
-    private java.util.List<HkChapter> singleChapter(String url, int position, String titlePrefix, String codeAndHeader) {
+    private java.util.List<HkChapter> singleChapter(java.util.List<HkItem> list, String url, int position, String titlePrefix, String codeAndHeader) {
         java.util.List<HkChapter> chapters = new ArrayList<>();
-        HkItem clicked = adapter.getList().get(position);
+        HkItem clicked = list.get(position);
         HkChapter cur = new HkChapter();
         cur.memoryTitle = clicked.getTitle();
-        cur.title = getResourceTitle(titlePrefix, position);
+        cur.title = getResourceTitle(list, titlePrefix, position);
         cur.url = url;
         cur.use = true;
         cur.realPos = position;
         cur.extra = extraJson(clicked);
-        addChapterPic(cur, position);
+        addChapterPic(list, cur, position);
         if (!TextUtils.isEmpty(codeAndHeader)) {
             cur.codeAndHeader = codeAndHeader;
             cur.originalUrl = clicked.getUrl();
@@ -4490,9 +4596,9 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         return chapters;
     }
 
-    private java.util.List<HkChapter> getChapters(String url, int position, String titlePrefix, String codeAndHeader) {
+    private java.util.List<HkChapter> getChapters(java.util.List<HkItem> list, String url, int position, String titlePrefix, String codeAndHeader,
+                                                  HkRule dryRule, String dryMyUrl) {
         java.util.List<HkChapter> chapters = new ArrayList<>();
-        java.util.List<HkItem> list = adapter.getList();
         HkItem clicked = list.get(position);
         boolean playList = isPlayList(clicked);
         String playListCls = getPlayListCls(clicked);
@@ -4523,17 +4629,17 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             HkItem it = list.get(i);
             if (!chapterCandidate(it, playList, playListCls)) continue;
             if (isDupTitleEntry(it, clickedRawUrl)) continue;
-            if (isDryActionItem(it, dryActionCache)) continue;
-            chapters.add(buildChapter(it, i, titlePrefix, codeAndHeader, false));
+            if (isDryActionItem(it, dryActionCache, dryRule, dryMyUrl)) continue;
+            chapters.add(buildChapter(list, it, i, titlePrefix, codeAndHeader, false));
         }
         HkChapter cur = new HkChapter();
         cur.memoryTitle = clicked.getTitle();
-        cur.title = getResourceTitle(titlePrefix, position);
+        cur.title = getResourceTitle(list, titlePrefix, position);
         cur.url = url;
         cur.use = true;
         cur.realPos = position;
         cur.extra = extraJson(clicked);
-        addChapterPic(cur, position);
+        addChapterPic(list, cur, position);
         if (!TextUtils.isEmpty(codeAndHeader)) {
             cur.codeAndHeader = codeAndHeader;
             cur.originalUrl = clicked.getUrl();
@@ -4548,8 +4654,8 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             if (!playList && !clicked.getType().equals(it.getType())) break;
             // 干跑门插在断段判定之后：异型条目照旧先断段，不许因先被
             // 干跑剔掉而把段外条目续进来（同型 ACTION 钮本就不断段）。
-            if (isDryActionItem(it, dryActionCache)) continue;
-            chapters.add(buildChapter(it, i, titlePrefix, codeAndHeader, false));
+            if (isDryActionItem(it, dryActionCache, dryRule, dryMyUrl)) continue;
+            chapters.add(buildChapter(list, it, i, titlePrefix, codeAndHeader, false));
         }
         return chapters;
     }
@@ -4562,13 +4668,17 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
      * 真集数钮（黄色仓库/91短剧形：$('hiker://empty…').lazyRule(…)
      * 解真播放地址）按干跑结果判、不按「带不带 @lazyRule=」一刀切
      * （2026-10-15 口径）：干跑下 fetch 回空而回空串/抛错的落 UNKNOWN
-     * 保留、纯串拼出可播址的落 PLAYABLE 保留；干跑即回动作串的（如
-     * 失败回 toast:// 的解析器）与详情桥一路径同判 ACTION——两路一致
-     * （回放实证见账 hk-drygate-20261119）。逐条隔离：取桥失败、干跑抛错、
+     * 保留、纯串拼出可播址的落 PLAYABLE 保留；干跑即回动作串的与详情桥
+     * 一路径同判——但 2026-11-27 瓜子影视案订正：解析器若先经 fetch 才
+     * 回 toast:// 兜底串，其动作串是被干跑掐断网络污染的，两路同按
+     * fetchCut 口径判 UNKNOWN 保留；零网络即回动作串的（如本门要拦的
+     * 模式切换钮）仍同判 ACTION（回放实证见账 hk-drygate-20261119，
+     * fetchCut 判别见 HkEpisodeDryClassifier 类注）。逐条隔离：取桥失败、干跑抛错、
      * 运行时缺失一律按未判（保留），不许因分类层故障丢真集数（与详情桥
      * 整环失败补 UNKNOWN 同口径）。结论按条目缓存在本发 getChapters 内。
+     * 规则与 myUrl 由调用方以点击时值传入（收段在后台跑，不回读页面字段）。
      */
-    private boolean isDryActionItem(HkItem item, java.util.Map<HkItem, Boolean> cache) {
+    private boolean isDryActionItem(HkItem item, java.util.Map<HkItem, Boolean> cache, HkRule dryRule, String dryMyUrl) {
         Boolean cached = cache.get(item);
         if (cached != null) return cached;
         boolean action = false;
@@ -4577,12 +4687,11 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             if (HkChapters.isPlayForm(u)
                     && !HkChapters.isExcluded(item.getColType(), u)
                     && HkEpisodeDryClassifier.isJsLazy(u)) {
-                HkRule r = articleListRule != null ? articleListRule : articleListRuleDTO;
-                if (r != null) {
-                    com.fongmi.android.tv.api.hk.HkJsRuntime rt = HkEngineManager.runtimeFor(r);
+                if (dryRule != null) {
+                    com.fongmi.android.tv.api.hk.HkJsRuntime rt = HkEngineManager.runtimeFor(dryRule);
                     HkEngineManager.ensureInit(rt);
-                    String pageUrl = !TextUtils.isEmpty(myUrl) ? myUrl
-                            : (r.getUrl() == null ? "" : r.getUrl());
+                    String pageUrl = !TextUtils.isEmpty(dryMyUrl) ? dryMyUrl
+                            : (dryRule.getUrl() == null ? "" : dryRule.getUrl());
                     action = HkEpisodeDryClassifier.classifyLazyItem(rt, u, pageUrl)
                             == HkEpisodeDryClassifier.Verdict.ACTION;
                     if (action) {
@@ -4625,34 +4734,33 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         return true;
     }
 
-    /**
-     * 照抄原版 findMagnetList（ArticleListFragment.smali:8329）：以活动标题为前缀组装同组选集，
-     * 只保留磁力/种子或 FTP/ed2k 的集，供迅雷带列表版入口使用。
-     */
-    private java.util.List<HkChapter> findMagnetList(String url, int position) {
-        String title = activityTitle();
-        if (!TextUtils.isEmpty(title)) title = title + "-";
-        java.util.List<HkChapter> chapters = getChapters(url, position, title, null);
-        java.util.List<HkChapter> result = new ArrayList<>();
-        for (HkChapter chapter : chapters) {
-            if (detailBridge.isMagnetOrTorrent(chapter.url) || detailBridge.isFTPOrEd2k(chapter.url)) {
-                result.add(chapter);
-            }
-        }
-        return result;
-    }
-
     /** 照抄原版 lambda$clickItem$32：dealUrlSimply 的磁力 consumer——按链接类型分发迅雷带列表版入口。 */
     private void onMagnetRoute(int position, String magnetUrl) {
         if (detailBridge == null) return;
-        java.util.List<HkChapter> list = findMagnetList(magnetUrl, position);
-        if (detailBridge.isMagnetOrTorrent(magnetUrl)) {
-            detailBridge.startDownloadMagnetList(getActivity(), magnetUrl, list);
-        } else if (com.fongmi.android.tv.api.hk.HkRouter.isTorrentLink(magnetUrl)) {
-            detailBridge.startParseTorrentList(getActivity(), magnetUrl, list);
-        } else if (detailBridge.isFTPOrEd2k(magnetUrl)) {
-            detailBridge.startParseFTPOrEd2kList(getActivity(), magnetUrl, list);
-        }
+        // 原版 findMagnetList（ArticleListFragment.smali:8329）的收段＋过滤：
+        // 收段（含干跑门）挪后台（ANR 定根，账 duoduo-anr-dig-20261128，见
+        // collectChaptersAsync），过滤与分发在收段回主线程的续点里做——
+        // 以活动标题为前缀组装同组选集、只保留磁力/种子或 FTP/ed2k 的集，
+        // 口径与落点不变。
+        String title = activityTitle();
+        if (!TextUtils.isEmpty(title)) title = title + "-";
+        final String titlePrefix = title;
+        collectChaptersAsync(magnetUrl, position, titlePrefix, null, false,
+                (chapters, snapshot) -> {
+                    java.util.List<HkChapter> list = new ArrayList<>();
+                    for (HkChapter chapter : chapters) {
+                        if (detailBridge.isMagnetOrTorrent(chapter.url) || detailBridge.isFTPOrEd2k(chapter.url)) {
+                            list.add(chapter);
+                        }
+                    }
+                    if (detailBridge.isMagnetOrTorrent(magnetUrl)) {
+                        detailBridge.startDownloadMagnetList(getActivity(), magnetUrl, list);
+                    } else if (com.fongmi.android.tv.api.hk.HkRouter.isTorrentLink(magnetUrl)) {
+                        detailBridge.startParseTorrentList(getActivity(), magnetUrl, list);
+                    } else if (detailBridge.isFTPOrEd2k(magnetUrl)) {
+                        detailBridge.startParseFTPOrEd2kList(getActivity(), magnetUrl, list);
+                    }
+                });
     }
 
     /**
@@ -4733,14 +4841,14 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
         return c == '@' || c == '/' || c == '?' || c == '#';
     }
 
-    private HkChapter buildChapter(HkItem item, int pos, String titlePrefix, String codeAndHeader, boolean use) {
+    private HkChapter buildChapter(java.util.List<HkItem> list, HkItem item, int pos, String titlePrefix, String codeAndHeader, boolean use) {
         HkChapter chapter = new HkChapter();
         chapter.memoryTitle = item.getTitle();
-        chapter.title = getResourceTitle(titlePrefix, pos);
+        chapter.title = getResourceTitle(list, titlePrefix, pos);
         chapter.url = item.getUrl();
         chapter.extra = extraJson(item);
         chapter.realPos = pos;
-        addChapterPic(chapter, pos);
+        addChapterPic(list, chapter, pos);
         chapter.use = use;
         if (!TextUtils.isEmpty(codeAndHeader)) {
             chapter.codeAndHeader = codeAndHeader;
@@ -4770,16 +4878,16 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
     }
 
     /** 照抄原版 getResourceTitle：inheritTitle 时只取条目标题文本，否则前缀+标题文本。 */
-    private String getResourceTitle(String prefix, int position) {
-        HkItem item = adapter.getList().get(position);
+    private String getResourceTitle(java.util.List<HkItem> list, String prefix, int position) {
+        HkItem item = list.get(position);
         String titleText = detailBridge == null ? item.getTitle() : detailBridge.getTitleText(item.getTitle());
         if ("true".equals(item.getExtra("inheritTitle"))) return titleText;
         return (prefix == null ? "" : prefix) + titleText;
     }
 
     /** 照抄原版 addChapterPic：条目 pic 非空且非 "*" 时带入选集（细则见施工图待复核项）。 */
-    private void addChapterPic(HkChapter chapter, int position) {
-        String pic = adapter.getList().get(position).getPic();
+    private void addChapterPic(java.util.List<HkItem> list, HkChapter chapter, int position) {
+        String pic = list.get(position).getPic();
         if (!TextUtils.isEmpty(pic) && !"*".equals(pic)) chapter.pic = pic;
     }
 

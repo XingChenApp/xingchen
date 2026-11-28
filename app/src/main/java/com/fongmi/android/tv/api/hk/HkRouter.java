@@ -565,7 +565,10 @@ public class HkRouter {
             }
         }
         // 1.5 P1：pics:// 漫画多图模式（非视频，记入 pics 列表，UI 提示不支持但不崩）
-        if (u.startsWith("pics://")) {
+        // 前缀判定与全树同口径大小写不敏感（regionMatches true；原 startsWith
+        // 大小写敏感，PICS:// 大写形会穿落进下面视频装配——复查报告 §4 边沿）。
+        // parsePicsInto 按长度剥 7 字符前缀，大写形同为 7 字符、剥得干净。
+        if (u.regionMatches(true, 0, "pics://", 0, "pics://".length())) {
             parsePicsInto(u, out);
             return out;
         }
@@ -864,7 +867,7 @@ public class HkRouter {
      */
     /**
      * 解析结果再分流：结果本身又是 {@code @lazyRule=} 串时递归解析下一段
-     * （短剧两段式：第一段脚本返回的还是带懒规则的地址，海阔原版是循环解析到
+     * （红果两段式：第一段脚本返回的还是带懒规则的地址，海阔原版是循环解析到
      * 干净地址为止；旧实现直接对整串做 splitEnhancement，花括号匹配会跨进
      * 脚本里、把第二段懒规则连同地址一起毁掉，最终把 uri: 串塞给播放器报
      * Malformed URL——1.3.23 真机日志实证）。深度上限 3 防死循环。
@@ -892,7 +895,9 @@ public class HkRouter {
         // 供上层分流进阅读器，绝不许落到末尾当视频地址吞掉（复核报告 §3——
         // 此前无此分支，lazy 现算的漫画集被当播放地址、阅读器永远进不去）。
         // 产出页（本次求值实际跑的页面）一并记入 out，供分流时作会话页面地址。
-        if (v.startsWith("pics://")) {
+        // 前缀判定与步骤 1.5 同口径大小写不敏感（原 startsWith 大小写敏感，
+        // 大写 PICS:// 懒结果会穿落——复查报告 §4 边沿）。
+        if (v.regionMatches(true, 0, "pics://", 0, "pics://".length())) {
             parsePicsInto(v, out);
             if (pageUrl != null && !pageUrl.isEmpty()) out.setPageUrl(pageUrl);
             SpiderDebug.log("hk", "lazy resolved pics rule=%s pics=%d host=%s",

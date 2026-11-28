@@ -83,6 +83,7 @@ import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.XcFadeTransition;
 import com.xingchen.tv.theme.FrostedGlass;
+import com.example.hikerview.utils.AutoImportHelper;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -132,6 +133,10 @@ public class HkPageActivity extends BaseActivity {
     /** 8.83 JSEngine.startQRScanPage 的 startActivityForResult 请求码（8.83 用 0x961）。 */
     private static final int REQ_QR_SCAN = 0x961;
     private static final String PREFS = "xingchen";
+    /** 内部接件口 extra：分发器（ExternalDispatchActivity）转交的外部 Uri 串，见 handleDispatchedIntent。 */
+    public static final String EXTRA_EXTERNAL_URI = "xc_external_uri";
+    /** 内部接件口 extra：分发器转交的分享文本，见 handleDispatchedIntent。 */
+    public static final String EXTRA_EXTERNAL_TEXT = "xc_external_text";
     private static final String KEY_HIST = "hk_search_history";
     private static final String KEY_LAST_CLIP = "hk_last_clip_prompt";
     /** F-12 在线更新：规则来源地址（云口令）按标题落盘，供日后按来源拉新版比 version。 */
@@ -267,6 +272,17 @@ public class HkPageActivity extends BaseActivity {
     private String fileSelectJs = "";
     private int fileSelectPosition = -1;
     private static final int REQ_FILE_SELECT = 0x2385;
+
+    /** fileSelect 求值结果本页接收口（G1 结构改法；注册/注销在 BaseActivity 现成配对里）。 */
+    @org.greenrobot.eventbus.Subscribe(threadMode = org.greenrobot.eventbus.ThreadMode.MAIN)
+    public void onFileSelectResult(com.fongmi.android.tv.event.HkFileSelectResultEvent event) {
+        if (event.target != this) return;
+        if (event.position >= 0 && event.position < videos.size()) {
+            HkItem it = videos.get(event.position);
+            it.setUrl(event.result);
+            onContentItemClick(it);
+        }
+    }
     /** 跨小程序搜索代际：新搜索开始时自增，旧搜索的迟到结果直接丢弃。 */
     private final AtomicInteger crossSearchGen = new AtomicInteger(0);
     /** 搜索页：true = 小程序列表入口的整页内容搜索；false = 内容页内单规则搜索 */
@@ -336,7 +352,7 @@ public class HkPageActivity extends BaseActivity {
         stack.push(V_RULES);
         showView(V_RULES);
         refreshRules();
-        handleOpenFileIntent(getIntent());
+        handleDispatchedIntent(getIntent());
         promptFileAccessOnce();
     }
 
@@ -345,14 +361,18 @@ public class HkPageActivity extends BaseActivity {
      * 海阔规则要读公共目录（如 Download 里的磁力数据库），未授「所有文件访问」时
      * 引擎侧读文件异常被规则吞掉、页面只显 0 条，用户无从知道是授权没给。此前海阔
      * 链上没有任何一处提示去开，补在海阔入口（本页 initView）：已授权直接返回、
-     * 不打扰；未授权只在首次进海阔时经 PermissionUtil.requestFile 走现成一键引导
-     * （与首页/文件页同路：有系统授权页则一键跳设置、否则退回读写运行时权限），
-     * 弹前先落持久旗，之后再进海阔不再弹（去重，账 hk-import-fail-ui7 第六轮）。
+     * 不打扰；未授权经 PermissionUtil.requestFile 走现成一键引导
+     * （与首页/文件页同路：有系统授权页则一键跳设置、否则退回读写运行时权限）。
+     * 2026-11-20 订正（账 hk-pybox-add-file）：旧形「弹前先落持久旗去重」把
+     * 「弹过一次」和「授权成功」混成一件事——用户在系统设置页中途退出没授上，
+     * 旗已落下、此后再进海阔永不再弹，磁力数据库、PY源盒子扫目录这类靠
+     * listFiles 读公共目录的功能从此静默失效且无任何恢复入口（161 真机实证）。
+     * 现只认真实授权状态：未授权每次进海阔都提示、授权即止；旧旗
+     * hk_file_access_prompted 不再读写，已被旧版落旗的存量装机随之自愈。
+     * 方法名沿旧称，语义以上为准。
      */
     private void promptFileAccessOnce() {
         if (com.fongmi.android.tv.setting.Setting.hasFileAccess()) return;
-        if (com.github.catvod.utils.Prefers.getBoolean("hk_file_access_prompted", false)) return;
-        com.github.catvod.utils.Prefers.put("hk_file_access_prompted", true);
         com.fongmi.android.tv.utils.PermissionUtil.requestFile(this, allGranted -> {
         });
     }
@@ -362,49 +382,73 @@ public class HkPageActivity extends BaseActivity {
         super.onNewIntent(intent);
         // 官 ResolveIntentActivity 为 singleTask、二次递送靠 onNewIntent；
         // 咱家宿主启动模式不动（记名），实例被系统复用时在此补承接，
-        // 避免新递送的 intent 被丢弃（G53 复核订正）。
+        // 避免新递送的 intent 被丢弃（G53 复核订正）。2026-11-21 入口拆分后
+        // 本面只承接分发器的内部转交（见 handleDispatchedIntent）。
         setIntent(intent);
-        handleOpenFileIntent(intent);
+        handleDispatchedIntent(intent);
     }
 
     /**
-     * 外部进入承接分发（G53 登记面＋环2 官分发表，8.83 ResolveIntentActivity →
-     * dealIntentUrl → MainActivity.checkIntentUrl，dig2-entry-formats §2.1）：
-     * 官分发只看文件名后缀、不看 mime。ACTION_VIEW 与 ACTION_SEND 的
-     * EXTRA_STREAM 汇入同一 handleExternalUri（官 SEND-STREAM 支同汇
-     * dealIntentUrl）；ACTION_SEND 带 EXTRA_TEXT 走文本路：magnet/ed2k/ftp
-     * 三前缀照官 canDeal 集合进迅雷支（VIEW 面 ftp 无 scheme 登记、
-     * 到达不了本面，是已定记名缺口，只此文本面补齐）。.js 文件先走 intent#js# 官链
-     * （见 handleExternalJsFile，dig2 §5.2 定谳），不回导入路。
-     * 导入三步（选文件→选分组→「是否打开」）与既有 importRuleFiles 一概不动。
+     * 内部接件口（2026-11-21 入口拆分）：外部文件/分享的认领与判型已整体
+     * 移交 ExternalDispatchActivity（全应用唯一外部入口，清单 intent-filter
+     * 随认领一并移登记到它名下），本页不再持有任何外部 intent-filter、
+     * 也不再承接原始外部意图。目的地是本页的类型由分发器以显式意图＋
+     * 内部 extra 交到这里：EXTRA_EXTERNAL_URI 还原后走既有
+     * handleExternalUri（规则文件页内导入、magnet/scheme 链、.js 官链、
+     * 媒体/网页尾判，语义一字不变）；EXTRA_EXTERNAL_TEXT 走
+     * handleSharedText（分享文本的既有四支）。extra 读后即摘，避免旋转
+     * 重建时重复分发（照旧 handleOpenFileIntent 的消费口径）。
+     * 历史注（原 handleOpenFileIntent 沿革，保留备查）：本面原为 G53 登记
+     * 面＋环2 官分发表（8.83 ResolveIntentActivity → dealIntentUrl →
+     * MainActivity.checkIntentUrl）的承接处，2026-11-20 收口后曾为全应用
+     * 唯一外部入口；拆分只改「谁认领、谁判型、在哪判型」，各支落点与页内
+     * 导入三步（选文件→选分组→「是否打开」）一概未动。
      */
-    private void handleOpenFileIntent(Intent intent) {
+    private void handleDispatchedIntent(Intent intent) {
         if (intent == null) return;
-        String action = intent.getAction();
-        if (Intent.ACTION_SEND.equals(action)) {
-            setIntent(new Intent()); // 消费掉，避免旋转重建时重复导入
-            Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-            if (stream != null) {
-                handleExternalUri(stream);
-                return;
-            }
-            String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-            if (!TextUtils.isEmpty(text)) {
-                String trimmed = text.trim();
-                if (trimmed.startsWith("magnet:") || trimmed.startsWith("ed2k:")
-                        || trimmed.startsWith("ftp:")) {
-                    playExternalThunderLink(trimmed);
-                    return;
-                }
-                importRuleText(text, null);
+        String sharedText = intent.getStringExtra(EXTRA_EXTERNAL_TEXT);
+        String uriText = intent.getStringExtra(EXTRA_EXTERNAL_URI);
+        intent.removeExtra(EXTRA_EXTERNAL_TEXT);
+        intent.removeExtra(EXTRA_EXTERNAL_URI);
+        if (!TextUtils.isEmpty(sharedText)) {
+            handleSharedText(sharedText);
+            return;
+        }
+        if (!TextUtils.isEmpty(uriText)) handleExternalUri(Uri.parse(uriText));
+    }
+
+    /**
+     * 分享文本承接（原 handleOpenFileIntent 的 ACTION_SEND/EXTRA_TEXT 支，
+     * 判型与落点一字不变）：magnet/ed2k/ftp 三前缀照官 canDeal 集合进迅雷
+     * 支；thunder 链接照 HomeActivity 旧 SEND 口径走 push 解析链；裸
+     * http(s) 链接照旧口径进下载列表；其余文本（口令/JSON/js:）走规则
+     * 导入。现行到达路径只有分发器经 EXTRA_EXTERNAL_TEXT 的内部转交。
+     */
+    private void handleSharedText(String text) {
+        if (TextUtils.isEmpty(text)) return;
+        String trimmed = text.trim();
+        if (trimmed.startsWith("magnet:") || trimmed.startsWith("ed2k:")
+                || trimmed.startsWith("ftp:")) {
+            playExternalThunderLink(trimmed);
+            return;
+        }
+        if (trimmed.startsWith("thunder:")) {
+            VideoActivity.push(this, trimmed);
+            return;
+        }
+        if ((trimmed.startsWith("http://") || trimmed.startsWith("https://"))
+                && !trimmed.contains("home_rule")
+                && trimmed.indexOf('\n') < 0 && trimmed.indexOf(' ') < 0
+                && trimmed.indexOf('\t') < 0) {
+            try {
+                com.fongmi.android.tv.utils.download.DownloadManager.get().add(trimmed, null);
+                DownloadActivity.start(this);
+            } catch (IllegalArgumentException e) {
+                Notify.show(e.getMessage());
             }
             return;
         }
-        if (!Intent.ACTION_VIEW.equals(action)) return;
-        Uri uri = intent.getData();
-        if (uri == null) return;
-        setIntent(new Intent()); // 消费掉，避免旋转重建时重复导入
-        handleExternalUri(uri);
+        importRuleText(text, null);
     }
 
     /**
@@ -417,6 +461,11 @@ public class HkPageActivity extends BaseActivity {
      * ⑤余者走媒体/网页尾判（openExternalBySuffix）。改名 apk（.apk/.apk.1）
      * 维持 G53 记名不接：不进新分发、仍落既有导入路收尾。
      * ftp scheme 不补登记（主会话已定，记名缺口），本面无 ftp 到达点。
+     * 【2026-11-20 收口支（官表之外，他亲定唯一入口）】插入序：magnet/ed2k
+     * 之后 thunder/jianpian/smb/rtmp/rtsp→push；.js 之前 .lab→实验室安装、
+     * .py→导入插件、.txt/.m3u→文本内容分发（③中 .txt 自此由内容分发
+     * 接管，规则文本仍回既有导入路）；④由 .epub 单支泛化为电子书全集；
+     * 尾判之前 .torrent→push。官支相对序与落点不变。
      */
     private void handleExternalUri(Uri uri) {
         String url = uri.toString();
@@ -424,10 +473,35 @@ public class HkPageActivity extends BaseActivity {
             playExternalThunderLink(url);
             return;
         }
+        // 收口并入（2026-11-20）：thunder/jianpian 与 smb/rtmp/rtsp 原是
+        // HomeActivity 的 scheme 口，现统一在本门承接，去向与旧口径一致
+        // （VideoActivity.push 解析链）。
+        if (url.startsWith("thunder:") || url.startsWith("jianpian:")
+                || url.startsWith("smb:") || url.startsWith("rtmp:") || url.startsWith("rtsp:")) {
+            VideoActivity.push(this, url);
+            return;
+        }
         String displayName = getDisplayName(uri);
         String lower = displayName == null ? "" : displayName.toLowerCase(Locale.ROOT);
         // 官各文件支全带「非 http」守卫：http(s) 递送只剩尾判（媒体→播放器、余→网页面）
         boolean http = url.startsWith("http://") || url.startsWith("https://");
+        // 收口并入（2026-11-20）：.lab 转交实验室安装页（其 startWithUri 显式口）。
+        if (!http && lower.endsWith(".lab")) {
+            com.fongmi.android.tv.ui.lab.LabInstallActivity.startWithUri(this, uri);
+            return;
+        }
+        // 收口并入（2026-11-20）：.py 转交导入插件页（海阔无 py 语义）。
+        if (!http && lower.endsWith(".py")) {
+            forwardToImport(uri);
+            return;
+        }
+        // 收口并入（2026-11-20）：.txt/.m3u 按内容分发（混合链接播放／
+        // 直播清单转交首页旧链／规则文本走既有导入／书源正文转交导入插件页），
+        // 先于规则支判（.txt 同时在规则后缀集内，靠内容分流不靠后缀独断）。
+        if (!http && (lower.endsWith(".txt") || lower.endsWith(".m3u"))) {
+            handleExternalTextFile(uri, displayName, lower);
+            return;
+        }
         if (!http && lower.endsWith(".js")) {
             handleExternalJsFile(uri, displayName);
             return;
@@ -438,18 +512,162 @@ public class HkPageActivity extends BaseActivity {
             importRuleFiles(uris);
             return;
         }
-        if (!http && lower.endsWith(".epub")) {
-            try {
-                Intent it = new Intent(Intent.ACTION_VIEW, uri);
-                it.setClass(this, com.fongmi.android.tv.localbook.LocalBookOpenActivity.class);
-                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(it);
-            } catch (Exception e) {
-                Notify.show("无法打开此文件");
-            }
+        // 收口并入（2026-11-20）：电子书支由原 .epub 单支泛化到本地书全集
+        // （epub/pdf/mobi/cbz/cbr/cb7），统一转交 LocalBookOpenActivity。
+        if (!http && isBookFileName(lower)) {
+            forwardToLocalBook(uri);
+            return;
+        }
+        // 收口并入（2026-11-20）：种子文件照 HomeActivity 旧 checkType 尾支
+        // 走 VideoActivity.push 解析链。
+        if (!http && lower.endsWith(".torrent")) {
+            VideoActivity.push(this, uri.toString());
             return;
         }
         openExternalBySuffix(uri, displayName);
+    }
+
+    /** 电子书后缀集（LocalBookOpenActivity 旧认领面）。 */
+    private static boolean isBookFileName(String lower) {
+        String[] suffixes = {".epub", ".pdf", ".mobi", ".cbz", ".cbr", ".cb7"};
+        for (String s : suffixes) if (lower.endsWith(s)) return true;
+        return false;
+    }
+
+    /** 收口转交：脚本/阅读类文件交 ImportActivity（显式意图，承接口径同其旧外部门）。 */
+    private void forwardToImport(Uri uri) {
+        try {
+            Intent it = new Intent(Intent.ACTION_VIEW, uri);
+            it.setClass(this, ImportActivity.class);
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(it);
+        } catch (Exception e) {
+            Notify.show("无法打开此文件");
+        }
+    }
+
+    /** 收口转交：电子书交 LocalBookOpenActivity（显式意图，形同原 .epub 支）。 */
+    private void forwardToLocalBook(Uri uri) {
+        try {
+            Intent it = new Intent(Intent.ACTION_VIEW, uri);
+            it.setClass(this, com.fongmi.android.tv.localbook.LocalBookOpenActivity.class);
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(it);
+        } catch (Exception e) {
+            Notify.show("无法打开此文件");
+        }
+    }
+
+    /** 收口转交：直播清单交 HomeActivity（其 checkType/loadLive 旧链原样承接）。 */
+    private void forwardToHome(Uri uri) {
+        try {
+            Intent it = new Intent(Intent.ACTION_VIEW, uri);
+            it.setClass(this, HomeActivity.class);
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(it);
+        } catch (Exception e) {
+            Notify.show("无法打开此文件");
+        }
+    }
+
+    /**
+     * 收口并入：外部 .txt/.m3u 按内容分发（原 HomeActivity 文本链、本页规则
+     * 导入、ImportActivity 阅读分发三家合一，只认内容不认后缀独断）：
+     * ①含 magnet/ed2k/thunder/ftp 混合链接 → 照 Home 旧链拼选集播放；
+     * ②直播清单形（.m3u 后缀／#EXTM3U／#genre#／「名,地址」频道行）→
+     *   显式转交 HomeActivity 走 checkType 的 loadLive 旧链；
+     * ③规则文本（js:／口令／含 find_rule 的规则 JSON）→ 既有 importRuleFiles；
+     * ④其余（书源 JSON、小说正文等）→ 转交 ImportActivity 阅读分发。
+     * 读不到内容时回既有导入路收尾（它会如实报解析结果，不静默吞）。
+     */
+    private void handleExternalTextFile(Uri uri, String displayName, String lower) {
+        new Thread(() -> {
+            String text = readUriText(uri);
+            App.post(() -> {
+                if (HkDialogs.isHostGone(this)) return;
+                if (text == null) {
+                    List<Uri> uris = new ArrayList<>();
+                    uris.add(uri);
+                    importRuleFiles(uris);
+                    return;
+                }
+                if (com.fongmi.android.tv.utils.TxtParser.isMixedLinks(text)) {
+                    playExternalTxtLinks(displayName, text);
+                    return;
+                }
+                String trimmed = text.trim();
+                if (lower.endsWith(".m3u") || trimmed.startsWith("#EXTM3U")
+                        || text.contains("#genre#") || isLiveListText(text)) {
+                    forwardToHome(uri);
+                    return;
+                }
+                if (HkRuleManager.isJsRuleText(trimmed) || trimmed.contains("home_rule")
+                        || trimmed.contains("\"find_rule\"")) {
+                    List<Uri> uris = new ArrayList<>();
+                    uris.add(uri);
+                    importRuleFiles(uris);
+                    return;
+                }
+                forwardToImport(uri);
+            });
+        }).start();
+    }
+
+    /** 读外部文本（口径同 HomeActivity.readText：内容解析器直读、上限 512KB）。 */
+    private String readUriText(Uri uri) {
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             java.io.BufferedReader br = new java.io.BufferedReader(
+                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (sb.length() > 512 * 1024) break;
+                sb.append(line).append('\n');
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            // 可忽略：外部文本读失败回 null，调用方改走既有导入路如实报结果（方法头注口径）
+            return null;
+        }
+    }
+
+    /** 直播 txt 清单形：存在「名,http/rtmp/rtsp 地址」频道行（只看头部 200 行）。 */
+    private static boolean isLiveListText(String text) {
+        int checked = 0;
+        for (String line : text.split("\n")) {
+            if (++checked > 200) break;
+            String t = line.trim();
+            int comma = t.indexOf(',');
+            if (comma > 0) {
+                String tail = t.substring(comma + 1).trim();
+                if (tail.startsWith("http://") || tail.startsWith("https://")
+                        || tail.startsWith("rtmp://") || tail.startsWith("rtsp://")) return true;
+            }
+        }
+        return false;
+    }
+
+    /** 混合链接 txt 播放（照 HomeActivity.playTxtLinks 同形：拼选集交 startTxt）。 */
+    private void playExternalTxtLinks(String displayName, String text) {
+        try {
+            List<com.fongmi.android.tv.utils.TxtParser.Link> links =
+                    com.fongmi.android.tv.utils.TxtParser.parse(text);
+            if (links.isEmpty()) {
+                Notify.show("未找到可播放链接");
+                return;
+            }
+            JSONArray arr = new JSONArray();
+            for (com.fongmi.android.tv.utils.TxtParser.Link link : links) {
+                JSONObject obj = new JSONObject();
+                obj.put("name", link.name);
+                obj.put("url", link.url);
+                arr.put(obj);
+            }
+            String name = displayName == null || displayName.isEmpty() ? "TXT播放列表" : displayName;
+            VideoActivity.startTxt(this, name, arr.toString());
+        } catch (Exception e) {
+            Notify.show("解析失败");
+        }
     }
 
     /** 规则文件后缀判（官 checkIntentUrl 文本支＋归档支的后缀集，阶梯登记口同集）。 */
@@ -485,7 +703,8 @@ public class HkPageActivity extends BaseActivity {
                         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                     }
                     ok = target.isFile();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    android.util.Log.e("HkPage", "copy content uri to cache failed", e);
                 }
                 final boolean okF = ok;
                 App.post(() -> {
@@ -550,6 +769,7 @@ public class HkPageActivity extends BaseActivity {
                 return "ed2k 链接";
             }
         } catch (Exception ignored) {
+            // 可忽略：外链显示名解析失败回通用名，链接本体不受影响
         }
         return "播放";
     }
@@ -565,8 +785,9 @@ public class HkPageActivity extends BaseActivity {
      * 可刷）＋toast「导入成功」，取消无事；名为 global_*.user.js 者走此支；
      * ②文件名以 .user.js 结尾（$5 .line 2401 后判）：拷后静默丢弃，不回落任何面；
      * ③其余普通 .js：intent#js# 枚举——扫已装规则 pages 含 intent#js# 子页者
-     * （name 或 path 全等，同 title 后者覆盖）；无命中静默终局（文件只留在
-     * _cache，不走插件导入、无 toast 无 UI）；恰 1 条弹确认面「是否使用"<title>"
+     * （name 或 path 全等，同 title 后者覆盖）；无命中原为静默终局，2026-11-20
+     * 收口后改转交 ImportActivity 登记（见 showIntentJsHandlers 内记名注）；
+     * 恰 1 条弹确认面「是否使用"<title>"
      * 小程序处理"<名>"文件？」；多条弹底部列表「选择处理文件的小程序」；两面
      * 取消都＝关面终局（dig2 定谳覆盖 G53 旧形「取消回导入路」）。拷贝失败 toast
      * 「出错：<msg>」（官 $5.failed 同形）。
@@ -600,7 +821,7 @@ public class HkPageActivity extends BaseActivity {
                 }
                 // 官 $5 .line 2401：global 判后才判 .user.js——已先拷 _cache，到此静默弃
                 if (displayName.toLowerCase(Locale.ROOT).endsWith(".user.js")) return;
-                showIntentJsHandlers(target, displayName);
+                showIntentJsHandlers(target, displayName, uri);
             });
         }).start();
     }
@@ -631,7 +852,7 @@ public class HkPageActivity extends BaseActivity {
     }
 
     /** intent#js# 处理器枚举与选择面（官 showRulesToDealFile）。 */
-    private void showIntentJsHandlers(File cacheFile, String displayName) {
+    private void showIntentJsHandlers(File cacheFile, String displayName, Uri originUri) {
         // 同 title 后者覆盖（官两张 HashMap 同步 put）；键序用插入序近似（官 HashMap 无序，不作判据）
         java.util.LinkedHashMap<String, Object[]> handlers = new java.util.LinkedHashMap<>();
         for (HkRule r : HkRuleManager.get().getRules()) {
@@ -643,7 +864,14 @@ public class HkPageActivity extends BaseActivity {
                 }
             }
         }
-        if (handlers.isEmpty()) return; // 无处理器静默终局（官同形）
+        if (handlers.isEmpty()) {
+            // 收口偏离（2026-11-20，记名）：官形为无处理器静默终局；收口后
+            // 全应用只剩本门，普通 .js 脚本（点播插件）的旧门 ImportActivity
+            // 已摘认领，无处理者时改转交该页登记，免得脚本文件点开石沉大海。
+            // global/.user.js 两支在此之前已各自收口，不经此路。
+            forwardToImport(originUri);
+            return;
+        }
         List<Object[]> matches = new ArrayList<>(handlers.values());
         if (matches.size() == 1) {
             HkRule owner = (HkRule) matches.get(0)[0];
@@ -747,7 +975,8 @@ public class HkPageActivity extends BaseActivity {
                     try {
                         Intent intent = new Intent(HkPageActivity.this, ScanActivity.class);
                         startActivityForResult(intent, REQ_QR_SCAN);
-                    } catch (Throwable ignored) {
+                    } catch (Throwable e) {
+                        android.util.Log.e("HkPage", "startQrScan failed", e);
                     }
                 }
             };
@@ -765,6 +994,7 @@ public class HkPageActivity extends BaseActivity {
             try {
                 old.destroy();
             } catch (Throwable ignored) {
+                // 可忽略：后台异步销毁旧引擎收尾，页面已切走、无后续依赖
             }
         }).start();
     }
@@ -783,6 +1013,7 @@ public class HkPageActivity extends BaseActivity {
         try {
             getRouter();
         } catch (Throwable ignored) {
+            // 可忽略：新规则运行时仅预热，失败后续真用时再建并在使用处显形
         }
     }
 
@@ -1108,6 +1339,8 @@ public class HkPageActivity extends BaseActivity {
         if (binding.inlineSearchBar.getVisibility() == View.VISIBLE) closeInlineSearch();
         ruleSelectMode = true;
         ruleSelectedTitles.clear();
+        // 多选态顶栏只剩四个操作钮：藏标题腾宽，防最右「导出」钮被压窄换行（退出时恢复）
+        binding.tvTitleRule.setVisibility(View.GONE);
         binding.btnSearchRule.setVisibility(View.GONE);
         binding.btnSortRule.setVisibility(View.GONE);
         binding.btnEditRule.setVisibility(View.GONE);
@@ -1125,6 +1358,7 @@ public class HkPageActivity extends BaseActivity {
         if (!ruleSelectMode) return;
         ruleSelectMode = false;
         ruleSelectedTitles.clear();
+        binding.tvTitleRule.setVisibility(View.VISIBLE);
         binding.btnSearchRule.setVisibility(View.VISIBLE);
         binding.btnSortRule.setVisibility(View.VISIBLE);
         binding.btnEditRule.setVisibility(View.VISIBLE);
@@ -1190,9 +1424,11 @@ public class HkPageActivity extends BaseActivity {
     }
 
     /**
-     * 多选导出：勾选规则打成一个合集包（.hkpkg，内含逐条自包含 .hkzip），
-     * 保存到 Download 并调起分享（与单条文件导出 doExportAsHkZip 同路）。
-     * 包内顺序按列表显示顺序，不按勾选先后。
+     * 多选导出：勾选规则合成一个 JSON 文件（规则 JSON 数组，官方交换形态），
+     * 保存到 Download 并调起分享（分享 Uri 走 FileProvider，与官方
+     * ShareUtil.findChooserToSend 及本页 openWithSystem 同形；旧写法
+     * Uri.fromFile 在现代系统上必抛 FileUriExposedException）。
+     * 数组顺序按列表显示顺序，不按勾选先后。
      */
     private void exportSelectedRules() {
         if (ruleSelectedTitles.isEmpty()) {
@@ -1209,14 +1445,16 @@ public class HkPageActivity extends BaseActivity {
         new Thread(() -> {
             try {
                 File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                java.io.File out = HkRuleManager.get().exportCollectionPackage(targets, dir);
+                java.io.File out = HkRuleManager.get().exportCollectionJson(targets, dir);
                 App.post(() -> {
                     Notify.show("已导出到：" + out.getAbsolutePath());
                     try {
                         Intent share = new Intent(Intent.ACTION_SEND);
-                        share.setType("application/zip");
-                        share.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(out));
-                        startActivity(Intent.createChooser(share, "分享小程序合集包"));
+                        share.setType("application/json");
+                        share.putExtra(Intent.EXTRA_STREAM,
+                                com.fongmi.android.tv.utils.FileUtil.getShareUri(out));
+                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(share, "分享小程序合集"));
                     } catch (Exception e) {
                         android.util.Log.e("HkPage", "export share failed", e);
                         Notify.show("文件已导出，但分享打开失败");
@@ -1391,6 +1629,7 @@ public class HkPageActivity extends BaseActivity {
                 for (int i = 0; i < arr.length(); i++) customOrder.add(arr.optString(i));
             }
         } catch (Exception e) {
+            // 可忽略：自定义排序偏好解析失败回默认序，规则列表照常
             customOrder = null;
         }
     }
@@ -2169,6 +2408,7 @@ public class HkPageActivity extends BaseActivity {
                         c.close();
                     }
                 } catch (Throwable ignored) {
+                    // 可忽略：文件名游标取不到，回落紧邻下方的路径末段取名
                 }
                 if (name == null || name.isEmpty()) {
                     String seg = uri.getLastPathSegment();
@@ -2204,14 +2444,9 @@ public class HkPageActivity extends BaseActivity {
                         String myPath = com.example.hikerview.utils.UriUtils.getFilePath(this, uri);
                         String result = bridge.evalFileSelect(rule, code, out.getAbsolutePath(), myUrl, myPath);
                         if (result != null && !result.isEmpty() && !"undefined".equalsIgnoreCase(result)) {
-                            runOnUiThread(() -> {
-                                if (isFinishing()) return;
-                                if (position >= 0 && position < videos.size()) {
-                                    HkItem it = videos.get(position);
-                                    it.setUrl(result);
-                                    onContentItemClick(it);
-                                }
-                            });
+                            // 结果改投 EventBus 本页订阅（G1 结构改法）：页死已注销、到不了，不判活
+                            org.greenrobot.eventbus.EventBus.getDefault().post(
+                                    new com.fongmi.android.tv.event.HkFileSelectResultEvent(this, position, result));
                         }
                     } catch (Throwable e) {
                         android.util.Log.d("HkPage", "fileSelect eval failed: " + e.getMessage());
@@ -2665,6 +2900,7 @@ public class HkPageActivity extends BaseActivity {
             return n >= 7 && magic[0] == 'R' && magic[1] == 'a' && magic[2] == 'r' && magic[3] == '!'
                     && (magic[4] & 0xFF) == 0x1A && (magic[5] & 0xFF) == 0x07;
         } catch (Exception ignored) {
+            // 可忽略：魔数读不到按非容器文件处理，走普通文件路
             return false;
         }
     }
@@ -2779,6 +3015,7 @@ public class HkPageActivity extends BaseActivity {
             String targetPath = target.getCanonicalPath();
             if (!targetPath.startsWith(stagePath + File.separator)) return null;
         } catch (Exception e) {
+            // 可忽略：规范路径取不到按不落盘跳过该条目（防穿越 fail-closed）
             return null;
         }
         return target;
@@ -2806,7 +3043,8 @@ public class HkPageActivity extends BaseActivity {
     }
 
     /**
-     * 统一文本导入路由：js: 开头 → JS 规则包装导入；否则按 JSON（单个对象或数组）导入。
+     * 统一文本导入路由：￥home_rule_url￥ 远程口令 → 委托官转写导入支；js: 开头 → JS
+     * 规则包装导入；否则按 JSON（单个对象或数组）导入。
      *
      * @param text     规则文本
      * @param fileName 来源文件名（可为 null），js: 规则用于取标题
@@ -2814,6 +3052,24 @@ public class HkPageActivity extends BaseActivity {
     private void importRuleText(String text, String fileName) {
         if (TextUtils.isEmpty(text)) {
             App.post(() -> Notify.show("内容为空"));
+            return;
+        }
+        if (HkRuleManager.isHomeRuleUrlCommand(text)) {
+            // ￥home_rule_url￥ 远程口令：口令里没本体，与 HkListActivity.importRuleText
+            // 同支——整支委托官转写 AutoImportHelper.realCheckAutoText（弹窗确认后按
+            // 第三段地址拉规则本体，单规则/合集走其既有导入路）。本法可被后台线程
+            // 调用（文件导入路），弹窗须在主线程出示，故经 App.post 委托（与上面
+            // 空判的呈面写法同款）；命中即认领，不再走下面 JS/JSON 支。
+            // 委托回 false 必须有失败出口：识别谓词宽于委托分发（tag 带空格、
+            // 第三段为空尾形谓词命中而委托 switch 落空回 false），与第一入口
+            // 回 false 弹「获取小程序口令失败」同款，不许静默吞没；投递后照
+            // 本文件既有口径先过生命周期门，宿主已关不递。
+            App.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!AutoImportHelper.realCheckAutoText(this, text.trim())) {
+                    Notify.show("获取小程序口令失败");
+                }
+            });
             return;
         }
         new Thread(() -> {
@@ -3085,6 +3341,7 @@ public class HkPageActivity extends BaseActivity {
                 if (!TextUtils.isEmpty(u)) return u;
             }
         } catch (Throwable ignored) {
+            // 可忽略：更新来源解析失败按无来源回空，规则本体照用
         }
         return "";
     }
@@ -3283,6 +3540,7 @@ public class HkPageActivity extends BaseActivity {
                 uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) return c.getString(0);
         } catch (Exception ignored) {
+            // 可忽略：显示名取不到，回落紧邻下方的路径末段取名
         }
         // DISPLAY_NAME 取不到时以路径末段兜底（file:// 递送常见）：没有名字的
         // .js 会绕过 intent#js# 直落导入（G53 复核订正；ImportActivity 同口径）。
@@ -3302,6 +3560,7 @@ public class HkPageActivity extends BaseActivity {
             int n = in.read(magic);
             return n == 4 && magic[0] == 'P' && magic[1] == 'K' && magic[2] == 3 && magic[3] == 4;
         } catch (Exception ignored) {
+            // 可忽略：魔数读不到按非 zip 处理，走普通文件路
             return false;
         }
     }
@@ -3413,7 +3672,9 @@ public class HkPageActivity extends BaseActivity {
                     try {
                         Intent share = new Intent(Intent.ACTION_SEND);
                         share.setType("application/json");
-                        share.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(out));
+                        share.putExtra(Intent.EXTRA_STREAM,
+                                com.fongmi.android.tv.utils.FileUtil.getShareUri(out));
+                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(Intent.createChooser(share, "分享规则文件"));
                     } catch (Exception e) {
                         android.util.Log.e("HkPage", "export share failed", e);
@@ -3437,7 +3698,9 @@ public class HkPageActivity extends BaseActivity {
                     try {
                         Intent share = new Intent(Intent.ACTION_SEND);
                         share.setType("application/zip");
-                        share.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(out));
+                        share.putExtra(Intent.EXTRA_STREAM,
+                                com.fongmi.android.tv.utils.FileUtil.getShareUri(out));
+                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(Intent.createChooser(share, "分享规则包"));
                     } catch (Exception e) {
                         android.util.Log.e("HkPage", "export share failed", e);
@@ -3461,7 +3724,9 @@ public class HkPageActivity extends BaseActivity {
                     try {
                         Intent share = new Intent(Intent.ACTION_SEND);
                         share.setType("application/zip");
-                        share.putExtra(Intent.EXTRA_STREAM, Uri.fromFile(out));
+                        share.putExtra(Intent.EXTRA_STREAM,
+                                com.fongmi.android.tv.utils.FileUtil.getShareUri(out));
+                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(Intent.createChooser(share, "分享规则包"));
                     } catch (Exception e) {
                         android.util.Log.e("HkPage", "export share failed", e);
@@ -3644,6 +3909,7 @@ public class HkPageActivity extends BaseActivity {
                 try {
                     return android.graphics.Color.parseColor(iconDef);
                 } catch (Exception ignored) {
+                    // 可忽略：图标色值解析失败回 -1，调用方用标题首字色板
                 }
             }
             return -1;
@@ -4166,6 +4432,7 @@ public class HkPageActivity extends BaseActivity {
                     try {
                         vv = Integer.parseInt(val.trim());
                     } catch (Exception ignored) {
+                        // 可忽略：版本号填非数字时保留原版本值存盘
                     }
                     obj.put(k, vv);
                 } else {
@@ -4218,9 +4485,12 @@ public class HkPageActivity extends BaseActivity {
 
 
     /**
-     * 8.83 LoadingEvent 弹窗等价实现（XPopup asLoading 同款）：
-     * 小居中盒（#212121 实底 + 16dp 圆角 + 22dp 内边距 + 28dp 菊花 + 14sp #EEEEEE 单行字）
-     * + 全屏 50% 黑阴影（XPopup 默认 shadowBgColor #7F000000）。
+     * 8.83 LoadingEvent 弹窗等价实现（行为对齐 XPopup asLoading；呈现按他
+     * 2026-11-28 亲口裁改为白盒，偏离官方深色口径）：
+     * 小居中白盒（构造与片段 showLoadingPopup 的裸 Dialog 同款：默认对话框窗
+     * 背景＋内容 padding 24/18）+ 28dp 菊花 + 14sp 单行字，文案/菊花前景取
+     * #212121（原深色盒底色转前景，白底看得清）；两框同色同宽、叠起来像一个。
+     * + 全屏 50% 黑阴影（dim 0.5）。
      * 之前把深色底设在了全屏 root 上，导致整屏近黑——这就是"满屏"bug 的根因。
      * 对齐 8.83 MainActivity.showLoading 的 XPopup 默认行为：
      * 1) 未调 dismissOnTouchOutside/dismissOnBackPressed → 默认都为 true，点外部/返回键可关闭；
@@ -4231,29 +4501,24 @@ public class HkPageActivity extends BaseActivity {
     private void showHkLoading(String text) {
         try {
             if (hkLoadingDialog == null) {
-                // 外层：透明全屏，只做居中
+                // 外层：只做居中（窗背景即白盒底，不再自画盒底）
                 LinearLayout root = new LinearLayout(this);
                 root.setOrientation(LinearLayout.VERTICAL);
                 root.setGravity(Gravity.CENTER);
-                // 内层小盒：wrap_content，深色底只画在这个小盒上
+                // 内层小盒：wrap_content，padding 与片段白框同值 24/18
                 LinearLayout box = new LinearLayout(this);
                 box.setOrientation(LinearLayout.VERTICAL);
                 box.setGravity(Gravity.CENTER);
-                int pad = dp(22);
-                box.setPadding(pad, pad, pad, pad);
-                GradientDrawable bg = new GradientDrawable();
-                bg.setShape(GradientDrawable.RECTANGLE);
-                bg.setColor(0xFF212121);
-                bg.setCornerRadius(dp(16));
-                box.setBackground(bg);
+                box.setPadding(dp(24), dp(18), dp(24), dp(18));
 
                 ProgressBar bar = new ProgressBar(this);
+                bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFF212121));
                 LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(dp(28), dp(28));
                 barLp.gravity = Gravity.CENTER_HORIZONTAL;
                 box.addView(bar, barLp);
 
                 hkLoadingText = new TextView(this);
-                hkLoadingText.setTextColor(0xFFEEEEEE);
+                hkLoadingText.setTextColor(0xFF212121);
                 hkLoadingText.setTextSize(14);
                 hkLoadingText.setGravity(Gravity.CENTER);
                 hkLoadingText.setMaxLines(1);
@@ -4267,13 +4532,12 @@ public class HkPageActivity extends BaseActivity {
                 root.addView(box, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-                hkLoadingDialog = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+                hkLoadingDialog = new android.app.Dialog(this);
                 hkLoadingDialog.setContentView(root);
                 // 对齐 XPopup 默认：dismissOnTouchOutside/dismissOnBackPressed 均为 true
                 hkLoadingDialog.setCancelable(true);
                 hkLoadingDialog.setCanceledOnTouchOutside(true);
                 if (hkLoadingDialog.getWindow() != null) {
-                    hkLoadingDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
                     hkLoadingDialog.getWindow().setDimAmount(0.5f);
                 }
             }
@@ -4291,6 +4555,7 @@ public class HkPageActivity extends BaseActivity {
             hkLoadingWatchdog.removeCallbacks(hkLoadingWatchdogRun);
             hkLoadingWatchdog.postDelayed(hkLoadingWatchdogRun, 60000);
         } catch (Throwable ignored) {
+            // 可忽略：转圈只是加载指示，失败不影响加载本体与结果呈现；逐次调用加日志会刷屏
         }
     }
 
@@ -4309,6 +4574,7 @@ public class HkPageActivity extends BaseActivity {
             if (hkLoadingDialog != null && hkLoadingDialog.isShowing()) hkLoadingDialog.dismiss();
             syncInlineSpinner(false);
         } catch (Throwable ignored) {
+            // 可忽略：关转圈收尾，失败不影响后续页面
         }
     }
 
@@ -4491,6 +4757,7 @@ public class HkPageActivity extends BaseActivity {
                 if (ct != null && "input".equals(ct.trim().toLowerCase())) return true;
             }
         } catch (Throwable ignored) {
+            // 可忽略：自带搜索框探测失败按无处理，内容页照常
         }
         return false;
     }
@@ -4736,6 +5003,7 @@ public class HkPageActivity extends BaseActivity {
             String h = android.net.Uri.parse(url).getHost();
             return h == null ? "" : h;
         } catch (Throwable ignored) {
+            // 可忽略：host 解析失败回空，匹配不上即不认同源、无副作用
             return "";
         }
     }
@@ -4749,12 +5017,14 @@ public class HkPageActivity extends BaseActivity {
                 return;
             }
         } catch (Throwable ignored) {
+            // 可忽略：实际页址取不到，落下方模板展开支记录
         }
         try {
             if (currentRule != null) {
                 hkPageUrl = com.fongmi.android.tv.api.hk.HkHttp.expandUrl(currentRule.getUrl(), c, a, y, s, p);
             }
         } catch (Throwable ignored) {
+            // 可忽略：模板展开失败保留旧页址，图片 Referer 至多少带，不影响浏览
         }
     }
 
@@ -5008,6 +5278,7 @@ public class HkPageActivity extends BaseActivity {
                 arr.put(o);
             }
         } catch (Throwable ignored) {
+            // 可忽略：选集附加 JSON 组装失败以空表起播，直链播放本体照跑
         }
         VideoActivity.startHkPlay(HkPageActivity.this,
                 currentRule == null ? "" : currentRule.getTitle(), "默认",
@@ -5107,6 +5378,7 @@ public class HkPageActivity extends BaseActivity {
                                 return;
                             }
                         } catch (Throwable ignored) {
+                            // 可忽略：电台直问未成，落回紧邻下方的网页支
                         }
                         // 直问未成：落回下面的网页支
                     }
@@ -5277,6 +5549,7 @@ public class HkPageActivity extends BaseActivity {
                     o.put("pic", di.getPic() == null ? "" : di.getPic());
                     arr.put(o);
                 } catch (Throwable ignored) {
+                    // 可忽略：单集条目组装失败跳过该集，整表照常起播
                 }
             }
             final String pu = playUrl;
@@ -5360,6 +5633,7 @@ public class HkPageActivity extends BaseActivity {
                     o.put("pic", di.getPic() == null ? "" : di.getPic());
                     arr.put(o);
                 } catch (Throwable ignored) {
+                    // 可忽略：单集条目组装失败跳过该集，整表照常起播
                 }
             }
             // 剧名/封面：详情块头部条目（movie_1_left_pic 等）优先，否则被点条目自身
@@ -6011,6 +6285,7 @@ public class HkPageActivity extends BaseActivity {
                         toTop = rt.isRefreshToTop();
                         after = rt.snapshotActionResults();
                     } catch (Throwable ignored) {
+                        // 可忽略：动作探针求值失败按无 goTo、无刷新、无产出续行子列表流程
                     }
                     final String t = target == null ? "" : target.trim();
                     final boolean refresh = needRefresh;
@@ -6040,6 +6315,7 @@ public class HkPageActivity extends BaseActivity {
             }
             return enterSubList(it, pageUrl, findRule, colType);
         } catch (Throwable e) {
+            android.util.Log.e("HkPage", "openSubList dispatch failed", e);
             return false;
         }
     }
@@ -6096,6 +6372,7 @@ public class HkPageActivity extends BaseActivity {
             else showView(V_CONTENT);
             return true;
         } catch (Throwable e) {
+            android.util.Log.e("HkPage", "enterSubList failed", e);
             return false;
         }
     }
@@ -6192,6 +6469,7 @@ public class HkPageActivity extends BaseActivity {
                                 while (b64.length() % 4 != 0) b64 += "=";
                                 detailUrl = new String(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), "UTF-8").trim();
                             } catch (Throwable ignored) {
+                                // 可忽略：u 参数 base64 解不出保留空详情址，后续按无详情址续行
                             }
                             break;
                         }
@@ -6300,6 +6578,7 @@ public class HkPageActivity extends BaseActivity {
                     }
                 }
             } catch (Throwable ignored) {
+                // 可忽略：页签标题解析失败保留默认标题，压栈照常
             }
             // 压栈保存父列表状态（复用子列表机制，返回时恢复）
             SubListState st = new SubListState();
@@ -6345,6 +6624,7 @@ public class HkPageActivity extends BaseActivity {
             else showView(V_CONTENT);
             return true;
         } catch (Throwable e) {
+            android.util.Log.e("HkPage", "openPage failed", e);
             return false;
         }
     }
@@ -6629,6 +6909,7 @@ public class HkPageActivity extends BaseActivity {
                 try {
                     dialogTitle = android.text.Html.fromHtml(markedHtml, android.text.Html.FROM_HTML_MODE_LEGACY);
                 } catch (Throwable t) {
+                    // 可忽略：富文本标题解析失败回退去标签文本，内容不丢
                     dialogTitle = stripHtml(title);
                 }
             } else {
@@ -6677,6 +6958,7 @@ public class HkPageActivity extends BaseActivity {
                     HkX5Extra x5 = new com.google.gson.Gson().fromJson(extra, HkX5Extra.class);
                     if (x5 != null) holder.setVideoHeaders(x5.getHeaders());
                 } catch (Exception ignored) {
+                    // 可忽略：视频附加头解析失败不带头，网页本体照开
                 }
             }
             holder.setUrl("file:///android_asset/empty.html");
@@ -6690,6 +6972,7 @@ public class HkPageActivity extends BaseActivity {
             try {
                 parsed = new com.google.gson.Gson().fromJson(extra, HkX5Extra.class);
             } catch (Exception ignored) {
+                // 可忽略：x5 附加参数解析失败按无附加，网页本体照开
             }
         }
         holder.setX5Extra(parsed);
@@ -6722,6 +7005,7 @@ public class HkPageActivity extends BaseActivity {
                     try {
                         return frt.evalJS(code, u, true);
                     } catch (Throwable t) {
+                        // 可忽略：桥求值拦截回调，失败回空串按无结果续行
                         return "";
                     }
                 });
@@ -6880,7 +7164,9 @@ public class HkPageActivity extends BaseActivity {
             // 销毁统一走 dismiss（关闭钮/点外/返回都经此一口，防 WebView 重复 destroy）
             dlg.setOnDismissListener(d -> {
                 if (holder.getWebkitHolder() != null) {
-                    try { holder.getWebkitHolder().onDestroy(); } catch (Throwable ignored) {}
+                    try { holder.getWebkitHolder().onDestroy(); } catch (Throwable ignored) {
+                        // 可忽略：弹窗关闭时销毁 WebView 收尾，失败随弹窗消亡
+                    }
                 }
             });
             // 全屏窗口（定根账 xbw-hk-investigation B）：AlertDialog 默认
@@ -7720,6 +8006,7 @@ public class HkPageActivity extends BaseActivity {
                             String htmlD = rawD.replace("\n", "<br>");
                             h.desc.setText(Html.fromHtml(htmlD, Html.FROM_HTML_MODE_LEGACY));
                         } catch (Throwable t) {
+                            // 可忽略：富文本简介解析失败回退去标签文本，内容不丢
                             h.desc.setText(stripHtml(rawD));
                         }
                     } else {
@@ -7753,6 +8040,7 @@ public class HkPageActivity extends BaseActivity {
                 CharSequence cs = Html.fromHtml(markedHtml != null ? markedHtml : rawTitle, Html.FROM_HTML_MODE_LEGACY);
                 h.title.setText(cs);
             } catch (Throwable t) {
+                // 可忽略：富文本标题解析失败回退标题处理，内容不丢
                 h.title.setText(titleSpan(item.getTitle()));
             }
             String d = item.getDesc();
@@ -7763,6 +8051,7 @@ public class HkPageActivity extends BaseActivity {
                 try {
                     h.desc.setText(Html.fromHtml(d, Html.FROM_HTML_MODE_LEGACY));
                 } catch (Throwable t) {
+                    // 可忽略：富文本简介解析失败回退去标签文本，内容不丢
                     h.desc.setText(stripHtml(d));
                 }
             }
@@ -7789,7 +8078,9 @@ public class HkPageActivity extends BaseActivity {
             // 8.83 text_2~text_5 用 item_card_rect 系列布局，带 tab_item_default 底框（分类格子有框）
             try {
                 tv.setBackgroundResource(R.drawable.tab_item_default);
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+                // 可忽略：绑行高频回调里格子底框资源失败仅少底框，内容照常；加日志会刷屏
+            }
             tv.setMinHeight(dp(40));
             h.cols.addView(tv, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -8001,7 +8292,9 @@ public class HkPageActivity extends BaseActivity {
                 tv.setTextColor(selected ? 0xFFE8590C : 0xFF1A1D24);
                 try {
                     tv.setBackgroundResource(selected ? R.drawable.tab_item_selected : R.drawable.tab_item_default);
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                    // 可忽略：绑行高频回调里页签底框资源失败仅少底框，内容照常；加日志会刷屏
+                }
                 int padH = dp(12), padV = dp(8);
                 tv.setPadding(padH, padV, padH, padV);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -8022,7 +8315,9 @@ public class HkPageActivity extends BaseActivity {
                 btnExpand.setGravity(Gravity.CENTER);
                 try {
                     btnExpand.setBackgroundResource(R.drawable.tab_item_default);
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                    // 可忽略：绑行高频回调里展开钮底框资源失败仅少底框，内容照常；加日志会刷屏
+                }
                 btnExpand.setPadding(dp(10), dp(4), dp(10), dp(4));
                 LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -8144,6 +8439,7 @@ public class HkPageActivity extends BaseActivity {
                     try {
                         com.xingchen.tv.theme.FrostedGlass.blurBackground(bg);
                     } catch (Throwable ignored) {
+                        // 可忽略：绑行高频回调里磨砂背景失败，封面本体照常；加日志会刷屏
                     }
                 }
             }
@@ -8201,6 +8497,7 @@ public class HkPageActivity extends BaseActivity {
                 try {
                     pageWebHolder.getWebkitHolder().onDestroy();
                 } catch (Throwable ignored) {
+                    // 可忽略：页面销毁时销毁 WebView 收尾，失败随页面消亡
                 }
             }
             pageWebHolder = null;
@@ -8357,11 +8654,13 @@ public class HkPageActivity extends BaseActivity {
                 try {
                     wv.getSettings().setUserAgentString(x5.getUa());
                 } catch (Throwable ignored) {
+                    // 可忽略：复用面 UA 设置失败回落 WebView 默认 UA，页面照开
                 }
             } else if (!TextUtils.isEmpty(pageWebDefaultUa)) {
                 try {
                     wv.getSettings().setUserAgentString(pageWebDefaultUa);
                 } catch (Throwable ignored) {
+                    // 可忽略：复用面 UA 恢复失败保留当前 UA，页面照开
                 }
             }
             boolean videoItem = pageWebHolder.isVideoItem()

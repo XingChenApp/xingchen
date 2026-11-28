@@ -201,6 +201,26 @@ public class HkHistoryActivity extends BaseActivity {
                         com.fongmi.android.tv.legado.LegadoAudio.put(album));
                 return;
             }
+            String declType = rule.getType() == null ? "" : rule.getType().trim();
+            if (hasKindMark ? HkDetailBridge.KIND_MUSIC.equals(kindMark)
+                    : "music".equals(declType)
+                    || com.fongmi.android.tv.music.PyMusicSource.looksMusicName(ruleTitle)) {
+                com.fongmi.android.tv.bean.music.MusicTrack t =
+                        com.fongmi.android.tv.music.HkMusicSource.trackFor(
+                                ruleTitle, line, episodeUrl,
+                                remarks.isEmpty() ? h.getVodName() : remarks,
+                                h.getVodPic());
+                java.util.List<com.fongmi.android.tv.bean.music.MusicTrack> queue =
+                        new java.util.ArrayList<>();
+                queue.add(t);
+                java.util.Map<String, String> params = new java.util.HashMap<>();
+                params.put("hkHistoryKey", h.getKey());
+                com.fongmi.android.tv.music.MusicController.get().play(
+                        queue, 0, ruleTitle, "list", params);
+                // 历史再入是用户亲手点播：进播放页（借面），关页落回本历史页。
+                com.fongmi.android.tv.ui.MusicVodRouter.openPlayerPage(from);
+                return;
+            }
         }
         if (HkDetailBridge.isDirectForm(vodId, episodeUrl)) {
             // 列表条目直达播放留下的记录（id 即当时播的那条）：回播放器直达。

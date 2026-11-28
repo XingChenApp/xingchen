@@ -7,6 +7,7 @@ import android.text.TextUtils;
 import android.util.Base64;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.cloud.SecurePrefs;
 import com.fongmi.quickjs.bean.Req;
 import com.fongmi.quickjs.utils.Crypto;
 import com.fongmi.quickjs.utils.Parser;
@@ -530,8 +531,6 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
      * 快照覆写（savePublicKv）或读漏（getPublicItem）。(c) 腿两入口，见 juyue-parse-legs 续账。 */
     private final java.util.Set<String> publicKvOwnWrites =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
-    /** fc/rc 的内存缓存（url → 数据+过期时间）。并发派发后多线同读写，换并发容器。 */
-    private final Map<String, MemCache> memCache = new java.util.concurrent.ConcurrentHashMap<>();
     /** 官式一次性交付记账（G51，见 HkFindDelivery）：parseList/parseSearch 每发按 CALLBACK_KEY 登记汇点。 */
     private final HkFindDelivery findDelivery = new HkFindDelivery();
     /** 当前线程正在跑的 find 求值的汇点（条目修改面在求值期改汇点的合成表）。 */
@@ -848,6 +847,24 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
      * 环 24-1 照官改回 "share_data"。官有设置页改此值、咱家暂无该设置项
      * 入口（记名），取值函数先行照官。
      */
+    /**
+     * ppwd（海阔隐私密码）是凭证：准存储走加密轨 SecurePrefs（2026-11-22 明文
+     * 凭证同型补账，件4 同形），官存的 "share_data" 旧明文经迁移形收口
+     * （写加密→回读校验→删明文，校验不过保留明文并留痕）。本读口保官语义的
+     * 「未设」与「显式空串」之分：两轨都不含此键才回缺省（含 null），含键
+     * （含空串）回存值——checkPrivacyPassword 的比对与官逐字一致。
+     */
+    static String readPpwd(String def) {
+        android.content.SharedPreferences secure = SecurePrefs.get(App.get(), SecurePrefs.FILE_CREDENTIALS);
+        if (secure.contains("ppwd")) {
+            String v = secure.getString("ppwd", null);
+            return v == null ? def : v;
+        }
+        android.content.SharedPreferences legacy = App.get().getSharedPreferences("share_data", android.content.Context.MODE_PRIVATE);
+        if (!legacy.contains("ppwd")) return def;
+        return SecurePrefs.readMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, legacy, "ppwd");
+    }
+
     static String getMobileUa() {
         // 官本体无 catch（SettingConfig.smali:317-345）：SP 读取异常直接上抛，不静默回落
         String v = App.get().getSharedPreferences("share_data", android.content.Context.MODE_PRIVATE)
@@ -856,19 +873,6 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         return UA_MOBILE;
     }
     private static final String UA_PC = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
-
-    /** 内存缓存条目。 */
-    private static class MemCache {
-        final String data;
-        final long expireAt;
-        MemCache(String data, long expireAt) {
-            this.data = data;
-            this.expireAt = expireAt;
-        }
-        boolean alive() {
-            return System.currentTimeMillis() < expireAt;
-        }
-    }
 
     // rhinoCx 已退役：Context 按线进入（cx()）；scope 已迁入当发帧（fr()）。
     // 非桥实例的常驻 Context（init 在其 executor 线进入、destroy 同线退出）。
@@ -1040,6 +1044,8 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         boolean dryRunMode;
         /** 干跑发的 varMap 写账：键→[写前值（null=原本无）, 本发写入值]，发尾只回滚仍等于写入值的键。 */
         Map<String, String[]> dryJournal;
+        /** 干跑发内是否有远程出网被干跑掐断（各出网口掐断点置位：fetchSync 及 dryCut() 共用判定收口的 fcbw/ewr/bf/bcm/requestForCode/downloadToFile/parsePaste 云支/proxyClearM3u8；evalLazyDry 发尾收进 DryEvalResult.fetchCut）。 */
+        boolean dryFetchCut;
         /** 本线最近一发详情求值劫持到的子规则（parseDetailRaw 发内写、同线宿主读）。 */
         HkRule lastDetailScopeRule;
     }
@@ -3120,6 +3126,34 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
     }
 
     /**
+     * 8.83 JSEngine.evalJS 的求值结果收形（smali 14302-14735，.line 431-436）：
+     * String 原样；Undefined 回 "undefined"；NativeObject/NativeArray 先
+     * argsNativeObjectAdjust 再 JSON 序列化（官 fastjson，咱家 GSON 对 adjust
+     * 后的 LinkedHashMap/ArrayList 等价）；其余（含 null、Number、Boolean）
+     * 走 String.valueOf 形式。与本文件 evalJS(String,String,boolean) 的内联
+     * 映射同款，供 lazy 求值路（evalRawInFreshScope）共用。
+     *
+     * <p>与桥参数收形 argStr/getString 是两套语义，不许混用：参数路永不对
+     * JS 对象调 toString（91短视频 TypeError 案）；结果路的对象支序列化的是
+     * adjust 后的纯 Java 集合，同样不调 JS 对象的 toString/valueOf，
+     * 不进入那案的抛点。账 eval-object-return-dig-20261127 第三节。</p>
+     */
+    private static String evalResultToString(Object r) {
+        if (r instanceof String) return (String) r;
+        if (isUndefined(r)) return "undefined";
+        Object adj = argsNativeObjectAdjust(r);
+        // 官 NativeObject/NativeArray 支：adjust 对这两类恰好产出 Map/List，
+        // 对其余类型不产出（ConsString 产 String、NativeJavaObject 产解包物）。
+        // 以 adjust 产物判支与官 instanceof 判支对 JS 原生值逐一等价；唯一
+        // 理论差：JS 回传被包装的 Java Map/List 时官走 String.valueOf、
+        // 此处走 JSON——lazy 结果出现该形态无现实路径，记名于此。
+        if (adj instanceof java.util.Map || adj instanceof java.util.List) {
+            return GSON.toJson(adj);
+        }
+        return String.valueOf(r);
+    }
+
+    /**
      * 照 8.83 JSEngine.refreshPage (smali:22071-22140)：只有真正的 Boolean false 才不回顶，
      * 缺参/null/undefined/非布尔一律回顶（原版 :cond_1 默认 0x1）。
      */
@@ -5145,10 +5179,16 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         //   executeWebRule(url, rule, options) (JSEngine.smali:15132，别名 ewr)：
         //     用 WebkitExecutor 在 WebView 里执行另一条 web 规则；同上超时机制；返回执行结果字符串。
         // 移植：HkWebkitFetcher（WebView 主线程加载 + CountDownLatch 同步等待，语义与 8.83 一致）
+        // 干跑掐断（A1，2026-11-27 补修）：四口直调 HkWebkitFetcher 真发
+        // WebView 网络（最长 30s/条、烧一次性令牌），此前无干跑检查、不置旗，
+        // 取码失败后 lazy 的兜底动作串可在 fetchCut=false 下误判 ACTION（与
+        // 瓜子影视 jiexi 同形、只换出网门）。入口先判干跑：置旗＋按本口失败
+        // 形回 ""（与 fetchSync 被掐回形一致），不许真调 HkWebkitFetcher。
         putFunction("fetchCodeByWebView", args -> {
             try {
                 String url = args != null && args.length > 0 && args[0] != null ? String.valueOf(args[0]) : "";
                 if (url.isEmpty()) return "";
+                if (dryCut()) return "";
                 java.util.Map<String, Object> options = jsOptions(args, 1);
                 return HkWebkitFetcher.fetchCodeByWebView(url, options);
             } catch (Throwable t) {
@@ -5159,6 +5199,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             try {
                 String url = args != null && args.length > 0 && args[0] != null ? String.valueOf(args[0]) : "";
                 if (url.isEmpty()) return "";
+                if (dryCut()) return "";
                 java.util.Map<String, Object> options = jsOptions(args, 1);
                 return HkWebkitFetcher.fetchCodeByWebView(url, options);
             } catch (Throwable t) {
@@ -5170,6 +5211,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 String url = args != null && args.length > 0 && args[0] != null ? String.valueOf(args[0]) : "";
                 String rule = args != null && args.length > 1 && args[1] != null ? String.valueOf(args[1]) : "";
                 if (url.isEmpty()) return "";
+                if (dryCut()) return "";
                 java.util.Map<String, Object> options = jsOptions(args, 2);
                 return HkWebkitFetcher.executeWebRule(url, rule, options);
             } catch (Throwable t) {
@@ -5181,6 +5223,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 String url = args != null && args.length > 0 && args[0] != null ? String.valueOf(args[0]) : "";
                 String rule = args != null && args.length > 1 && args[1] != null ? String.valueOf(args[1]) : "";
                 if (url.isEmpty()) return "";
+                if (dryCut()) return "";
                 java.util.Map<String, Object> options = jsOptions(args, 2);
                 return HkWebkitFetcher.executeWebRule(url, rule, options);
             } catch (Throwable t) {
@@ -5227,7 +5270,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         });
         putFunction("fileExist", args -> {
             // 8.83 JSEngine.java:1574 @JSAnnotation(returnType=BOOL)：JS 侧拿到的是真布尔。
-            // 曾回字符串 "false"——JS 里非空字符串为真，短剧代理 if(!fileExist(...)) 永不成立、
+            // 曾回字符串 "false"——JS 里非空字符串为真，红果代理 if(!fileExist(...)) 永不成立、
             // 密文从不下载、只回 45 字节报错文本（真机+字节级实证）。
             // 环13：包内 libs 已按官落全局 libs/，全局路径直查即命中；旧自造
             // 「全局 miss 回退规则 libs」层随落点修回一并摘除（官无此层）。
@@ -5315,6 +5358,11 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             String t = argStr(args[0]).trim();
             try {
                 if (HkRuleManager.isCloudCode(t)) {
+                    // 干跑掐断（A4，2026-11-27 补修）：云口令支真拉取＋真
+                    // 导入规则（importByCloudCode），干跑不发、不导入，按
+                    // 非云口令同形回原文 t；置旗记账（本口返回值不构成
+                    // ACTION/PLAYABLE 证据，此掐纯为干跑隔离）。
+                    if (dryCut()) return t;
                     HkRule r = HkRuleManager.get().importByCloudCode(t);
                     Logger.t(TAG).d("parsePaste: cloud code imported %s", r.getTitle());
                     return GSON.toJson(r);
@@ -5369,6 +5417,12 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 if (args == null || args.length == 0 || args[0] == null) return "";
                 String url = argStr(args[0]);
                 if (url == null || url.isEmpty() || "undefined".equals(url)) return "";
+                // 干跑掐断（A4 追加，2026-11-27 补修）：HkM3u8ClearUtil
+                // .getProxyContent 直走 HkHttp OkHttp 拉远程 m3u8、不经
+                // fetchSync，干跑期间真出网且真写缓存文件。与 fetchSync
+                // 同门控（仅 http(s) 置旗），按本口失败形回原 url（清理
+                // 结果为空即回原 url，与真失败同路）。
+                if ((url.startsWith("http://") || url.startsWith("https://")) && dryCut()) return url;
                 // h 参数：headers Map（8.83 从 "headers" 或 "header" 子键取）
                 java.util.Map<String, String> headers = new java.util.HashMap<>();
                 if (args.length > 1 && args[1] != null) {
@@ -6332,7 +6386,12 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             return null;
         });
         stub("copyFiles", null);
-        // 8.83 JSEngine.java:2772 deleteCache：c 经 tryGetString，非字符串抛错；缺省 "-1" 清规则缓存
+        // 8.83 JSEngine.java:2772 deleteCache：c 经 tryGetString，非字符串抛错；缺省 "-1"
+        // 走 RequireUtils.deleteCacheByRule（删本规则全部 require 落盘缓存＋登记表），
+        // 具名走 RequireUtils.deleteCache（删 libs/<md5>.js/.json，非 http 抛
+        // 「require地址必须为http地址」）。旧形只清自造 memCache 内存表——该表自环22
+        // rc 路收编后已无写入方，deleteCache 实际恒为空操作（规则删缓存强刷依赖
+        // 不生效），2026-11-20 供给面普查照官改接 RequireUtils 本体。
         putFunction("deleteCache", args -> {
             String c;
             if (args == null || args.length == 0 || args[0] == null) {
@@ -6340,13 +6399,20 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             } else {
                 c = mustBeString(args, 0);
             }
-            if ("-1".equals(c) || TextUtils.isEmpty(c)) {
-                memCache.clear();
-                Logger.t(TAG).d("deleteCache: cleared all memCache");
-            } else {
-                final String key = c;
-                memCache.keySet().removeIf(k -> k.contains(key));
-                Logger.t(TAG).d("deleteCache: cleared memCache for %s", key);
+            try {
+                if ("-1".equals(c) || TextUtils.isEmpty(c)) {
+                    String title = resolveRuleTitle(
+                            args != null && args.length > 1 ? getString(args[1]) : null);
+                    com.example.hikerview.ui.rules.service.require.RequireUtils
+                            .deleteCacheByRule(title);
+                } else {
+                    com.example.hikerview.ui.rules.service.require.RequireUtils
+                            .deleteCache(c);
+                }
+            } catch (RuntimeException re) {
+                throw re;
+            } catch (Exception e) {
+                throw new RuntimeException(e.getMessage(), e);
             }
             return null;
         });
@@ -6718,7 +6784,8 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             // 8.83 JSEngine.checkPrivacyPassword（JE:11980）照官重做（第九阶段复核订正）：
             // tryGetString 非串抛「参数类型只能是字符串」；魔术串 "88888888088888888"
             // 是拒绝支——相等直接回 false、不解锁不查 ppwd（首落误读成直过支已正）；
-            // 余以 StringUtils.equals 比 PreferenceMgr("share_data") 的 "ppwd"（缺省 null、
+            // 余以 StringUtils.equals 比 "ppwd"（官存 PreferenceMgr("share_data")、
+            // 咱家已迁加密轨经 readPpwd 读，缺省 null、
             // 无空串门：ppwd 显式存空串且入参空串时官回真），相等置 privacyModeUnlocked
             // 回真。官置的是 SettingConfig 静态位并有 UI 收尾 lambda，咱家无隐私模式
             // 消费方，以本运行时字段承接、UI 半记名（见回执）。
@@ -6727,15 +6794,16 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             if (!(adj instanceof CharSequence)) throw new RuntimeException("参数类型只能是字符串");
             String p = adj.toString();
             if ("88888888088888888".equals(p)) return Boolean.FALSE;
-            String saved = App.get().getSharedPreferences("share_data", 0).getString("ppwd", null);
+            String saved = readPpwd(null);
             boolean eq = p.equals(saved);
             if (eq) privacyModeUnlocked = true;
             return eq ? Boolean.TRUE : Boolean.FALSE;
         });
         putFunction("getPrivacyPasswordLen", args -> {
-            // 8.83 JSEngine.getPrivacyPasswordLen：回 "share_data" 文件 "ppwd" 串长（未设 0）。
+            // 8.83 JSEngine.getPrivacyPasswordLen：回 "ppwd" 串长（未设 0；官存
+            // "share_data"，咱家已迁加密轨经 readPpwd 读、语义不变）。
             try {
-                String saved = App.get().getSharedPreferences("share_data", 0).getString("ppwd", "");
+                String saved = readPpwd("");
                 return saved == null ? 0 : saved.length();
             } catch (Throwable e) {
                 return 0;
@@ -6891,6 +6959,12 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             // （child/list/upload/download/makeDir/delete）。咱家 HkWebDav 以 OkHttp
             // PROPFIND/WebDAV 方法承接同名同形（第九阶段；字段集与差量见回执）。
             if (args == null || args.length < 3) return null;
+            // 干跑掐断（A4 追加，2026-11-27 补修）：holder 的链式方法直走
+            // HkHttp OkHttp 真出网（list 回内容可入判、download/upload/
+            // delete 另有写副作用），构造口即整链入口：干跑置旗＋回 null
+            // （本口参数不足时的同形回值），链式调用在 null 上抛错→UNKNOWN，
+            // lazy 兜底动作串亦因置旗作废。
+            if (dryCut()) return null;
             return HkWebDav.build(argStr(args[0]), argStr(args[1]), argStr(args[2]));
         });
         putFunction("createQRCode", args -> {
@@ -7260,6 +7334,17 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             int threads = Math.min(n, 16);
             if (args.length > 1) {
                 try { threads = Math.max(1, Math.min(n, (int) toDouble(args[1]))); } catch (Throwable ignored) {}
+            }
+            // 干跑掐断（A2，2026-11-27 补修）：池线程的 ThreadBox 是另一只
+            // （dryRunMode=false），派池后 fetchSync 在池内真发网、不置旗。
+            // 掐断判定必须在调用线（干跑账箱所在线）派发前做：干跑时整批按
+            // 被掐口径回——每项 ""（fetchSync 被掐的回形）、置旗，不建池、
+            // 不真发。与非干跑组装的差异记名：空 url 项非干跑回 null，
+            // 干跑整批回 ""（判据只看置旗后的 ACTION 作废，形态差不入判）。
+            if (dryCut()) {
+                List<Object> cut = new ArrayList<>(n);
+                for (int i = 0; i < n; i++) cut.add("");
+                return toJsArrayObj(cut);
             }
             // B-4 捕获点：提交任务前在调用线程（当发求值线程）捕获当发登记
             // scope，随任务带入池线程；捕获不到（null）时池线程不登记、
@@ -7713,6 +7798,26 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         }
         if (items.isEmpty()) return toJsArray(new ArrayList<>());
         int n = items.size();
+        // 干跑掐断（A4，2026-11-27 补修）：单发 cacheM3u8 经 downloadM3u8File
+        // →fetchSync 在求值线已被掐；本批量路把 downloadM3u8File 派到池
+        // 线程，池线 ThreadBox 的 dryRunMode=false → 真发网（与 A2 同形）。
+        // 在调用线派发前整批掐：每项按 downloadM3u8File 的失败回形回原
+        // url（空 url 回 null，与池内组装同形）、置旗，不建池、不落盘。
+        if (dryCut()) {
+            List<String> cut = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                Object o = items.get(i);
+                String u;
+                java.util.Map<?, ?> m = toStringMap(o);
+                if (m != null) {
+                    u = m.get("url") == null ? "" : String.valueOf(m.get("url"));
+                } else {
+                    u = String.valueOf(o);
+                }
+                cut.add(TextUtils.isEmpty(u) ? null : u);
+            }
+            return toJsArray(cut);
+        }
         int threads = Math.min(n, 8);
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
         List<String> out = new ArrayList<>(java.util.Collections.nCopies(n, null));
@@ -8581,7 +8686,9 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
     }
 
     // 环22：memCached 已随 requireCacheEval 收编 require0 一并删除——其唯一
-    // 调用者就是旧 rc 自造路；memCache 表本体保留（deleteCache 的清表语义在用）。
+    // 调用者就是旧 rc 自造路；memCache 表本体当时保留（deleteCache 的清表语义
+    // 在用），2026-11-20 供给面普查 deleteCache 照官改接 RequireUtils 后表与
+    // MemCache 类一并摘除。
 
     /** 8.83 fetchCache/requireCache 的小时参口径（JE fetchCache .line 3557-3562、
      * requireCache .line 3524-3529）：h 经 argsNativeObjectAdjust 后，Integer 取 intValue、
@@ -9770,6 +9877,16 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
      */
     private void downloadToFile(String url, String dest, String headersJson) {
         if (TextUtils.isEmpty(url)) return;
+        // 干跑掐断（A4，2026-11-27 补修）：本函数是 downloadFile /
+        // requireDownload / saveImage / png2Ts / downloadPlugins 五口共用
+        // 的下载本体（直走 HkHttp OkHttp，不经 fetchSync），干跑期间真
+        // 下载真落盘。与 fetchSync 同门控：只对 http(s) 置旗，按本函数
+        // 失败形抛错——downloadFile/requireDownload/saveImage 的官失败形
+        // 即抛错直穿 JS；png2Ts、downloadPlugins 各自 catch 后按自身失败
+        // 形回（回原 url / 只记日志），均与真失败同路。
+        if ((url.startsWith("http://") || url.startsWith("https://")) && dryCut()) {
+            throw new RuntimeException("下载文件失败：干跑掐断");
+        }
         File f = null;
         File tmp = null;
         try {
@@ -9780,7 +9897,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 f = new File(f, name);
             }
             if (f.getParentFile() != null) f.getParentFile().mkdirs();
-            // 毒文件根治（短剧冷播可行性 §四）：最终路径「存在即完整」。
+            // 毒文件根治（红果冷播可行性 §四）：最终路径「存在即完整」。
             // 同目标的历史临时文件先清（60 分钟前的 .part-<唯一> 残留；在途的并发下载因年轻跳过；
             // P0 预热的固定名 X.part 不带 "-<唯一>" 后缀，不会被扫到）。
             sweepStalePartFiles(f);
@@ -10973,7 +11090,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
 
     /**
      * 鲜 scope 求值本体（须在 submit 串行段内调用）：装配鲜 scope、注入
-     * input 与 CALLBACK_KEY、求值并以 argStr 收形——evalLazyInternal
+     * input 与 CALLBACK_KEY、求值并以 evalResultToString 收形——evalLazyInternal
      * 原内联段逐行抽出，与 evalLazyDry 共用，保证干跑与真跑同作用域同注入。
      */
     private String evalRawInFreshScope(String jsCode, String pageUrl, int position) throws Exception {
@@ -11016,8 +11133,10 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
             logEvalError("evalLazy", jsCode, e);
             throw e;
         }
-        // 同 eval()：用 argStr() 处理数字/布尔返回值
-        return argStr(r).trim();
+        // 结果收形照官 evalJS 四支（evalResultToString）：对象/数组回 JSON 串，
+        // jiexi 回的 {urls,names,headers} 靠此递到 HkRouter.parsePlayJson；
+        // 不许用桥参数收形 argStr——那套对对象回 ""（账 eval-object-return-dig-20261127）。
+        return evalResultToString(r).trim();
     }
 
     private String evalLazyInternal(String jsCode, String pageUrl, boolean drainOnEmpty, int position) throws Exception {
@@ -11038,25 +11157,30 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         }).get(EVAL_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
-    /** 干跑求值结果：返回值原文、期间是否请求 refreshPage、期间 setResult 新增条目的 url 列、求值是否抛错。 */
+    /** 干跑求值结果：返回值原文、期间是否请求 refreshPage、期间 setResult 新增条目的 url 列、求值是否抛错、期间是否有远程 fetch 被干跑掐断。 */
     public static final class DryEvalResult {
         public final String returnValue;
         public final boolean refreshRequested;
         public final List<String> resultUrls;
         public final boolean error;
+        public final boolean fetchCut;
 
-        DryEvalResult(String returnValue, boolean refreshRequested, List<String> resultUrls, boolean error) {
+        DryEvalResult(String returnValue, boolean refreshRequested, List<String> resultUrls, boolean error,
+                      boolean fetchCut) {
             this.returnValue = returnValue;
             this.refreshRequested = refreshRequested;
             this.resultUrls = resultUrls;
             this.error = error;
+            this.fetchCut = fetchCut;
         }
     }
 
     /**
      * 干跑求值（选集收编分类专用，账 playpage-episode-pollution-dig-20261111 §九）：
      * 与 evalLazy 同作用域同注入，另加三件隔离——①干跑旗开（fetchSync 远程
-     * 回空、本地内部协议照常）；②varMap 写账回滚（putMyVar 等写先记账、
+     * 回空、本地内部协议照常；被掐的远程 fetch 逐发记 dryFetchCut、随结果
+     * 带出——求值结论若出自被掐的网络，不得作为剔除条目的依据，见
+     * HkEpisodeDryClassifier 的 fetchCut 口径）；②varMap 写账回滚（putMyVar 等写先记账、
      * 发尾只回滚本发写过的键，不翻用户已选的排序/线路、也不抹别线真写）；
      * ③results 只取增量（新增条目 url 取走后摘除，
      * 旧表不动、不走 evalLazy 的 drain 兜底）。求值抛错不外抛，回 error=true，
@@ -11075,6 +11199,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 // 本线账箱，别线同刻的真跑不受干跑旗影响、其真写不被还原抹掉。
                 b.dryRunMode = true;
                 b.dryJournal = new java.util.HashMap<>();
+                b.dryFetchCut = false;
                 String value = "";
                 boolean failed = false;
                 try {
@@ -11086,6 +11211,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 }
                 boolean rr = refreshRequested;
                 refreshRequested = false;
+                boolean fc = b.dryFetchCut;
                 List<String> urls = new ArrayList<>();
                 if (b.results.size() > resultBase) {
                     for (int i = resultBase; i < b.results.size(); i++) {
@@ -11095,10 +11221,10 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                     b.results.subList(resultBase, b.results.size()).clear();
                 }
                 rollbackDryJournal(b);
-                return new DryEvalResult(value, rr, urls, failed);
+                return new DryEvalResult(value, rr, urls, failed, fc);
             }).get(EVAL_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Exception e) {
-            return new DryEvalResult("", false, java.util.Collections.emptyList(), true);
+            return new DryEvalResult("", false, java.util.Collections.emptyList(), true, false);
         }
     }
 
@@ -12301,6 +12427,24 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
     }
 
     /**
+     * 干跑掐断判定（各出网口入口共用，与 fetchSync 掐断点同口径）：本线在
+     * 干跑发内时返回 true 并记 dryFetchCut，调用方按本口自身的失败形回
+     * （回空/回 null/抛错），不许真出网。fetchSync 的掐断点是首轮落的内联
+     * 形、语义与此一致；fcbw/ewr、bf、bcm、requestForCode、downloadToFile、
+     * parsePaste 云支、proxyClearM3u8 各口经此判定收口（2026-11-27 补修：
+     * 复核卷 guaziys-fix-review-20261127 §一 A1/A2/A3/A4——干跑隔离不止
+     * fetchSync 一门，凡干跑期间能真出网的口同受掐断＋置旗）。
+     * batchExecute 的池线程经 enterBox 装入调用线账箱，box() 读到的仍是
+     * 干跑发那只，本判定在其任务函数内同样成立。
+     */
+    private boolean dryCut() {
+        ThreadBox b = box();
+        if (!b.dryRunMode) return false;
+        b.dryFetchCut = true;
+        return true;
+    }
+
+    /**
      * 同步 fetch（跑在 JS 单线程上，直接阻塞等待）。
      * options 为 JSON：{headers, body/data, method, timeout, withHeaders}。
      */
@@ -12310,10 +12454,18 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         if (TextUtils.isEmpty(url)) return "";
         // hiker://empty 等非 http 协议直接返回空（由上层按形态分流）
         if (!url.startsWith("http://") && !url.startsWith("https://")) return "";
-        // 干跑分类（evalLazyDry 串行段内）：远程取数一律回空——动作型 lazy
-        // 全是纯串拼接、零网络即出结果；真集数 lazy 离了网络只会无果，
-        // 分类层按「不确定→保留」收，不会误剔（账 §九 非对称安全性）。
-        if (box().dryRunMode) return "";
+        // 干跑分类（evalLazyDry 串行段内）：远程取数一律回空，并逐发记
+        // dryFetchCut。旧注「真集数 lazy 离了网络只会无果、不会误剔」已被
+        // 瓜子影视证伪：其 jiexi 把 fetch 失败兜底成 toast:// 动作串返回，
+        // 形态与框架动作条目不可区分，干跑据此判 ACTION 会整段误剔。故掐断
+        // 必须留痕：本发只要有远程 fetch 被掐，分类层一律不采信本发的
+        // ACTION 证据（HkEpisodeDryClassifier fetchCut 口径）；零网络的动作
+        // lazy 不经此点，其结果与掐断无关、照旧判 ACTION。
+        ThreadBox db = box();
+        if (db.dryRunMode) {
+            db.dryFetchCut = true;
+            return "";
+        }
         // UA 口径：不无条件补（8.83 裸 fetch 亦不补、无条件补移动 UA 的旧做法已撤），
         // 但规则自己声明了 ua 时按声明补——见下方注入段。
         boolean withHeaders = false;
@@ -13697,7 +13849,7 @@ private String wrapTryScript(String script) {
 
     // ---- JavaAdapter 垫片（星辰适配，2026-10-16）----
     // 原生 JavaAdapter 靠运行时生成字节码，安卓 ART 上抛 java.lang.Error：穿透 JS 的
-    // try/catch、也穿透宿主 catch(Exception)，短剧代理真机实证回 200 空包。海阔规则
+    // try/catch、也穿透宿主 catch(Exception)，红果代理真机实证回 200 空包。海阔规则
     // 常用 new JavaAdapter(接口, js对象)（如 Enumeration 懒解密流）——接口情形一律走
     // java.lang.reflect.Proxy（ART 支持），回调时在调用线程进 Context 执行 JS 函数；
     // 抽象类情形自 2026-11-13 起，已知七父类（hikerPop 用集）走 HkJsAdapterBridges
@@ -14558,6 +14710,14 @@ public static String proxyUrl(String url, String proxyConfig) {
 // fastjson JSONObject access is mapped to Rhino Scriptable access (see notes).
 // ---------------------------------------------------------------------------
 private String requestForCode(String url, Object options) {
+    // 干跑掐断（A3，2026-11-27 补修）：require0 的 http 下载支经此口走
+    // fetch0→HkHttpHelper.fetch0 真下载，此前无干跑检查、干跑真下载且
+    // 回写 libs 落盘。入口先判干跑：置旗＋回 null（本函数自身失败形）——
+    // require0 拿 null 与真失败同路处置（无本地文件抛「获取远程依赖
+    // 失败」、有本地文件走既有回退支），不发请求、不落盘；缓存命中支
+    // （useLocal 直读本地）在此口之前分流，不受影响。updateRequire 亦经
+    // 此口（宿主调用、非干跑，判定恒 false 无影响）。
+    if (dryCut()) return null;
     try {
         Object headersOptions = generateHeadersOptions(options);
         Object rawResult = fetch0(url, generateRequestOptions(headersOptions, false), null, null); // MISSING: JSEngine.request(String,Object,Object)
@@ -15003,11 +15163,19 @@ private void setErrorImpl(Object[] args) {
         }
         final String msg = prefix + box().error;
         if (callback == null) {
-            // 官 JSEngine.setError 无回调支（源码行 1537-1540）：投
-            // ToastEvent 由宿主 onToast 错误式呈现，不直弹 toast。
-            // 咱家承接点 HkArticleFragment.onToastEvent。
-            org.greenrobot.eventbus.EventBus.getDefault().post(
-                    new com.fongmi.android.tv.api.hk.event.home.ToastEvent(msg));
+            if (activeFindSink.get() != null) {
+                // find 交付语境（parseList/parseSearch 求值中、本发汇点在场）：
+                // 本发失败改由交付层统一呈面（桥 catch 走 callback.error 出
+                // 壳子框、明细自 box().error 拼入），此处只存 error 不投
+                // ToastEvent——否则同一发先出解析失败框、收口后又出壳子框，
+                // 双框叠加（2026-11-28 他亲定：只弹壳子框，账 hk-one-error-box-fix）。
+            } else {
+                // 官 JSEngine.setError 无回调支（源码行 1537-1540）：投
+                // ToastEvent 由宿主 onToast 错误式呈现，不直弹 toast。
+                // 咱家承接点 HkArticleFragment.onToastEvent。
+                org.greenrobot.eventbus.EventBus.getDefault().post(
+                        new com.fongmi.android.tv.api.hk.event.home.ToastEvent(msg));
+            }
         } else {
             callbackMap.remove(ck);
             try {

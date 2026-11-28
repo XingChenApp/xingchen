@@ -51,6 +51,15 @@ public class HkDialogs extends AlertDialog.Builder {
         return dialog;
     }
 
+    /** 全族统一收口（与 cards() 同口径）：宿主已结束/销毁时不弹——异步投递到达后裸 show 抛
+     * BadToken；此时返回未展示的 dialog，调用方 dismiss 等操作仍安全。活宿主零行为变化。 */
+    @NonNull
+    @Override
+    public AlertDialog show() {
+        if (isHostGone(getContext())) return create();
+        return super.show();
+    }
+
     /**
      * 内容自带整卡背景（浅色卡片自成一面）时必调：清掉窗口的暗色玻璃底，只剩卡片本身。
      * 否则主题的 windowBackground（dialog_glass_dark）比卡片大一圈，从卡片边缘（尤其左上与圆角外）

@@ -36,6 +36,8 @@ public class HkQrUtil {
         if (TextUtils.isEmpty(content)) return;
         activity.runOnUiThread(() -> {
             try {
+                // 投递到达时复判：宿主已销毁则不弹（裸 show 抛 BadToken）
+                if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (content.startsWith("http")) {
                     Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(content));
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

@@ -16,9 +16,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 短剧类「本地代理整集下载」规则的点播详情预热（P0）。
+ * 红果类「本地代理整集下载」规则的点播详情预热（P0）。
  *
- * <p>机制（诊断 ~/workspace/本机诊断账 已证实）：这类规则的集地址是
+ * <p>机制（诊断 ~/workspace/hongguo-episode-play-diagnosis.md 已证实）：这类规则的集地址是
  * {@code 127.0.0.1:PORT/proxy?rg=&k=&u=} 形态的本地代理 URL，代理在收到播放请求时才同步整包
  * 下载加密视频（CDN 约 24KB/s，一集 10–40 分钟），播放器 15 秒读超时先抛错 → 黑屏转圈。
  * 文章页能播是因为规则页 JS 的 {@code hgWarm} 预热提前把首集密文下好了；点播详情页不执行

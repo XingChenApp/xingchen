@@ -5,6 +5,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.fongmi.android.tv.api.ThirdPartyKeys;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+
 import okhttp3.FormBody;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -235,6 +238,12 @@ public class HkCloudClip {
     }
 
     // ---------- 云10: hastebin ----------
+    // 下载支已照官 8.83 parseSync 形修复（GET 分享页＋code 元素提取，见下
+    // fetchHastebinShareText）。上传支现状是旧形且已实测死（POST
+    // hastebin.com/documents 被 token 化、2026-11-27 实测 401）；官 share 形是
+    // WebView 开 toptal hastebin 页取 csrf cookie 后 POST 其 api/documents，
+    // 该程沙箱被 Cloudflare 挡、无从实证生死，本轮未落，待真机/真浏览器实证
+    // 后照官落（账 cloudclip-yun10-20261127）。
 
     private static String hastebinUpload(String content) throws Exception {
         RequestBody body = RequestBody.create(content, TEXT);
@@ -245,11 +254,43 @@ public class HkCloudClip {
     }
 
     private static String hastebinDownload(String code) throws Exception {
-        String id = lastPath(code);
-        if (code.contains("hassdtebin.com")) {
-            return get("https://hassdtebin.com/raw/" + id, null);
+        String key = lastPath(code).split("\\s")[0];
+        String text = fetchHastebinShareText(key);
+        if (text == null) throw new Exception("Hastebin 下载失败");
+        return text;
+    }
+
+    /**
+     * hastebin 分享页取一次原文（不剥壳）：8.83 HastebinImporter.parseSync 原文
+     * 形态——GET https://hastebin.com/share/{key}，再以 parseDomForUrl(html,
+     * "code&&Text", "") 同款两步（HkCommonParser.getTrueElement("code") →
+     * getText(el, "Text")）取 code 元素文本，即分享原文。与
+     * HkRuleManager.fetchHastebinShareText 同形（两类不同文件，按官形各自落，
+     * 不硬耦合）。HTTP 失败/页内无 code 文本返回 null。
+     * 旧形 GET hassdtebin.com/raw/{id} 或 hastebin.com/raw/{id} 直拉已摘除：
+     * /raw/ 现要 API token（2026-11-27 实测 401）。
+     */
+    private static String fetchHastebinShareText(String key) {
+        if (key == null || key.isEmpty()) return null;
+        final String html;
+        try {
+            Request req = new Request.Builder().url("https://hastebin.com/share/" + key)
+                    .header("User-Agent", "Mozilla/5.0").build();
+            try (Response resp = client().newCall(req).execute()) {
+                if (!resp.isSuccessful() || resp.body() == null) return null;
+                html = resp.body().string();
+            }
+        } catch (Exception e) {
+            return null;
         }
-        return get("https://hastebin.com/raw/" + id, null);
+        try {
+            Element el = HkCommonParser.getTrueElement("code", Jsoup.parse(html));
+            if (el == null) return null;
+            String text = HkCommonParser.getText(el, "Text");
+            return (text == null || text.trim().isEmpty()) ? null : text;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     // ---------- HTTP helpers ----------

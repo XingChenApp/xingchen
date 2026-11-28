@@ -46,6 +46,8 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 import org.json.JSONObject;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 
 /**
  * 海阔规则的存取管（设计文档 §4.1）。
@@ -75,7 +77,7 @@ public class HkRuleManager {
     //   云6oooole/xxxxxx/{path}(@{pwd}) → pasteme.tyrantg.com（可用：GET /api/getContent/{path}(@{pwd})）
     //   云7oooole/{note}      → note.ms（GET https://note.ms/{note} 取 textarea 文本，8.83 同款）
     //   云9oooole/{id}        → txtpad.cn（GET https://txtpad.cn/{id}）
-    //   云10oooole/share/a/b/{key} → hastebin（GET hassdtebin.com/raw/{key}，回退 hastebin.com/raw/{key}）
+    //   云10oooole/share/a/b/{key} → hastebin（GET https://hastebin.com/share/{key} 分享页、取 code 元素文本，8.83 同款）
     //   云3、云4、云8 在 8.83 中无实现，不支持
     private static final Pattern CLOUD_CODE_PATTERN =
             Pattern.compile("^云([1-9]|10)oooole(/.*)$");
@@ -1335,26 +1337,19 @@ public class HkRuleManager {
                 }
                 return (raw == null || raw.trim().isEmpty()) ? null : raw;
             }
-            // 云10 → hastebin：/raw/ 正文即原文（8.83 HastebinImporter.parseSync 取 share 页
-            // code 元素文本，/raw/ 正文与之等价）；双 base 与 fetchCloudJson 云10 支同款
+            // 云10 → hastebin：8.83 HastebinImporter.parseSync 原文形态——GET 分享页
+            // https://hastebin.com/share/{key}、parseDomForUrl "code&&Text" 取 code
+            // 元素文本直还（与 fetchCloudContent 云10 支同款，见 fetchHastebinShareText）。
+            // 旧 /raw/ 双 base 直拉已整段摘除：hastebin /raw/ 现要 API token（实测 401）。
             if ("10".equals(version)) {
                 String[] segs = path.split("/");
                 String key = segs[segs.length - 1].split("\\s")[0];
                 if (key.isEmpty()) return null;
-                String[] bases = {"https://hassdtebin.com/raw/", "https://hastebin.com/raw/"};
-                for (String base : bases) {
-                    try {
-                        Request req = new Request.Builder().url(base + key)
-                                .header("User-Agent", "Mozilla/5.0").build();
-                        try (Response resp = client.newCall(req).execute()) {
-                            if (!resp.isSuccessful() || resp.body() == null) continue;
-                            String body = resp.body().string();
-                            if (body != null && !body.trim().isEmpty()) return body;
-                        }
-                    } catch (Exception ignored) {
-                    }
+                try {
+                    return fetchHastebinShareText(client, key);
+                } catch (IOException ignored) {
+                    return null;
                 }
-                return null;
             }
             // 云9 不在此取原文（记名）：8.83 TxtPadImporter.parseSync 是 WebView 取 textarea
             // 值的形态，与本路普通 GET 不等价，且 txtpad.cn 已停服（2026-11-12 本机实探回
@@ -1548,34 +1543,22 @@ public class HkRuleManager {
             }
         }
         // 7) 云10 → hastebin（官方云10通道）：云10oooole/share/a/b/{key}
-        //    8.83 HastebinImporter 原文用 https://hassdtebin.com/share/a/b/ 分享。
+        //    8.83 HastebinImporter.parseSync 原文：口令先 replace 成
+        //    https://hassdtebin.com/share/a/b/{key}、取首行，再 replace 成
+        //    https://hastebin.com/share/{key}，OkGo GET 分享页后
+        //    parseDomForUrl(html, "code&&Text", "") 取 code 元素文本（即分享原文），
+        //    下游走 unwrapShareText 剥壳。旧 /raw/ 双 base 直拉是咱家自加形、已整段
+        //    摘除：hastebin /raw/ 现要 API token（2026-11-27 实测 401），必空回。
+        //    网络失败由 fetchHastebinShareText 抛 IOException 冒泡（导入侧按网络
+        //    问题报、不误弹密码框，与云7同口径）；取到页但内容不对报未返回有效规则。
         if ("10".equals(version)) {
             String[] segs = path.split("/");
             String key = segs[segs.length - 1].split("\\s")[0];
             if (key.isEmpty()) throw new IllegalArgumentException("口令中缺少 key");
-            String[] bases = {"https://hassdtebin.com/raw/", "https://hastebin.com/raw/"};
-            IOException netErr = null;
-            int ioFails = 0;
-            for (String base : bases) {
-                try {
-                    Request req = new Request.Builder().url(base + key)
-                            .header("User-Agent", "Mozilla/5.0").build();
-                    try (Response resp = client.newCall(req).execute()) {
-                        if (!resp.isSuccessful() || resp.body() == null) continue;
-                        String body = resp.body().string();
-                        String json = unwrapShareText(body);
-                        if (json != null && !json.isEmpty()) return new CloudContent(json, body);
-                    }
-                } catch (IOException e) {
-                    // 网络失败单独记账：双 base 全是网络失败时冒泡 IOException，
-                    // 让导入侧按网络问题报，别被吞成内容失败误弹密码框（与云7同口径）
-                    netErr = e;
-                    ioFails++;
-                } catch (Exception ignored) {
-                }
-            }
-            if (netErr != null && ioFails == bases.length) throw netErr;
-            throw new IllegalArgumentException("云端未返回有效规则");
+            String text = fetchHastebinShareText(client, key);
+            String json = text == null ? null : unwrapShareText(text);
+            if (json == null || json.isEmpty()) throw new IllegalArgumentException("云端未返回有效规则");
+            return new CloudContent(json, text);
         }
         // 8) /p/{note_id} → netcut.cn：官方已下线该接口，通道失效，给明确提示
         if (path.startsWith("/p/")) {
@@ -1583,6 +1566,30 @@ public class HkRuleManager {
                     + "请让分享者用「导出为云口令」重新分享，或索取规则文件导入。");
         }
         throw new IllegalArgumentException("暂不支持该云口令通道（当前支持：云1、云2/apidb、云5、云6、云7、云9、云10）");
+    }
+
+    /**
+     * hastebin 分享页取一次原文（不剥壳）：8.83 HastebinImporter.parseSync 原文形态——
+     * GET https://hastebin.com/share/{key}，再以 parseDomForUrl(html, "code&&Text", "")
+     * 同款两步（HkCommonParser.getTrueElement("code") → getText(el, "Text")）取 code
+     * 元素文本，即分享原文。HTTP 失败/页内无 code 文本返回 null；网络异常抛
+     * IOException 不吞（与 fetchNoteMsRaw 同口径，导入侧靠它分开报网络/内容失败）。
+     */
+    private String fetchHastebinShareText(OkHttpClient client, String key) throws IOException {
+        Request req = new Request.Builder().url("https://hastebin.com/share/" + key)
+                .header("User-Agent", "Mozilla/5.0").build();
+        try (Response resp = client.newCall(req).execute()) {
+            if (!resp.isSuccessful() || resp.body() == null) return null;
+            String html = resp.body().string();
+            try {
+                Element el = HkCommonParser.getTrueElement("code", Jsoup.parse(html));
+                if (el == null) return null;
+                String text = HkCommonParser.getText(el, "Text");
+                return (text == null || text.trim().isEmpty()) ? null : text;
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
     }
 
     /**
@@ -1715,6 +1722,20 @@ public class HkRuleManager {
     /** 是否为海阔分享口令文本（明文口令或裸规则 JSON）。 */
     public static boolean isShareCommandText(String text) {
         return unwrapHomeRuleCommand(text) != null;
+    }
+
+    /**
+     * 是否为海阔远程规则口令：…￥home_rule_url￥{规则本体地址}。
+     * 识别口径与官方 realCheckAutoText 分发同款：按 ￥ 切段 ≥3 段、第 2 段为该 tag。
+     * 口令里没有规则本体，须按第 3 段地址拉取后导入——拉取与导入走官方
+     * realCheckAutoText 的 home_rule_url 支（树内 AutoImportHelper 官转写），此处只识别。
+     */
+    public static boolean isHomeRuleUrlCommand(String text) {
+        if (text == null) return false;
+        String t = text.trim();
+        if (!t.contains("\uFFE5")) return false;
+        String[] parts = t.split("\uFFE5", -1);
+        return parts.length >= 3 && "home_rule_url".equals(parts[1].trim());
     }
 
     /**
@@ -1887,33 +1908,38 @@ public class HkRuleManager {
     }
 
     /**
-     * 导出勾选的多条规则为一个合集包（.hkpkg）：包内每条规则一个自包含
-     * .hkzip（rule.json 原文＋require.json＋libs.zip＋data.zip＋data2.zip），
-     * 走合集导入路（isCollectionPackage→extractCollectionPackage→逐个点选
-     * 单包导入）可原样导回。文件名照官分享命名形：yyyy-MM-dd-N个小程序。
+     * 导出勾选的多条规则为一个 JSON 文件（官方交换形态：官方规则分享/备份
+     * 的载体都是规则 JSON 本身——单条是对象、多条是数组）。元素为各规则
+     * 存储的 rule.json 原文对象，顺序即列表显示顺序；导入侧文本路
+     * （importJsonList，单对象与数组兼容）可原样吃回。文件名照官分享
+     * 命名形：yyyy-MM-dd-N个小程序.json。
+     * 注：靠 require/data 附带资产的规则，资产不随 JSON 走（与官方口令
+     * 分享同限）；要连资产整包导出，用单条 .hkzip 导出。
      *
-     * @param titles 勾选的规则标题（顺序即包内顺序）
-     * @return 导出的合集包文件
+     * @param titles 勾选的规则标题（顺序即数组顺序）
+     * @return 导出的 JSON 文件
      */
-    public File exportCollectionPackage(List<String> titles, File destDir) throws Exception {
+    public File exportCollectionJson(List<String> titles, File destDir) throws Exception {
         if (titles == null || titles.isEmpty()) throw new IllegalArgumentException("未选中任何规则");
         if (destDir != null && !destDir.exists()) destDir.mkdirs();
         String date = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
         File dest = new File(destDir != null ? destDir : getDir(),
-                date + "-" + titles.size() + "个小程序.hkpkg");
+                date + "-" + titles.size() + "个小程序.json");
         // 先写临时文件，全部成功才换成正式名，免得半成品留在导出目录
         File tmp = new File(dest.getParentFile(), dest.getName() + ".tmp");
-        Set<String> usedNames = new HashSet<>();
         try {
-            try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(tmp.toPath()))) {
-                for (String title : titles) {
-                    String base = safeFileName(title);
-                    String name = base + ".hkzip";
-                    int k = 2;
-                    while (!usedNames.add(name)) name = base + "(" + (k++) + ").hkzip";
-                    writeZipEntry(zos, name, buildRulePackageBytes(title));
-                }
+            StringBuilder sb = new StringBuilder();
+            sb.append("[\n");
+            boolean first = true;
+            for (String title : titles) {
+                File src = new File(getDir(), safeFileName(title) + ".json");
+                if (!src.exists()) throw new IllegalArgumentException("规则不存在：" + title);
+                if (!first) sb.append(",\n");
+                first = false;
+                sb.append(new String(Files.readAllBytes(src.toPath()), StandardCharsets.UTF_8).trim());
             }
+            sb.append("\n]");
+            Files.write(tmp.toPath(), sb.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
             tmp.delete();
             throw e;
@@ -1930,7 +1956,7 @@ public class HkRuleManager {
      * 单条规则的自包含包字节：rule.json＋require.json＋libs.zip＋data.zip／
      * data2.zip（该规则在外部 Documents 下的两棵资产树，相对路径原样）——
      * 靠包内资产的规则（如 data2 里的脚本/图片）靠这两包才能整包导回。
-     * 合集内层 .hkzip 与单条文件导出（exportRulePackage）共用此构建器。
+     * 单条文件导出（exportRulePackage）.hkzip/.zip 共用此构建器。
      */
     private byte[] buildRulePackageBytes(String title) throws Exception {
         File src = new File(getDir(), safeFileName(title) + ".json");

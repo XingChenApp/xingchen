@@ -30,6 +30,8 @@ public class HkItem {
      */
     @SerializedName("extra")
     private String extra = "";
+    /** getBaseExtra 解析缓存（官方 BaseResultItem.extraObj 同位），不落盘、不序列化。 */
+    private transient HkBaseExtra baseExtraCache;
     /** 8.83 ArticleList.sel：选中态（text_1 等行标题变色用）。 */
     @SerializedName("sel")
     private boolean sel;
@@ -120,6 +122,26 @@ public class HkItem {
 
     public void setExtra(String extra) {
         this.extra = extra == null ? "" : extra;
+        this.baseExtraCache = null;
+    }
+
+    /**
+     * 8.83 BaseResultItem.getBaseExtra：把 extra 原始 JSON 串解析成 BaseExtra 豆子，
+     * 供规则 JS 直调（如 hikerPop 遍历条目读 getBaseExtra().getId()）。官方
+     * requireExtra 语义：解析结果缓存复用；extra 空/坏时返回空豆子，不抛、不返 null。
+     */
+    public HkBaseExtra getBaseExtra() {
+        if (baseExtraCache != null) return baseExtraCache;
+        HkBaseExtra bean = null;
+        if (extra != null && !extra.isEmpty()) {
+            try {
+                bean = new com.google.gson.Gson().fromJson(extra, HkBaseExtra.class);
+            } catch (Throwable ignored) {
+                bean = null;
+            }
+        }
+        baseExtraCache = bean != null ? bean : new HkBaseExtra();
+        return baseExtraCache;
     }
 
     /**
