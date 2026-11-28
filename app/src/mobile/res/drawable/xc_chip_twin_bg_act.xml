@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 金线双框选择签底（state_activated 键）：选中＝xc_chip_twin_on、常态＝xc_chip_twin_off。
+     供以 setActivated 定选中态的签（网格选集：根 FrameLayout 承底、activated 落根）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/xc_chip_twin_on" android:state_activated="true" />
+    <item android:drawable="@drawable/xc_chip_twin_off" />
+</selector>

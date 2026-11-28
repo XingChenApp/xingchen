@@ -34,6 +34,14 @@ public final class PatchDialog {
     public static void show(FragmentActivity activity, Uri patchUri) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         DialogPatchUpdateBinding binding = DialogPatchUpdateBinding.inflate(LayoutInflater.from(activity));
+        // 素白面：本框自有浅面毛玻璃＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、shape_patch_dialog 一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        // 素白支进度条补墨 tint（金框批，照 BackupProgressDialog 分皮落法：progress＋indeterminate 两 tint 同落；磨砂维持布局原 tint 一字不动）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            android.content.res.ColorStateList ink = android.content.res.ColorStateList.valueOf(0xFF191A1D);
+            binding.patchProgress.setProgressTintList(ink);
+            binding.patchProgress.setIndeterminateTintList(ink);
+        }
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(binding.getRoot());
@@ -110,7 +118,9 @@ public final class PatchDialog {
         Window window = dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(activity) * (ResUtil.isLand(activity) ? 0.62f : 0.92f));
+        // 宽写死（2026-11-24 C2 批）：原公式竖屏 0.92×360＝331dp（横屏参考＝0.62×屏宽）。
+        // 高现行无尺寸代码（WRAP_CONTENT）、内容含多行动态文案，只登记不强钉。
+        params.width = ResUtil.dp2px(331);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
         params.dimAmount = 0.5f;

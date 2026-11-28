@@ -14,8 +14,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.ui.minibar.ListenMiniBar;
+import com.fongmi.android.tv.ui.minibar.MiniBarHost;
 import com.google.android.material.snackbar.Snackbar;
 
 /**
@@ -84,20 +89,58 @@ public class ToastUtil {
                 if (activityAlive) {
                     int navId = res.getIdentifier("navigation", "id", activity.getPackageName());
                     View tabBar = navId != 0 ? activity.findViewById(navId) : null;
+                    // 2026-11-20：重做音乐页的切页栏换了 id（mrTabBar），旧 id 找不到时
+                    // 按新 id 认——不许再回落 64dp 平底（音乐首页实测：64dp 只清开切页栏，
+                    // 胶囊主体正送进浮空播放条带里被盖住，只剩无字底边露缝，账
+                    // music-bar-blackblob-20261120）。旧本体首页的 navigation 路原样不动。
+                    boolean redoTab = false;
+                    if (tabBar == null) {
+                        int mrId = res.getIdentifier("mrTabBar", "id", activity.getPackageName());
+                        if (mrId != 0) {
+                            tabBar = activity.findViewById(mrId);
+                            redoTab = tabBar != null;
+                        }
+                    }
                     if (tabBar != null && tabBar.getVisibility() == View.VISIBLE) {
                         int tabH = tabBar.getHeight();
                         if (tabH <= 0) {
-                            int dimId = res.getIdentifier("xc_bottombar_height", "dimen", activity.getPackageName());
-                            tabH = dimId != 0 ? res.getDimensionPixelSize(dimId) : Math.round(56 * density);
+                            if (redoTab) {
+                                tabH = Math.round(60 * density);
+                            } else {
+                                int dimId = res.getIdentifier("xc_bottombar_height", "dimen", activity.getPackageName());
+                                tabH = dimId != 0 ? res.getDimensionPixelSize(dimId) : Math.round(56 * density);
+                            }
                         }
                         int tabBottomMargin = 0;
                         ViewGroup.LayoutParams tlp = tabBar.getLayoutParams();
                         if (tlp instanceof ViewGroup.MarginLayoutParams) tabBottomMargin = ((ViewGroup.MarginLayoutParams) tlp).bottomMargin;
                         if (tabBottomMargin <= 0) {
-                            int dimId = res.getIdentifier("xc_bottombar_margin_bottom", "dimen", activity.getPackageName());
-                            if (dimId != 0) tabBottomMargin = res.getDimensionPixelSize(dimId);
+                            if (redoTab) {
+                                // 新切页栏的底边距是宿主页按「10dp＋系统导航区」动态写进
+                                // LayoutParams 的（padTabBarForNav），还没写时按同口径补齐，
+                                // 不许拿旧底栏的 dimen 冒充。
+                                tabBottomMargin = navInsetPx(activity) + Math.round(10 * density);
+                            } else {
+                                int dimId = res.getIdentifier("xc_bottombar_margin_bottom", "dimen", activity.getPackageName());
+                                if (dimId != 0) tabBottomMargin = res.getDimensionPixelSize(dimId);
+                            }
                         }
                         bottomMargin = tabH + tabBottomMargin + Math.round(8 * density);
+                        // 2026-11-20 他亲口：音乐播放器里这种提示往上放，避开播放条与
+                        // 切页栏。挂着浮空播放条的页（现行只有音乐首页）在切页栏之上
+                        // 再清开条带：切页栏段读宿主与条侧同一份口径（MiniBarHost），
+                        // 其上加条的浮空 18dp＋条高 68dp＋8dp 缝。没挂条的页维持上一
+                        // 行落点，全应用其它页的存量位置一概不动。
+                        if (redoTab && activity instanceof MiniBarHost
+                                && ListenMiniBar.isBarShownFor(activity)) {
+                            try {
+                                int seg = ((MiniBarHost) activity).miniBarBottomExtraPx();
+                                bottomMargin = navInsetPx(activity) + seg
+                                        + Math.round((18 + 68 + 8) * density);
+                            } catch (Throwable ignored) {
+                                // 静默可忽略：迷你条附加高度量不到即用缺省底边距：提示位置略有偏差但提示本身照常展示
+                            }
+                        }
                     }
                 }
                 ViewGroup.LayoutParams lp = sbView.getLayoutParams();
@@ -144,11 +187,24 @@ public class ToastUtil {
                 return;
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：自绘提示装配失败即走下方系统 Toast 兜底，提示内容不丢
         }
         try {
             // 兜底必须是系统 Toast 原样调用，不许再走 ToastUtil.show，否则自递归
             android.widget.Toast.makeText(context.getApplicationContext(), text, duration).show();
         } catch (Throwable ignored) {
+            // 静默可忽略：系统 Toast 也失败时已无更外层出口：本次提示内容为一次性文案，无状态依赖，无法再投递
+        }
+    }
+
+    /** 当前 Activity 的系统导航区高度（读法与迷你条侧 ListenMiniBar.bottomMargin 同型）。 */
+    private static int navInsetPx(Activity activity) {
+        try {
+            Insets in = ViewCompat.getRootWindowInsets(activity.getWindow().getDecorView())
+                    .getInsets(WindowInsetsCompat.Type.navigationBars());
+            return in.bottom;
+        } catch (Throwable t) {
+            return 0;
         }
     }
 
@@ -156,6 +212,7 @@ public class ToastUtil {
         try {
             if (current != null) current.dismiss();
         } catch (Throwable ignored) {
+            // 静默可忽略：提示关闭清理失败无后续依赖：current 随即置空，下次提示重建
         }
         current = null;
     }

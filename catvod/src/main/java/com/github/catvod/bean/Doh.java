@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.github.catvod.crawler.R;
+import com.github.catvod.crawler.SpiderDebug;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
@@ -79,7 +80,8 @@ public class Doh {
             List<InetAddress> list = new ArrayList<>();
             for (String ip : getIps()) list.add(InetAddress.getByName(ip));
             return list.isEmpty() ? null : list;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            SpiderDebug.log("doh", e);
             return null;
         }
     }

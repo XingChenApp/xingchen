@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 解析签·素白份（ControlDialog 素白框专用）：几何逐值同 adapter_parse_dark，
+     底/字换金线双框定式（xc_chip_twin_bg / xc_chip_twin_text）。
+     磨砂与播放器内嵌控行仍走 adapter_parse_dark 原样。 -->
+<com.google.android.material.textview.MaterialTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/text"
+    android:layout_width="wrap_content"
+    android:layout_height="34dp"
+    android:layout_marginEnd="7dp"
+    android:background="@drawable/xc_chip_twin_bg"
+    android:gravity="center"
+    android:minWidth="96dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:singleLine="true"
+    android:textColor="@color/xc_chip_twin_text"
+    android:textSize="13sp"
+    tools:text="超級解析" />

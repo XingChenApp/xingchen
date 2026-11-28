@@ -116,7 +116,10 @@ public class QuickSearchDialog extends BaseBottomSheetDialog implements QuickAda
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogQuickSearchBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogQuickSearchBinding.inflate(inflater, container, false) : DialogQuickSearchBinding.bind(inflater.inflate(R.layout.dialog_quick_search_old, container, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        return binding;
     }
 
     @Override

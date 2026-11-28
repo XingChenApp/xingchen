@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 文件夹页·素白（B 稿 13）：顶栏亮面 xc_bar_face_top 盖状态栏区（配套在
+     FolderActivity：rootTopToBar＋barEatsStatusArea，仅素白支）；标题＝文件夹名
+     （@style/XcPageTitle 协调裁定）；页内无返回箭头；筛选入口＝右下圆角方形钮
+     filterFab（42dp、SkinSwap.fab 落 tint/圆角，显隐与点击在 FolderActivity 素白支，
+     回调 FolderFragment.showFilter→共用 FilterDialog）；页面底 SkinSwap.pageBackground。
+     磨砂＝activity_folder_old.xml（改前逐字＋filterFab GONE 占位、筛选仍走顶栏菜单），
+     两布局 id/类型全等。 -->
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -10,13 +17,34 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
         app:contentInsetEnd="16dp"
-        app:titleTextAppearance="@style/ToolbarTextAppearance"
+        app:titleTextAppearance="@style/XcPageTitle"
         app:navigationIconTint="@android:color/white"/>
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/container"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/filterFab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:visibility="gone"
+            app:backgroundTint="#FFFFFFFF"
+            app:fabCustomSize="42dp"
+            app:maxImageSize="20dp"
+            app:srcCompat="@drawable/ic_fab_filter"
+            app:tint="?attr/colorOnSecondaryContainer" />
+
+    </FrameLayout>
 
 </androidx.appcompat.widget.LinearLayoutCompat>

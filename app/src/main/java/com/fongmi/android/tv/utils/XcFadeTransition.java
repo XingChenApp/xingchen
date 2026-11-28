@@ -70,6 +70,7 @@ public final class XcFadeTransition {
             float window = Settings.Global.getFloat(cr, Settings.Global.WINDOW_ANIMATION_SCALE, 1f);
             return animator > 0f && transition > 0f && window > 0f;
         } catch (Throwable ignored) {
+            // 静默可忽略：动画开关读不到即按开启（true）处理，是该谓词的既定缺省，淡入行为与系统缺省一致
             return true;
         }
     }

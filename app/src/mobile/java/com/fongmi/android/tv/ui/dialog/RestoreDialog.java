@@ -41,6 +41,8 @@ public class RestoreDialog extends BaseBottomSheetDialog implements RestoreAdapt
 
     @Override
     protected void initView() {
+        // 底部表框换皮：素白＝xc_dlg_sheet_subai（SkinSwap.dialogSheet）；磨砂空转，根底 shape_dialog_glass_white_sheet 一字不动。
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         binding.recycler.setItemAnimator(null);
         binding.recycler.setHasFixedSize(false);
         binding.recycler.setAdapter(adapter = new RestoreAdapter(this));
@@ -59,8 +61,9 @@ public class RestoreDialog extends BaseBottomSheetDialog implements RestoreAdapt
             }
 
             @Override
-            public void error() {
-                progress.finish();
+            public void error(String msg) {
+                // 失败不许与成功同形：进度框原地转报错态（带原因），不关框。
+                progress.fail(msg);
                 if (callback != null) callback.error();
             }
         }, progress::update);

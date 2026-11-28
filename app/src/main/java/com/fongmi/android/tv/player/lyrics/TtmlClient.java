@@ -178,27 +178,43 @@ public class TtmlClient {
                 Node node = paragraphs.item(i);
                 if (!(node instanceof Element)) continue;
                 Element p = (Element) node;
-                long lineStart = parseTime(timingAttribute(p, "begin"));
-                if (lineStart < 0) lineStart = firstSpanBegin(p);
-                if (lineStart < 0) continue;
-                lineStart = Math.max(0, lineStart + globalOffset);
+                // RawLine 生产（照瓜子 jl7.v／jl7.h）：起止对＝<p begin/end> 经 x 解析
+                // （缺失／空／不可解析一律 0，不读 dur），无 begin 不回退 span begin、不丢行，
+                // 行首行尾再经词极值修正（主行修正池＝主词＋伴唱词），修正行首作时间戳、
+                // 修正行尾经边车 end 带给解析器。
+                long rawBegin = applyOffset(parseTimeX(timingAttribute(p, "begin")), globalOffset);
+                long rawEnd = applyOffset(parseTimeX(timingAttribute(p, "end")), globalOffset);
                 String songPart = songPartOf(p);
                 String agent = attribute(p, "agent");
                 boolean duet = !agent.isEmpty() && !prevAgent.isEmpty() && !agent.equals(prevAgent);
                 if (!agent.isEmpty()) prevAgent = agent;
-                StringBuilder line = new StringBuilder();
-                appendWords(line, p, lineStart, globalOffset, false);
-                if (line.length() > 0) {
-                    appendMeta(builder, songPart, agent, false, duet);
-                    builder.append(formatTime(lineStart)).append(line).append('\n');
+                Collected main = new Collected();
+                collectChildren(p, globalOffset, main, false);
+                BgData bg = collectBg(p, globalOffset);
+                List<WordSpan> pool = new ArrayList<>(main.words);
+                if (bg != null) pool.addAll(bg.collected.words);
+                long[] pair = correctPair(rawBegin, rawEnd, pool);
+                String line = main.render(pair[0]);
+                // 合成词（原包 jl7.v 定稿段）：主词表为空、行文本非空、且 <p> 的 begin／end
+                // 属性串至少一串非空（门 v28，判原文字符串）→ 整行补一颗词，起止取原始对
+                // 中 >0 者、否则取修正对；补词在修正之后、不回喂行尾（边车 end 仍为修正尾）。
+                if (main.words.isEmpty() && line.trim().length() > 0
+                        && (!timingAttribute(p, "begin").isEmpty() || !timingAttribute(p, "end").isEmpty())) {
+                    long synBegin = rawBegin > 0 ? rawBegin : pair[0];
+                    long synEnd = rawEnd > 0 ? rawEnd : pair[1];
+                    line = "<" + Math.max(0, synBegin - pair[0]) + "," + (synEnd - synBegin) + ">" + line;
                 }
-                long bgStart = firstBgBegin(p);
-                bgStart = bgStart < 0 ? lineStart : Math.max(0, bgStart + globalOffset);
-                StringBuilder bgLine = new StringBuilder();
-                appendWords(bgLine, p, bgStart, globalOffset, true);
-                if (bgLine.length() > 0) {
-                    appendMeta(builder, songPart, agent, true, duet);
-                    builder.append(formatTime(bgStart)).append(bgLine).append('\n');
+                if (line.length() > 0) {
+                    appendMeta(builder, songPart, agent, false, duet, pair[1]);
+                    builder.append(formatTime(pair[0])).append(line).append('\n');
+                }
+                if (bg != null) {
+                    long[] bgPair = correctPair(bg.groupBegin, bg.groupEnd, bg.collected.words);
+                    String bgLine = bg.collected.render(bgPair[0]);
+                    if (bgLine.length() > 0) {
+                        appendMeta(builder, songPart, agent, true, duet, bgPair[1]);
+                        builder.append(formatTime(bgPair[0])).append(bgLine).append('\n');
+                    }
                 }
             }
             return builder.toString();
@@ -209,7 +225,7 @@ public class TtmlClient {
     }
 
     /** TTML 翻译边轨 → 逐行 LRC：逐段取 x-translation span 文本，挂段落行首时间
-     * （与正词同一套 begin 回退与全局 offset 口径），供播放侧按时间戳最近邻配对到正词行。
+     * （与正词同一 RawLine 生产：x 解析＋词池修正行首），供播放侧按时间戳最近邻配对到正词行。
      * 无翻译 span 返回空串，不留空行。 */
     public static String toTranslationLrc(String ttml) {
         if (TextUtils.isEmpty(ttml)) return "";
@@ -233,10 +249,18 @@ public class TtmlClient {
                 Node node = paragraphs.item(i);
                 if (!(node instanceof Element)) continue;
                 Element p = (Element) node;
-                long lineStart = parseTime(timingAttribute(p, "begin"));
-                if (lineStart < 0) lineStart = firstSpanBegin(p);
-                if (lineStart < 0) continue;
-                lineStart = Math.max(0, lineStart + globalOffset);
+                // 行首与正词同一 RawLine 生产（原包 jl7.v／h）：begin/end 经 x 解析＋
+                // 全局 offset，再经主词＋伴唱词池修正取行首——原包译文挂同一行、
+                // 时间戳即修正行首，无 span 回退、无缺 begin 丢行。发射点钳 0 为
+                // 载体卫生（同文件 appendMeta 的 end 钳先例）。
+                long rawBegin = applyOffset(parseTimeX(timingAttribute(p, "begin")), globalOffset);
+                long rawEnd = applyOffset(parseTimeX(timingAttribute(p, "end")), globalOffset);
+                Collected main = new Collected();
+                collectChildren(p, globalOffset, main, false);
+                BgData bg = collectBg(p, globalOffset);
+                List<WordSpan> pool = new ArrayList<>(main.words);
+                if (bg != null) pool.addAll(bg.collected.words);
+                long lineStart = Math.max(0, correctPair(rawBegin, rawEnd, pool)[0]);
                 StringBuilder text = new StringBuilder();
                 collectTranslation(p, text);
                 String line = text.toString().trim();
@@ -283,14 +307,14 @@ public class TtmlClient {
         return attribute(p, "songPart");
     }
 
-    /** 边车行：仅当任一字段非空／非零时写出（空行不写，旧解析器跳过该行亦无害）。 */
-    private static void appendMeta(StringBuilder builder, String songPart, String agent, boolean bg, boolean duet) {
-        if (TextUtils.isEmpty(songPart) && TextUtils.isEmpty(agent) && !bg && !duet) return;
+    /** 边车行：每行都写（end 恒有值，旧解析器不识 end 键自动忽略，其余字段为空亦无害）。 */
+    private static void appendMeta(StringBuilder builder, String songPart, String agent, boolean bg, boolean duet, long end) {
         builder.append(LyricsParser.META_PREFIX)
                 .append("part=").append(escapeMeta(songPart))
                 .append("|agent=").append(escapeMeta(agent))
                 .append("|bg=").append(bg ? "1" : "0")
                 .append("|duet=").append(duet ? "1" : "0")
+                .append("|end=").append(Math.max(0, end))
                 .append('\n');
     }
 
@@ -299,44 +323,185 @@ public class TtmlClient {
         return value.replace("|", " ").replace("\n", " ").replace("\r", " ").trim();
     }
 
-    private static void appendWords(StringBuilder builder, Element parent, long lineStart, long globalOffset, boolean bgOnly) {
+    /** 一颗词的绝对起止（毫秒，已加全局 offset、未经行级修正）与文本。 */
+    private static class WordSpan {
+        final long begin;
+        final long end;
+        final String text;
+
+        WordSpan(long begin, long end, String text) {
+            this.begin = begin;
+            this.end = end;
+            this.text = text;
+        }
+    }
+
+    /** 一行的收集结果：items 是文档序的纯文本段（String）与词（WordSpan）混合序列，
+     * words 是其中全部词（供行级修正池用）；渲染时词偏移相对给定行首计算。 */
+    private static class Collected {
+        final List<Object> items = new ArrayList<>();
+        final List<WordSpan> words = new ArrayList<>();
+
+        String render(long base) {
+            StringBuilder builder = new StringBuilder();
+            for (Object item : items) {
+                if (item instanceof WordSpan) {
+                    WordSpan word = (WordSpan) item;
+                    builder.append('<')
+                            .append(Math.max(0, word.begin - base))
+                            .append(',')
+                            .append(word.end - word.begin)
+                            .append('>')
+                            .append(word.text);
+                } else {
+                    builder.append((String) item);
+                }
+            }
+            return builder.toString();
+        }
+    }
+
+    private static class BgData {
+        Collected collected;
+        long groupBegin;
+        long groupEnd;
+    }
+
+    /** 行级修正（原包 jl7.h）：词池空 → (B, E) 原样；非空 → 行首为 0、或首词始落在 (0, 行首) 内，
+     * 行首改取首词始；行尾为 0、或末词尾越过行尾，行尾改取末词尾。 */
+    private static long[] correctPair(long begin, long end, List<WordSpan> words) {
+        if (words == null || words.isEmpty()) return new long[]{begin, end};
+        long minWordStart = Long.MAX_VALUE;
+        long maxWordEnd = Long.MIN_VALUE;
+        for (WordSpan word : words) {
+            minWordStart = Math.min(minWordStart, word.begin);
+            maxWordEnd = Math.max(maxWordEnd, word.end);
+        }
+        if (begin == 0 || (minWordStart > 0 && minWordStart < begin)) begin = minWordStart;
+        if (end == 0 || maxWordEnd > end) end = maxWordEnd;
+        return new long[]{begin, end};
+    }
+
+    /** jl7.x 直译：null／空／trim 后空 → 0；以 "s" 结尾（大小写敏感）→ 去尾 1 字符
+     * 作 double×1000 取整，不可解析即 0（不落穿冒号支）；否则按 ":" 切（上限 6 段），
+     * 1 段＝秒、2 段＝分:秒、3 段＝时:分:秒（合成序照原文：分×60 先加时×3600），
+     * 段内不可解析按 0.0 独立兜底，4 段以上 → 0。无 ms/m/h 后缀支，负值直返。 */
+    private static long parseTimeX(String raw) {
+        if (raw == null || raw.length() == 0) return 0;
+        String value = raw.trim();
+        if (value.length() == 0) return 0;
+        if (value.endsWith("s")) {
+            Double seconds = parseDoubleOrNull(value.substring(0, value.length() - 1));
+            if (seconds == null) return 0;
+            return Math.round(seconds * 1000.0);
+        }
+        String[] parts = value.split(":", 6);
+        if (parts.length == 1) return Math.round(partOrZero(parts[0]) * 1000.0);
+        if (parts.length == 2) return Math.round((partOrZero(parts[0]) * 60.0 + partOrZero(parts[1])) * 1000.0);
+        if (parts.length == 3) return Math.round((partOrZero(parts[1]) * 60.0 + partOrZero(parts[0]) * 3600.0 + partOrZero(parts[2])) * 1000.0);
+        return 0;
+    }
+
+    private static double partOrZero(String part) {
+        Double value = parseDoubleOrNull(part);
+        return value == null ? 0.0 : value;
+    }
+
+    private static Double parseDoubleOrNull(String value) {
+        try {
+            return Double.parseDouble(value);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 全局 offset 只平移正时间，0 保持 0（行首为 0 还要走词极值修正，不能被 offset 顶掉）。 */
+    private static long applyOffset(long time, long globalOffset) {
+        return time > 0 ? Math.max(0, time + globalOffset) : time;
+    }
+
+    /** 收集 parent 的子节点为一行内容。bgContext=false 是主行（x-bg 子树整棵跳过，伴唱另行收）；
+     * bgContext=true 是伴唱组内部（x-bg 不再特殊）。 */
+    private static void collectChildren(Element parent, long globalOffset, Collected out, boolean bgContext) {
         NodeList children = parent.getChildNodes();
         for (int i = 0; i < children.getLength(); i++) {
             Node child = children.item(i);
             if (child.getNodeType() == Node.TEXT_NODE) {
-                // 伴唱行只取 x-bg span 文本，段落直属文本不进伴唱行。
-                if (!bgOnly) builder.append(child.getTextContent());
+                out.items.add(child.getTextContent());
                 continue;
             }
             if (!(child instanceof Element)) continue;
             Element span = (Element) child;
-            String role = attribute(span, "role");
-            boolean isBg = "x-bg".equals(role);
-            if (bgOnly && !isBg) {
-                // 伴唱行只收 x-bg（及其后代），非伴唱包装层只递归、不直接出文本，避免重复计入伴唱文本。
-                if (hasElementChild(span)) appendWords(builder, span, lineStart, globalOffset, true);
-                continue;
-            }
-            if (!bgOnly && isBg) continue;
-            if ("x-translation".equals(role) || "x-roman".equals(role)) continue;
-            long begin = parseTime(timingAttribute(span, "begin"));
-            long end = parseTime(timingAttribute(span, "end"));
-            String text = span.getTextContent();
-            if (TextUtils.isEmpty(text)) continue;
-            if (begin >= 0 && end > begin) {
-                begin += globalOffset;
-                end += globalOffset;
-                builder.append('<')
-                        .append(Math.max(0, begin - lineStart))
-                        .append(',')
-                        .append(end - begin)
-                        .append('>')
-                        .append(text);
-            } else if (hasElementChild(span)) {
-                appendWords(builder, span, lineStart, globalOffset, bgOnly);
+            if (!bgContext && "x-bg".equals(attribute(span, "role"))) continue;
+            processSpan(span, globalOffset, out, bgContext);
+        }
+    }
+
+    private static void processSpan(Element span, long globalOffset, Collected out, boolean bgContext) {
+        String role = attribute(span, "role");
+        if ("x-translation".equals(role) || "x-roman".equals(role)) return;
+        // ruby 分发（原包 jl7.z 逐指令形）：ruby＝m("tts:ruby")，缺则 m("ruby")；
+        // "text"／"textContainer" → 整棵丢弃（读尽子树、不入文本、不出词）；
+        // "container" → 容器支；其余（缺失或他值）→ 叶子支。
+        String ruby = attribute(span, "ruby");
+        if ("text".equals(ruby) || "textContainer".equals(ruby)) return;
+        String beginRaw = timingAttribute(span, "begin");
+        String endRaw = timingAttribute(span, "end");
+        String text = span.getTextContent();
+        if ("container".equals(ruby)) {
+            // 容器支：读自身 begin/end，后代词池修正自身起止，修正后始或尾 >0 才出
+            // 一颗容器词（后代词不单独进池）；文本恒入行，空文本整支不出。
+            if (TextUtils.isEmpty(text)) return;
+            long begin = applyOffset(parseTimeX(beginRaw), globalOffset);
+            long end = applyOffset(parseTimeX(endRaw), globalOffset);
+            Collected sub = new Collected();
+            collectChildren(span, globalOffset, sub, bgContext);
+            long[] pair = correctPair(begin, end, sub.words);
+            if (pair[0] > 0 || pair[1] > 0) {
+                WordSpan word = new WordSpan(pair[0], pair[1], text);
+                out.items.add(word);
+                out.words.add(word);
             } else {
-                builder.append(text);
+                out.items.add(text);
             }
+            return;
+        }
+        // 叶子支：不下钻、不收后代词；begin、end 两属性串都非空且裁剪后文本非空，
+        // 才以自身 x() 原值出词（不做池修正、无 ≤0 丢词）；文本恒入行。
+        if (!beginRaw.isEmpty() && !endRaw.isEmpty() && !text.trim().isEmpty()) {
+            long begin = applyOffset(parseTimeX(beginRaw), globalOffset);
+            long end = applyOffset(parseTimeX(endRaw), globalOffset);
+            WordSpan word = new WordSpan(begin, end, text);
+            out.items.add(word);
+            out.words.add(word);
+        } else if (!TextUtils.isEmpty(text)) {
+            out.items.add(text);
+        }
+    }
+
+    /** 伴唱收集：找出全部 x-bg 组（可隔着无角色包装层），组起止取第一组的 begin/end 属性
+     * （原包 jl7.v 伴唱组自带起止对、经其词池修正）；各组内部词文本汇成一行。 */
+    private static BgData collectBg(Element p, long globalOffset) {
+        List<Element> groups = new ArrayList<>();
+        findBgGroups(p, groups);
+        if (groups.isEmpty()) return null;
+        BgData data = new BgData();
+        data.collected = new Collected();
+        Element first = groups.get(0);
+        data.groupBegin = applyOffset(parseTimeX(timingAttribute(first, "begin")), globalOffset);
+        data.groupEnd = applyOffset(parseTimeX(timingAttribute(first, "end")), globalOffset);
+        for (Element group : groups) collectChildren(group, globalOffset, data.collected, true);
+        return data;
+    }
+
+    private static void findBgGroups(Element parent, List<Element> out) {
+        NodeList children = parent.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node child = children.item(i);
+            if (!(child instanceof Element)) continue;
+            Element element = (Element) child;
+            if ("x-bg".equals(attribute(element, "role"))) out.add(element);
+            else if (hasElementChild(element)) findBgGroups(element, out);
         }
     }
 
@@ -345,36 +510,6 @@ public class TtmlClient {
             factory.setFeature(name, value);
         } catch (Exception ignored) {
         }
-    }
-
-    /** 首个伴唱 span 的 begin（无伴唱 span 时返回 -1，调用方回落主行行首）。 */
-    private static long firstBgBegin(Element parent) {
-        long best = -1;
-        NodeList children = parent.getChildNodes();
-        for (int i = 0; i < children.getLength(); i++) {
-            Node child = children.item(i);
-            if (!(child instanceof Element)) continue;
-            Element element = (Element) child;
-            if (!"span".equals(localName(element))) continue;
-            if (!"x-bg".equals(attribute(element, "role"))) continue;
-            long begin = parseTime(timingAttribute(element, "begin"));
-            if (begin >= 0 && (best < 0 || begin < best)) best = begin;
-        }
-        return best;
-    }
-
-    private static long firstSpanBegin(Element parent) {
-        long best = -1;
-        NodeList children = parent.getChildNodes();
-        for (int i = 0; i < children.getLength(); i++) {
-            Node child = children.item(i);
-            if (!(child instanceof Element)) continue;
-            Element element = (Element) child;
-            if (!"span".equals(localName(element))) continue;
-            long begin = parseTime(timingAttribute(element, "begin"));
-            if (begin >= 0 && (best < 0 || begin < best)) best = begin;
-        }
-        return best;
     }
 
     private static boolean hasElementChild(Element parent) {

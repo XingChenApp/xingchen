@@ -88,18 +88,26 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
     }
 
     public void show(FragmentActivity activity) {
-        if (activity.getSupportFragmentManager().isStateSaved()) return;
+        // 唯一调用方是首页工具栏「同步」菜单点击：同步投递、状态保存窗口
+        // 内不可达，旧 isStateSaved 判活已摘（2026-11-21 批6）。
         for (Fragment f : activity.getSupportFragmentManager().getFragments()) if (f instanceof OneKeySyncDialog) return;
         if (activity.getSupportFragmentManager().findFragmentByTag(TAG) == null) showNow(activity.getSupportFragmentManager(), TAG);
     }
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogOneKeySyncBinding.inflate(inflater, container, false);
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogOneKeySyncBinding.inflate(inflater, container, false) : DialogOneKeySyncBinding.bind(inflater.inflate(R.layout.dialog_one_key_sync_old, container, false));
     }
 
     @Override
     protected void initView() {
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
+        // 素白支进度条补墨 tint（金框批，照 BackupProgressDialog 分皮落法：progress＋indeterminate 两 tint 同落；磨砂不落）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            android.content.res.ColorStateList ink = android.content.res.ColorStateList.valueOf(0xFF191A1D);
+            binding.progress.setProgressTintList(ink);
+            binding.progress.setIndeterminateTintList(ink);
+        }
         Server.get().start();
         binding.recycler.setHasFixedSize(false);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 8));
@@ -256,7 +264,7 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
     private void updateDirection() {
         binding.selected.setText(toRemote ? R.string.sync_mode_to_remote : R.string.sync_mode_from_remote);
         binding.mode.setText(toRemote ? R.string.sync_push : R.string.sync_pull);
-        binding.mode.setCompoundDrawablesWithIntrinsicBounds(0, toRemote ? R.drawable.ic_sync_arrow_right_blue : R.drawable.ic_sync_arrow_left_blue, 0, 0);
+        binding.mode.setCompoundDrawablesWithIntrinsicBounds(0, com.xingchen.tv.theme.SkinSwap.isSubai() ? (toRemote ? R.drawable.ic_sync_arrow_right_gold : R.drawable.ic_sync_arrow_left_gold) : (toRemote ? R.drawable.ic_sync_arrow_right_blue : R.drawable.ic_sync_arrow_left_blue), 0, 0);
         binding.modeButton.setText(toRemote ? R.string.sync_push : R.string.sync_pull);
         updateDirectionCard(binding.localCard, binding.localRole, toRemote);
         updateDirectionCard(binding.remoteCard, binding.remoteRole, !toRemote);
@@ -269,10 +277,10 @@ public class OneKeySyncDialog extends BaseBottomSheetDialog implements SyncDevic
     }
 
     private void updateDirectionCard(com.google.android.material.card.MaterialCardView card, TextView role, boolean sender) {
-        card.setCardBackgroundColor(Color.parseColor(sender ? "#E8F0FE" : "#F8FAFD"));
+        card.setCardBackgroundColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? (sender ? "#1FB8862E" : "#0D191A1D") : (sender ? "#E8F0FE" : "#F8FAFD")));
         card.setStrokeColor(Color.TRANSPARENT);
         card.setStrokeWidth(0);
-        role.setTextColor(Color.parseColor(sender ? "#174EA6" : "#5F6368"));
+        role.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? (sender ? "#191A1D" : "#5F6267") : (sender ? "#174EA6" : "#5F6368")));
     }
 
     @Override

@@ -74,6 +74,8 @@ final class CatWebDownload {
         try {
             name = URLUtil.guessFileName(url, disposition, mime);
         } catch (Throwable ignored) {
+            // 可忽略：文件名猜测探针，失败后紧接着有显式 FALLBACK 文件名处理
+            // （见下方 .bin/空名分支），return 路径完整。
         }
         // guessFileName 猜不出后缀时会拼一个 .bin，配置文件落成 .bin 用户没法直接看
         if (TextUtils.isEmpty(name) || name.endsWith(".bin")) {

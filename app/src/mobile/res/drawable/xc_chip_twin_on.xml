@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 金线双框选择签·选中态（2026-11-24 他定稿）：浅金底 #FBF2DC、外圈灰边略深
+     #A8ADB5、内贴金线加深 #B8862E。字色走 xc_chip_twin_text（深金 #7A5410），
+     字重由各适配器在素白＋选中时加粗。只在素白档被引用，磨砂零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="11dp" />
+            <solid android:color="#FBF2DC" />
+            <stroke android:width="1dp" android:color="#A8ADB5" />
+        </shape>
+    </item>
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="9dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#B8862E" />
+        </shape>
+    </item>
+</layer-list>

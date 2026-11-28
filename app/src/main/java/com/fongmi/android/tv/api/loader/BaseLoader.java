@@ -83,6 +83,7 @@ public class BaseLoader {
             try {
                 SiteApi.clearDetailEmptyStrikes();
             } catch (Throwable ignored) {
+                SpiderDebug.log("baseloader", "clearDetailEmptyStrikes failed err=%s", ignored.toString());
             }
         });
     }
@@ -227,12 +228,12 @@ public class BaseLoader {
         // ② 已关闭对象／空列表转换失败：删源／重载／世代切换后仍在途的代理请求可能
         // 撞上刚被 destroy() 的蜘蛛——依赖库内 Spider.proxy 读已关闭的 PyObject
         // （PyObject is closed）或对 null 返回做 asList() 抛 NPE，seam 拦不住库内那
-        // 一行，但能拦住它抛出来的结果。口径（2026-11-01 修订）：源本体健康时不许
-        // 直接判死——siteKey 路在这里重新解析活蜘蛛重试一次、do=py 路在
-        // PyLoader.proxy 内摘死实例按来源重建重试一次；重试仍旧关闭／解析不出活
-        // 蜘蛛／空列表转换 NPE，才按“代理上游已死”返回 null、由 Proxy 转 502 可见
-        // 错，不许以 500／崩溃／静默空结果收场；其它异常（网络、上游 4xx/5xx 等）
-        // 原样上抛，保持原有错误口径。
+        // 一行，但能拦住它抛出来的结果。口径：按“代理上游已死”返回 null、由
+        // Proxy 转 502 可见错，不许以 500／崩溃／静默空结果收场；其它异常
+        // （网络、上游 4xx/5xx 等）原样上抛，保持原有错误口径。此前这里还有
+        // 一层「重新解析活蜘蛛／摘死实例重建后重试一次」的 revive 链（咱家
+        // 自加，上游 proxy 是单发分发），2026-11-21 对上游判定后整链摘除——
+        // 实例的新生走 loader 创建路的既有失效面，不靠代理路原地重打。
         // ③ 逐字段判空：蜘蛛返回的 Object[] 只有到这里才看得见，逐下标归一——
         // [0] 状态码非 Integer、[2] 数据流非 InputStream、长度不足 3，一律按无效
         // 返回 null（Proxy 转 502）；[1] mime 为空、[3] 请求头不是 Map／为空，按空
@@ -263,19 +264,6 @@ public class BaseLoader {
             // 这里只接 Exception：Error 不拦、不转 502，原样上抛。
             if (isClosedObject(e)) {
                 SpiderDebug.log("proxy", "proxy spider closed do=%s siteKey=%s: %s", params.get("do"), params.get("siteKey"), e);
-                // siteKey 路同型兜底：解析到的实例可能在途被重载顶替／销毁，
-                // 本体健康的源不许就此回空——重新解析一次拿当前活蜘蛛重试
-                // （loader 的 getSpider 已会摘死实例重建），仍旧关闭或解析
-                // 不出活蜘蛛才按“代理上游已死”回 null。do=py 路的失效重取
-                // 在 PyLoader.proxy 内自理，不在这里重复。
-                if (params.containsKey("siteKey")) {
-                    try {
-                        Spider fresh = getSpider(params.get("siteKey"));
-                        if (!(fresh instanceof SpiderNull)) return normalizeProxyResult(fresh.proxy(params));
-                    } catch (Throwable retry) {
-                        SpiderDebug.log("proxy", "proxy spider closed retry failed siteKey=%s: %s", params.get("siteKey"), retry);
-                    }
-                }
                 return null;
             }
             throw e;

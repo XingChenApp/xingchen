@@ -72,7 +72,11 @@ public class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterFileBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题彻底分开（照 HistoryAdapter 先例）：素白＝现行 adapter_file（平铺行）；
+        // 磨砂＝adapter_file_old（改前卡面逐字＋sub/chevron GONE 占位）。id/类型全等。
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? AdapterFileBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)
+                : AdapterFileBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_file_old, parent, false)));
     }
 
     @Override
@@ -82,12 +86,45 @@ public class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
             holder.binding.name.setText(R.string.lut_select_current_dir);
             holder.binding.getRoot().setOnClickListener(v -> listener.onCurrentDirClick(dir));
             holder.binding.image.setImageResource(R.drawable.ic_folder);
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) styleSubai(holder, true, false);
             return;
         }
         File file = mItems.get(selectDir ? itemPosition - 1 : itemPosition);
         holder.binding.name.setText(file.getName());
         holder.binding.getRoot().setOnClickListener(v -> listener.onItemClick(file));
         holder.binding.image.setImageResource(file.isDirectory() ? R.drawable.ic_folder : R.drawable.ic_file);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            boolean isDir = file.isDirectory();
+            styleSubai(holder, isDir, true);
+            // 副行照 B 稿 12：文件夹＝「文件夹」；文件＝大小 · 日期（yyyy-MM-dd）
+            holder.binding.sub.setText(isDir ? "文件夹" : formatSize(file.length()) + " · " + formatDate(file.lastModified()));
+        }
+    }
+
+    /** 素白行细值（只在素白支调用，磨砂支一字不碰）：图标盒底＋图标 tint 按文件夹／文件
+     *  两档（稿 .ficon 金／.ficon.gray 灰）、副行与尾箭头显隐。showSub=false 是「选当前
+     *  目录」动作行——无副行、无箭头。 */
+    private void styleSubai(ViewHolder holder, boolean isDir, boolean showSub) {
+        holder.binding.image.setBackgroundResource(isDir ? R.drawable.xc_ficon_dir_subai : R.drawable.xc_ficon_file_subai);
+        holder.binding.image.setImageTintList(android.content.res.ColorStateList.valueOf(isDir ? 0xFFB8862E : 0xFF5F6267));
+        holder.binding.sub.setVisibility(showSub ? View.VISIBLE : View.GONE);
+        holder.binding.chevron.setVisibility(showSub && isDir ? View.VISIBLE : View.GONE);
+    }
+
+    private static String formatSize(long length) {
+        String[] units = {"B", "KB", "MB", "GB"};
+        double size = length;
+        int unit = 0;
+        while (size >= 1024 && unit < units.length - 1) {
+            size /= 1024;
+            unit++;
+        }
+        String num = size >= 100 ? String.format(java.util.Locale.US, "%.0f", size) : new java.text.DecimalFormat("0.#").format(size);
+        return num + " " + units[unit];
+    }
+
+    private static String formatDate(long time) {
+        return new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date(time));
     }
 
     private void expandWindow(RecyclerView recyclerView) {

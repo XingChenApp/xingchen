@@ -1,37 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 星辰设置页·素白（新样子整套）：新稿第 07 节「设置页尾段」——拆卡平铺成行（.srow 六行：
+     版本、补丁更新、上次退出、DoH、缓存、备份），行项、副文案、行尾值一字不改。
+     行照 fragment_setting.xml 素白行定式：padding 13/20、发丝线自左 20dp 起
+     （@drawable/xc_ui_row_hairline）、行题 15.5sp bold #191A1D、副 12sp #5F6267（上距 2dp）、
+     行尾值 13sp #5F6267、箭头 17dp @drawable/ic_set_chev；上次退出行无箭头无点击、备份行
+     无箭头（稿口径）。顶栏＝亮面容器（@drawable/xc_bar_face_top）＋标题挂
+     @style/XcPageTitle 通例（照 activity_plugin.xml 的 top_bar 写法：LinearLayout 栏内
+     TextView 落 textAppearance，20sp/bold/#191A1D）；「恢复」钮字色 #B8862E（稿 gold 变量）。
+     顶栏亮面＋barEatsStatusArea＋rootTopToBar 素白配套由 XingChenSettingsActivity 落码迁入
+     本布局口径（栏面在布局自带、让位在代码）；页面底由 applySkin 落 xc_set_page_bg。
+     磨砂走 activity_xingchen_settings_old.xml（HEAD 基线逐字＋GONE topBar 桩），
+     两布局 id 逐个同名同类型。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:fitsSystemWindows="true">
+    android:orientation="vertical">
     <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="16dp">
+        android:background="@drawable/xc_bar_face_top"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="9dp">
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="星辰"
-            android:textColor="#0C0E12"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="16dp" />
+            android:textAppearance="@style/XcPageTitle" />
+    </LinearLayout>
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
         <LinearLayout
             android:id="@+id/card_version"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
+            android:background="@drawable/xc_ui_row_hairline"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="13dp">
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -41,31 +66,33 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="版本"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tv_version_sub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:textColor="#101216"
+                    android:layout_marginTop="2dp"
+                    android:textColor="#5F6267"
                     android:textSize="12sp" />
             </LinearLayout>
-            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chev_v2" />
+            <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/ic_set_chev" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/card_patch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
+            android:background="@drawable/xc_ui_row_hairline"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="13dp">
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -75,28 +102,24 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="补丁更新"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="选择补丁文件，在本机拼包更新"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
+
             </LinearLayout>
-            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chev_v2" />
+            <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/ic_set_chev" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/card_last_exit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
+            android:background="@drawable/xc_ui_row_hairline"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
+            android:paddingStart="20dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="13dp">
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -106,16 +129,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="上次退出"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tv_last_exit_sub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:text="无记录"
-                    android:textColor="#101216"
+                    android:textColor="#5F6267"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -123,14 +146,16 @@
             android:id="@+id/card_doh"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
+            android:background="@drawable/xc_ui_row_hairline"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="13dp">
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -140,16 +165,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="DoH"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="DNS over HTTPS，加密解析域名"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
+
             </LinearLayout>
             <TextView
                 android:id="@+id/tv_doh_sub"
@@ -157,22 +176,24 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:text="系统"
-                android:textColor="#1B2431"
+                android:textColor="#5F6267"
                 android:textSize="13sp" />
-            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chev_v2" />
+            <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/ic_set_chev" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/card_cache"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
+            android:background="@drawable/xc_ui_row_hairline"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="13dp">
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -182,16 +203,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="缓存"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="点击清理图片与临时缓存"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
+
             </LinearLayout>
             <TextView
                 android:id="@+id/tv_cache_size"
@@ -199,22 +214,24 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:text="--"
-                android:textColor="#1B2431"
+                android:textColor="#5F6267"
                 android:textSize="13sp" />
-            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chev_v2" />
+            <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/ic_set_chev" />
         </LinearLayout>
         <LinearLayout
             android:id="@+id/card_backup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
+            android:background="@drawable/xc_ui_row_hairline"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="13dp">
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -224,16 +241,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="备份"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="备份设置与插件到本地"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
+
             </LinearLayout>
             <TextView
                 android:id="@+id/tv_restore"
@@ -243,8 +254,10 @@
                 android:focusable="true"
                 android:padding="8dp"
                 android:text="恢复"
-                android:textColor="#E8A33D"
-                android:textSize="14sp" />
+                android:textColor="#B8862E"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -81,6 +81,15 @@ public final class ModuleDialog extends BaseBottomSheetDialog {
             }
             model = ModuleViewModel.get(activity, ModuleUtil.MODULES[idx]);
         }
+        // 素白面（金框批补缺）：本框浅面玻璃＋墨字两皮同形，素白只把框面换金线双框表定式
+        // （SkinSwap.dialogSheet，磨砂空转、原玻璃面一字不动）；进度条素白补墨 tint
+        // （照 BackupProgressDialog 分皮落法，两 tint 同落；磨砂不落）。
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            android.content.res.ColorStateList ink = android.content.res.ColorStateList.valueOf(0xFF191A1D);
+            binding.moduleProgress.setProgressTintList(ink);
+            binding.moduleProgress.setIndeterminateTintList(ink);
+        }
         binding.moduleTitle.setText(model.getTitle());
         model.getState().observe(getViewLifecycleOwner(), state -> {
             lastState = state;

@@ -5,10 +5,10 @@
     android:layout_height="wrap_content"
     android:background="@drawable/xc_dialog_light"
     android:orientation="vertical"
-    android:paddingLeft="24dp"
-    android:paddingTop="16dp"
-    android:paddingRight="24dp"
-    android:paddingBottom="16dp">
+    android:paddingLeft="14dp"
+    android:paddingTop="12dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="14dp">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -20,7 +20,8 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/xc_capsule_light"
+            android:background="@drawable/xc_dlg_input_bg"
+            android:foreground="@drawable/xc_search_rings_r9"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
@@ -30,7 +31,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:src="@drawable/ic_action_search"
-                app:tint="#6B7280" />
+                app:tint="#8B8E94" />
 
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/search"
@@ -41,9 +42,9 @@
                 android:background="@null"
                 android:hint="搜索源..."
                 android:singleLine="true"
-                android:textColor="#121417"
-                android:textColorHint="#3A3F45"
-                android:textSize="14sp" />
+                android:textColor="#191A1D"
+                android:textColorHint="#8B8E94"
+                android:textSize="13sp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -52,7 +53,8 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/xc_circle_glass"
+            android:background="@drawable/xc_dlg_btn_idle"
+            android:foreground="@drawable/xc_search_rings_r10"
             android:padding="10dp"
             android:src="@drawable/ic_four_dots" />
 

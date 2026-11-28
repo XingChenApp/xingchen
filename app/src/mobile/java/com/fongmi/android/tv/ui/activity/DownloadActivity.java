@@ -44,7 +44,12 @@ public class DownloadActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityDownloadBinding.inflate(getLayoutInflater());
+        // 两套主题彻底分开（双布局，照 HistoryActivity 模板）：素白＝现行 activity_download
+        // （顶栏亮面＋拆卡平铺）；磨砂＝activity_download_old（改前形态逐字存）。
+        // 两布局 id/类型逐个全等（top_bar 在老布局为 GONE 同类型占位），同一 binding 通用。
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? ActivityDownloadBinding.inflate(getLayoutInflater())
+                : ActivityDownloadBinding.bind(getLayoutInflater().inflate(R.layout.activity_download_old, null, false));
         return binding;
     }
 
@@ -89,6 +94,12 @@ public class DownloadActivity extends BaseActivity {
         // 件 1 恢复触发点之一：首开本页先对账灌回（幂等，异步进行，
         // 灌回后经下载监听自动刷新列表）
         DownloadManager.get().restore();
+        applySkin();
+        // 顶栏配套只限素白（照 HistoryActivity）：根顶垫摘掉、顶栏面吃状态栏区。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.topBar);
+        }
         binding.rvDownloads.setLayoutManager(new LinearLayoutManager(this));
         adapter = new DownloadTaskAdapter();
         binding.rvDownloads.setAdapter(adapter);
@@ -97,6 +108,7 @@ public class DownloadActivity extends BaseActivity {
             binding.cbSelectAll.setChecked(totalCount > 0 && selectedCount == totalCount);
             updatingSelectAll = false;
             binding.tvSelected.setText("已选 " + selectedCount + " 个");
+            styleGoldDigits(binding.tvSelected);
         });
         binding.cbSelectAll.setOnCheckedChangeListener((btn, checked) -> {
             if (updatingSelectAll || adapter == null) return;
@@ -104,7 +116,6 @@ public class DownloadActivity extends BaseActivity {
             else adapter.clearSelection();
         });
         binding.btnManage.setOnClickListener(v -> setManageMode(adapter != null && !adapter.isManageMode()));
-        binding.btnEmptyBrowse.setOnClickListener(v -> finish());
         applyContentWidthCap();
         binding.btnDeleteSelected.setOnClickListener(v -> {
             if (adapter == null) return;
@@ -127,9 +138,32 @@ public class DownloadActivity extends BaseActivity {
         DownloadManager.get().addListener(downloadListener);
     }
 
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    /** 稿面状态值口径（只管素白侧）：计数/值里的数字整段染深金 #B8862E＋粗体（稿 .sval b／计数行 b）。磨砂侧不落 span、维持基线纯文本。 */
+    private void styleGoldDigits(android.widget.TextView tv) {
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) return;
+        if (tv == null || tv.getText() == null) return;
+        String text = tv.getText().toString();
+        android.text.SpannableString ss = new android.text.SpannableString(text);
+        for (int i = 0; i < text.length(); ) {
+            if (!Character.isDigit(text.charAt(i))) { i++; continue; }
+            int j = i;
+            while (j < text.length() && (Character.isDigit(text.charAt(j)) || text.charAt(j) == '.')) j++;
+            ss.setSpan(new android.text.style.ForegroundColorSpan(0xFFB8862E), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            i = j;
+        }
+        tv.setText(ss);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         DownloadManager.DownloadActivityForeground.setForeground(true);
         maybeShowCapacityReport();
     }
@@ -156,12 +190,21 @@ public class DownloadActivity extends BaseActivity {
         binding.cbSelectAll.setVisibility(manage ? View.VISIBLE : View.GONE);
         binding.tvSelected.setVisibility(manage ? View.VISIBLE : View.GONE);
         binding.btnDeleteSelected.setVisibility(manage ? View.VISIBLE : View.GONE);
-        if (manage && adapter != null) binding.tvSelected.setText("已选 " + adapter.getSelectedCount() + " 个");
+        if (manage && adapter != null) {
+            binding.tvSelected.setText("已选 " + adapter.getSelectedCount() + " 个");
+            styleGoldDigits(binding.tvSelected);
+        }
     }
 
     private void refreshTasks() {
         lastRefreshAtMs = android.os.SystemClock.uptimeMillis();
-        List<DownloadTask> tasks = DownloadManager.get().getTasks();
+        // 分域：本页只管本体点播的下载。音乐借道同一引擎入队（任务带 OWNER_MUSIC
+        // 标记），它的歌只许出现在音乐自己的下载页，这里逐条跳过——计数、占用、
+        // 管理模式勾选都跟着这份过滤后的名单走，不许再串显。
+        List<DownloadTask> tasks = new java.util.ArrayList<>();
+        for (DownloadTask task : DownloadManager.get().getTasks()) {
+            if (!task.isMusicOwned()) tasks.add(task);
+        }
         boolean restored = DownloadManager.get().isRestoreCompleted();
         // 件 1 恢复时机：对账未完成时内存表还没灌回，空表不作数——不画空态、
         // 不露「共 0 个任务」，等 onRestoreCompleted 补刷落定；进程内再入
@@ -173,10 +216,11 @@ public class DownloadActivity extends BaseActivity {
         if (restored) {
             // 副行「共 N 个任务 · 占用 X」：占用含文件 stat，后台算完回填
             Task.execute(() -> {
-                long usage = DownloadManager.get().totalUsageBytes();
+                long usage = DownloadManager.get().totalUsageBytesExcludingMusic();
                 com.fongmi.android.tv.App.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     binding.tvCount.setText("共 " + tasks.size() + " 个任务 · 占用 " + DownloadTask.formatSize(usage));
+                    styleGoldDigits(binding.tvCount);
                 });
             });
         }
@@ -193,28 +237,45 @@ public class DownloadActivity extends BaseActivity {
                 .append("）自动清理 ").append(report.names.size())
                 .append(" 个最久未看的下载，共 ").append(DownloadTask.formatSize(report.freedBytes)).append("：");
         for (String name : report.names) msg.append("\n· ").append(name);
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_download_info, null);
+        View dialogView = getLayoutInflater().inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.dialog_download_info : R.layout.dialog_download_info_old, null);
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(dialogView);
         android.widget.TextView tvTitle = dialogView.findViewById(R.id.tv_title);
-        if (tvTitle != null) tvTitle.setText("下载容量自动清理");
+        // 标题随皮：素白照 B 稿 02 报告框「已自动清理下载」；磨砂维持基线文案一字不动。
+        if (tvTitle != null) tvTitle.setText(com.xingchen.tv.theme.SkinSwap.isSubai() ? "已自动清理下载" : "下载容量自动清理");
         android.widget.TextView tvMessage = dialogView.findViewById(R.id.tv_message);
         if (tvMessage != null) tvMessage.setText(msg.toString());
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setView(dialogView).create();
         dialogView.findViewById(R.id.btn_ok).setOnClickListener(v -> dialog.dismiss());
-        // 摆位在 show 之前落定（原 show 后才 centerDialog：首帧默认宽、随后跳到 320dp）
+        // 摆位在 show 之前落定（原 show 后才 centerDialog：首帧默认宽、随后跳到 320dp）。
+        // 长正文（清理名单可能很长）：实测高超上限时框高已由 centerDialog 钉死为上限，
+        // 正文滚动已改由布局承接（dialog_download_info 两份同构：tv_message 在
+        // ScrollView 内、0dp＋weight 承接封顶高、确认钮钉框底恒可见），正文自身
+        // 不再挂 ScrollingMovementMethod。
         centerDialog(dialog, 320);
         dialog.show();
     }
 
-    /** 居中框统一口径：位置居中、宽在代码写死（dp 换算），不靠系统自适应 */
-    private void centerDialog(android.app.Dialog dialog, int widthDp) {
+    /** 居中框统一口径：位置居中、宽在代码写死（dp 换算），不靠系统自适应。
+     * 高（W4b 尺寸新口径）：不再留 WRAP_CONTENT——按终宽实测窗面后写死，实测超上限
+     * （屏高减上下各 48dp）即钉死为上限；返回实测高（px），调用方据此给长正文开框内滚动。 */
+    private int centerDialog(android.app.Dialog dialog, int widthDp) {
         android.view.Window window = dialog.getWindow();
-        if (window == null) return;
+        if (window == null) return 0;
         window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
         android.view.WindowManager.LayoutParams params = window.getAttributes();
         params.gravity = android.view.Gravity.CENTER;
         params.width = (int) (widthDp * getResources().getDisplayMetrics().density);
-        params.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+        int measured = 0;
+        android.view.View decor = window.getDecorView();
+        if (decor != null) {
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            measured = decor.getMeasuredHeight();
+            int cap = getResources().getDisplayMetrics().heightPixels - (int) (96 * getResources().getDisplayMetrics().density);
+            if (measured > 0) params.height = Math.min(measured, cap);
+        }
         window.setAttributes(params);
+        return measured;
     }
 
     /** 内容列最大宽（DL7-3）：横屏单列原全宽拉满——封顶 720dp 居中，超出以左右留白收掉；
@@ -223,7 +284,11 @@ public class DownloadActivity extends BaseActivity {
         float density = getResources().getDisplayMetrics().density;
         int widthPx = getResources().getDisplayMetrics().widthPixels;
         int capPx = (int) (720 * density);
-        int side = Math.max((int) (16 * density), (widthPx - capPx) / 2);
+        // 素白＝稿面全幅平铺：竖屏不留侧距（行内 20dp padding 即稿值），横屏仍封顶 720dp 居中；
+        // 磨砂维持基线 16dp 侧距原样。
+        int side = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? Math.max(0, (widthPx - capPx) / 2)
+                : Math.max((int) (16 * density), (widthPx - capPx) / 2);
         binding.contentContainer.setPadding(side, binding.contentContainer.getPaddingTop(), side, binding.contentContainer.getPaddingBottom());
     }
 
@@ -250,6 +315,7 @@ public class DownloadActivity extends BaseActivity {
             try {
                 intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(current));
             } catch (Exception ignored) {
+                // 静默可忽略：初始目录 Uri 解析失败只少了目录选择器的预定位，选择器照常打开、无状态变更（批G处置）
             }
         }
         try {
@@ -301,15 +367,18 @@ public class DownloadActivity extends BaseActivity {
 
     private void refreshThreadSub() {
         binding.tvThreadsSub.setText(DownloadManager.getThreadCount(this) + " 线程");
+        styleGoldDigits(binding.tvThreadsSub);
     }
 
     private void refreshConcurrentSub() {
         binding.tvConcurrentSub.setText(DownloadManager.getMaxConcurrent(this) + " 个任务");
+        styleGoldDigits(binding.tvConcurrentSub);
     }
 
     private void refreshCapacitySub() {
         long max = DownloadManager.getMaxBytes(this);
         binding.tvCapacitySub.setText(max <= 0 ? "不限" : DownloadTask.formatSize(max));
+        styleGoldDigits(binding.tvCapacitySub);
     }
 
     /**
@@ -322,15 +391,17 @@ public class DownloadActivity extends BaseActivity {
     private void showChoiceDialog(String title, String[] labels, int current, java.util.function.IntConsumer onPick, int listCapDp) {
         android.app.Dialog dialog = new android.app.Dialog(this);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_download_threads);
+        dialog.setContentView(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.dialog_download_threads : R.layout.dialog_download_threads_old);
         android.widget.TextView tvTitle = dialog.findViewById(R.id.tv_dialog_title);
         if (tvTitle != null) tvTitle.setText(title);
         androidx.recyclerview.widget.RecyclerView recycler = dialog.findViewById(R.id.recycler);
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图（recycler 的父级即布局根）调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame((android.view.View) recycler.getParent());
         recycler.setLayoutManager(new LinearLayoutManager(this));
         recycler.setAdapter(new androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
             @Override
             public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(android.view.ViewGroup parent, int viewType) {
-                android.view.View v = android.view.LayoutInflater.from(parent.getContext()).inflate(R.layout.item_download_thread, parent, false);
+                android.view.View v = android.view.LayoutInflater.from(parent.getContext()).inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.item_download_thread : R.layout.item_download_thread_old, parent, false);
                 return new androidx.recyclerview.widget.RecyclerView.ViewHolder(v) {};
             }
             @Override
@@ -357,7 +428,7 @@ public class DownloadActivity extends BaseActivity {
             // 旧法在 post 里等布局完再压高——框先按全量高出帧、随后缩下来，就是动一下。
             float density = getResources().getDisplayMetrics().density;
             int capPx = (int) (listCapDp * density);
-            android.view.View item = getLayoutInflater().inflate(R.layout.item_download_thread, recycler, false);
+            android.view.View item = getLayoutInflater().inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.item_download_thread : R.layout.item_download_thread_old, recycler, false);
             item.measure(android.view.View.MeasureSpec.makeMeasureSpec((int) (288 * density), android.view.View.MeasureSpec.EXACTLY),
                     android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
             if (item.getMeasuredHeight() * labels.length > capPx) {
@@ -409,7 +480,8 @@ public class DownloadActivity extends BaseActivity {
     /** 批量删除选中：白毛玻璃确认弹窗（居中、宽写死 320dp） */
     private void showDeleteSelectedConfirm(Set<String> ids) {
         int count = ids.size();
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_download_delete_confirm, null);
+        View dialogView = getLayoutInflater().inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.dialog_download_delete_confirm : R.layout.dialog_download_delete_confirm_old, null);
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(dialogView);
         android.widget.TextView tvMessage = dialogView.findViewById(R.id.tv_message);
         if (tvMessage != null) tvMessage.setText("确定删除选中的 " + count + " 个任务及已下载文件吗？");
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setView(dialogView).create();

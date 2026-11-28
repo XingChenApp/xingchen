@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.fongmi.android.tv.R;
@@ -42,7 +43,11 @@ public final class LabInstallDialog {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setDimAmount(0.40f);
             WindowManager.LayoutParams lp = w.getAttributes();
-            lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+            // 窗宽钉死 296dp（W4 件8）：原 MATCH_PARENT 满宽＋面板左右各 32dp 边距，
+            // 360dp 基准屏下面板实宽＝360−32×2＝296，取整钉死；窗宽同钉 296、
+            // 面板边距随之归零（见 panel()），360 屏下视觉位置一字不变（仍左右各留 32）。
+            // 高不在此处定：内容随各框构成不同，在 showSafe() 里 show 前按终宽实测写死。
+            lp.width = dp(a, 296);
             lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
             lp.gravity = Gravity.CENTER;
             w.setAttributes(lp);
@@ -55,12 +60,13 @@ public final class LabInstallDialog {
     private static LinearLayout panel(Activity a) {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
-        p.setBackground(LabSkin.dialogPanel(a));
+        p.setBackground(LabSkin.subai() ? LabSkin.panelSubai(a) : LabSkin.dialogPanel(a));
         p.setPadding(dp(a, 32), dp(a, 32), dp(a, 32), dp(a, 28));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        int m = dp(a, 32);
-        lp.setMargins(m, 0, m, 0);
+        // 原左右各 32dp 边距已并入窗宽钉死（窗宽 296＝原面板实宽，见 base()），
+        // 面板改满窗宽、边距归零，面板本体宽与内边距一字不变。
+        lp.setMargins(0, 0, 0, 0);
         p.setLayoutParams(lp);
         return p;
     }
@@ -68,9 +74,12 @@ public final class LabInstallDialog {
     private static TextView titleTv(Activity a, String text) {
         TextView t = new TextView(a);
         t.setText(text);
-        t.setTextSize(22);
+        // 字号按皮分流（第五轮修复件 3）：素白＝稿值 15、磨砂＝基线 22。前批把稿值
+        // 无分皮写死、串进磨砂，违磨砂冻结；本工厂是全族共用件（安装/确认/选项/
+        // 变量/运行各框），分流在此一处全族收口。
+        t.setTextSize(LabSkin.subai() ? 15 : 22);
         t.getPaint().setFakeBoldText(true);
-        t.setTextColor(LabSkin.TEXT_ON_DARK);
+        t.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         return t;
     }
 
@@ -78,10 +87,11 @@ public final class LabInstallDialog {
     private static TextView optionTv(Activity a, String text) {
         TextView o = new TextView(a);
         o.setText(text);
-        o.setTextSize(20);
+        // 字号按皮分流（同 titleTv 注）：素白＝稿值 12.5、磨砂＝基线 20
+        o.setTextSize(LabSkin.subai() ? 12.5f : 20);
         o.getPaint().setFakeBoldText(true);
-        o.setTextColor(LabSkin.TEXT_ON_DARK);
-        o.setBackground(LabSkin.dialogOption(a));
+        o.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        o.setBackground(LabSkin.subai() ? LabSkin.flatBtnSubai(a) : LabSkin.dialogOption(a));
         o.setPadding(dp(a, 24), dp(a, 21), dp(a, 24), dp(a, 21));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -95,11 +105,12 @@ public final class LabInstallDialog {
     private static TextView yellowBtn(Activity a, String text) {
         TextView b = new TextView(a);
         b.setText(text);
-        b.setTextSize(19);
+        // 字号按皮分流（同 titleTv 注）：素白＝稿值 13、磨砂＝基线 19
+        b.setTextSize(LabSkin.subai() ? 13 : 19);
         b.getPaint().setFakeBoldText(true);
         b.setGravity(Gravity.CENTER);
-        b.setTextColor(LabSkin.ON_YELLOW);
-        b.setBackground(LabSkin.buttonYellow(a));
+        b.setTextColor(LabSkin.subai() ? 0xFF2A1E05 : LabSkin.ON_YELLOW);
+        b.setBackground(LabSkin.subai() ? LabSkin.goldBtnSubai(a) : LabSkin.buttonYellow(a));
         b.setPadding(0, dp(a, 15), 0, dp(a, 15));
         b.setClickable(true);
         b.setFocusable(true);
@@ -109,23 +120,72 @@ public final class LabInstallDialog {
     private static TextView neutralBtn(Activity a, String text) {
         TextView b = new TextView(a);
         b.setText(text);
-        b.setTextSize(19);
+        // 字号按皮分流（同 titleTv 注）：素白＝稿值 13、磨砂＝基线 19
+        b.setTextSize(LabSkin.subai() ? 13 : 19);
         b.getPaint().setFakeBoldText(true);
         b.setGravity(Gravity.CENTER);
-        b.setTextColor(LabSkin.TEXT_ON_DARK);
-        b.setBackground(LabSkin.dialogNeutral(a));
+        b.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        b.setBackground(LabSkin.subai() ? LabSkin.flatBtnSubai(a) : LabSkin.dialogNeutral(a));
         b.setPadding(0, dp(a, 15), 0, dp(a, 15));
         b.setClickable(true);
         b.setFocusable(true);
         return b;
     }
 
+    /**
+     * 全族唯一出口：尺寸在 show() 之前落定（W4 件8），首帧即终态。
+     * 宽钉死 296dp（见 base()）；高按终宽实测窗面后写死——构成＝wrap 上下垫 40×2
+     * ＋面板上下垫 32/28＋各框内容实测（选择框＝标题＋选项排、确认框＝标题＋说明＋钮排、
+     * 安装中＝标题＋进度条＋百分比＋状态行＋取消钮、表单/运行中＝标题＋滚动内容＋钮排，
+     * 三框共用同一落法、内容不同实测值各自随内容定）；实测超上限（屏高减上下各 48dp）
+     * 钉死为上限，滚动内容（变量表单/运行中列表）在框内滚。
+     * LabRunningDialog（走 showView）、LabVarDialog（走 showForm/showChoice）与
+     * 本类各框共用 base()/panel()/showSafe() 这一套，没有第二套窗尺寸落法。
+     */
     private static void showSafe(Activity a, Dialog d) {
         if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        Window w = d.getWindow();
+        if (w != null) {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.width = dp(a, 296);
+            View decor = w.getDecorView();
+            if (decor != null) {
+                decor.measure(View.MeasureSpec.makeMeasureSpec(lp.width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                int cap = a.getResources().getDisplayMetrics().heightPixels - dp(a, 96);
+                if (decor.getMeasuredHeight() > 0) lp.height = Math.min(decor.getMeasuredHeight(), cap);
+            }
+            lp.gravity = Gravity.CENTER;
+            w.setAttributes(lp);
+        }
         try {
             d.show();
         } catch (Exception ignored) {
         }
+    }
+
+    /**
+     * 长内容封顶滚动承接（2026-11-24 换态口径，全族同一落法）：会换态的框
+     * （报错长文案／多选项／长说明）不许靠窗高单值钉死把第二态裁掉——内容先按
+     * 面板内宽（窗宽 296－面板左右垫 32×2＝232dp）实测，未超封顶按原高出，
+     * 超了把滚动区钉到封顶高、超出部分在区内滚；滚动区之外的件（钮行等）
+     * 恒留在框内。capPx 由各调用点按「窗高总账－本区之外的固定件」算好传入。
+     */
+    private static ScrollView capScroll(Activity a, View content, int capPx) {
+        ScrollView sv = new ScrollView(a);
+        content.measure(View.MeasureSpec.makeMeasureSpec(dp(a, 232), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        // 内容件在滚动区里必须按 WRAP_CONTENT 高承接（ScrollView 子件的正形），
+        // 否则被当满高件、滚动行程为零，长内容滚不动。
+        content.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int h = content.getMeasuredHeight();
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                h > capPx ? capPx : ViewGroup.LayoutParams.WRAP_CONTENT);
+        sv.setLayoutParams(lp);
+        sv.addView(content);
+        return sv;
     }
 
     // ---------------- 三选一 / 二选一 ----------------
@@ -140,7 +200,13 @@ public final class LabInstallDialog {
         LinearLayout p = panel(a);
         p.addView(titleTv(a, title));
         if (options.length > 3) {
-            // 选项太多横排挤到看不清（如变量取值），仍走竖排
+            // 选项太多横排挤到看不清（如变量取值），仍走竖排；选项区封顶内滚
+            // （换态口径）：封顶＝窗高上限（屏高－96）－框外垫 40×2－面板垫 32/28
+            // －标题行约 22，选项再多也在区内滚到点得到，不许撑出窗外裁掉尾项。
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             for (int i = 0; i < options.length; i++) {
                 final int which = i;
                 TextView o = optionTv(a, options[i]);
@@ -148,8 +214,11 @@ public final class LabInstallDialog {
                     d.dismiss();
                     cb.onPick(which);
                 });
-                p.addView(o);
+                col.addView(o);
             }
+            int cap = a.getResources().getDisplayMetrics().heightPixels - dp(a, 258);
+            if (cap < dp(a, 120)) cap = dp(a, 120);
+            p.addView(capScroll(a, col, cap));
             d.setContentView(wrap(a, p));
             showSafe(a, d);
             return;
@@ -189,14 +258,20 @@ public final class LabInstallDialog {
         p.addView(titleTv(a, title));
         TextView m = new TextView(a);
         m.setText(message);
-        m.setTextSize(17);
-        m.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        // 字号按皮分流（同 titleTv 注）：素白＝稿值 12.5、磨砂＝基线 17
+        m.setTextSize(LabSkin.subai() ? 12.5f : 17);
+        m.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
         m.setLineSpacing(0, 1.5f);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        // 说明区封顶内滚（换态口径）：封顶＝屏高－96（窗上限）－框外垫 40×2
+        // －面板垫 32/28－标题行约 22－说明上距 18－钮行（上距 24＋钮高约 48），
+        // 长说明在区内滚、确认钮恒钉框底，不许长文案把钮行顶出框外。
+        int msgCap = a.getResources().getDisplayMetrics().heightPixels - dp(a, 348);
+        if (msgCap < dp(a, 60)) msgCap = dp(a, 60);
+        ScrollView msgScroll = capScroll(a, m, msgCap);
+        LinearLayout.LayoutParams mlp = (LinearLayout.LayoutParams) msgScroll.getLayoutParams();
         mlp.topMargin = dp(a, 18);
-        m.setLayoutParams(mlp);
-        p.addView(m);
+        msgScroll.setLayoutParams(mlp);
+        p.addView(msgScroll);
 
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -346,11 +421,21 @@ public final class LabInstallDialog {
                 p.removeAllViews();
                 TextView err = new TextView(a);
                 err.setText(reason == null || reason.isEmpty() ? "没装上" : reason);
-                err.setTextSize(20);
+                err.setTextSize(LabSkin.subai() ? 12.5f : 20);
                 err.getPaint().setFakeBoldText(true);
-                err.setTextColor(LabSkin.RED_ON_DARK);
+                err.setTextColor(LabSkin.subai() ? LabSkin.DANGER : LabSkin.RED_ON_DARK);
                 err.setLineSpacing(0, 1.6f);
-                p.addView(err);
+                // 报错面封顶内滚（换态口径）：窗高保持打开态（进度态实测）钉值不
+                // 重测，文案区封顶＝窗高－框外垫 40×2－面板垫 32/28－钮行（上距
+                // 24＋钮高约 48）；长报错在区内滚，钮行钉在框底恒可见，不许
+                // 第二态把钮裁出框外（前批留裁的那件在此收口）。
+                int winH = 0;
+                Window ew = d.getWindow();
+                if (ew != null) winH = ew.getAttributes().height;
+                int errCap = (winH > 0 ? winH
+                        : a.getResources().getDisplayMetrics().heightPixels - dp(a, 96)) - dp(a, 212);
+                if (errCap < dp(a, 60)) errCap = dp(a, 60);
+                p.addView(capScroll(a, err, errCap));
 
                 LinearLayout row = new LinearLayout(a);
                 row.setOrientation(LinearLayout.HORIZONTAL);
@@ -390,22 +475,24 @@ public final class LabInstallDialog {
         // 进度条：外层轨道＋内层黄 fill（权重实现百分比宽度）
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackground(LabSkin.progressTrack(a));
+        bar.setBackground(LabSkin.subai() ? LabSkin.trackSubai(a) : LabSkin.progressTrack(a));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 13));
         blp.topMargin = dp(a, 22);
         bar.setLayoutParams(blp);
         View fill = new View(a);
-        fill.setBackground(LabSkin.progressFill(a));
+        // 填充色按皮分流（第五轮修复件 4）：素白＝稿金 #B8862E、磨砂＝原点缀黄；
+        // 前批轨道分了皮、填充没分，素白下仍是磨砂黄
+        fill.setBackground(LabSkin.subai() ? LabSkin.progressFillSubai(a) : LabSkin.progressFill(a));
         fill.setLayoutParams(new LinearLayout.LayoutParams(0, dp(a, 13), 0.01f));
         bar.addView(fill);
         p.addView(bar);
         h.fill = fill;
 
         TextView pct = new TextView(a);
-        pct.setTextSize(19);
+        pct.setTextSize(LabSkin.subai() ? 13 : 19);
         pct.getPaint().setFakeBoldText(true);
-        pct.setTextColor(LabSkin.TEXT_ON_DARK);
+        pct.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         plp.topMargin = dp(a, 14);
@@ -414,8 +501,8 @@ public final class LabInstallDialog {
         h.pct = pct;
 
         TextView status = new TextView(a);
-        status.setTextSize(17);
-        status.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        status.setTextSize(LabSkin.subai() ? 12.5f : 17);
+        status.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = dp(a, 9);
@@ -483,10 +570,10 @@ public final class LabInstallDialog {
         if (dangerText != null && !dangerText.isEmpty()) {
             TextView danger = new TextView(a);
             danger.setText(dangerText);
-            danger.setTextSize(16);
+            danger.setTextSize(LabSkin.subai() ? 11 : 16); // 素白值：fix3 映射表（22→15/20→12.5/19→13/17→12.5）无 16，按同表比例均值 0.68 推定 16×0.68≈11
             danger.getPaint().setFakeBoldText(true);
             danger.setGravity(Gravity.CENTER);
-            danger.setTextColor(LabSkin.RED_ON_DARK);
+            danger.setTextColor(LabSkin.subai() ? LabSkin.DANGER : LabSkin.RED_ON_DARK);
             danger.setPadding(0, dp(a, 10), 0, dp(a, 10));
             danger.setClickable(true);
             danger.setFocusable(true);
@@ -533,10 +620,10 @@ public final class LabInstallDialog {
         android.widget.EditText et = new android.widget.EditText(a);
         et.setHint(hint);
         et.setText(value == null ? "" : value);
-        et.setTextSize(16);
-        et.setTextColor(LabSkin.TEXT_ON_DARK);
-        et.setHintTextColor(LabSkin.HINT_ON_DARK);
-        et.setBackground(LabSkin.darkInput(a));
+        et.setTextSize(LabSkin.subai() ? 13 : 16); // 素白值＝新稿实验室节 .dinput 字号 13（稿面真值，代原 0.68 比例推定 11）；磨砂 16 不动
+        et.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        et.setHintTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.HINT_ON_DARK);
+        et.setBackground(LabSkin.subai() ? LabSkin.inputSubai(a) : LabSkin.darkInput(a));
         int h = dp(a, 12), w = dp(a, 16);
         et.setPadding(w, h, w, h);
         return et;

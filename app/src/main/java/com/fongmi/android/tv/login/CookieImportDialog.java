@@ -10,7 +10,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
@@ -43,6 +42,7 @@ public class CookieImportDialog extends DialogFragment {
 
     private EditText input;
     private LoginManager.LoginCallback callback;
+    private boolean subai;
     private volatile boolean callbackFired;
 
     public static CookieImportDialog create() {
@@ -78,10 +78,11 @@ public class CookieImportDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.max(dp(300), Math.min(metrics.widthPixels - dp(48), dp(420)));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 宽两皮同钉 320dp（W2 件3：素白支原已钉 320，磨砂支原公式 max(300,min(屏宽-48,420)) 改同值写死）
+        params.width = dp(320);
+        // 高写死 314dp（C1 钉死批，只钉高、宽不动：内距 18+18＋头行 36＋提示 4+20+12＋输入框上限 maxLines 6×20+内距 24＋下距 16＋钮行 46；输入框自身可滚不裁切）
+        params.height = dp(314);
         params.gravity = Gravity.CENTER;
         params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         window.setAttributes(params);
@@ -91,13 +92,16 @@ public class CookieImportDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(18));
-        root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
+        subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        // 素白支：框走素白框资源；磨砂支维持 LoginGlassDrawable 深玻璃一字不动（三家共用逻辑不动）
+        if (subai) root.setBackgroundResource(R.drawable.xc_dlg_frame_subai);
+        else root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
 
         root.addView(createHeader(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)));
 
         TextView hint = new TextView(requireContext());
         hint.setText("粘贴 115 Cookie（需包含 UID、CID、SEID）");
-        hint.setTextColor(Color.parseColor("#B3FFFFFF"));
+        hint.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         hint.setTextSize(14);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -106,8 +110,8 @@ public class CookieImportDialog extends DialogFragment {
 
         input = new EditText(requireContext());
         input.setHint("UID=…;CID=…;SEID=…");
-        input.setHintTextColor(Color.parseColor("#6F7782"));
-        input.setTextColor(Color.WHITE);
+        input.setHintTextColor(Color.parseColor(subai ? "#8B8E94" : "#6F7782"));
+        input.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
         input.setTextSize(14);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMinLines(4);
@@ -115,7 +119,8 @@ public class CookieImportDialog extends DialogFragment {
         input.setGravity(Gravity.START | Gravity.TOP);
         int pad = dp(12);
         input.setPadding(pad, pad, pad, pad);
-        input.setBackground(round(Color.parseColor("#2A2E35"), 12));
+        if (subai) input.setBackgroundResource(R.drawable.xc_dlg_input_bg);
+        else input.setBackground(round(Color.parseColor("#2A2E35"), 12));
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         inputParams.setMargins(0, 0, 0, dp(16));
         root.addView(input, inputParams);
@@ -127,7 +132,7 @@ public class CookieImportDialog extends DialogFragment {
     private LinearLayout createHeader() {
         TextView title = new TextView(requireContext());
         title.setText("115 · Cookie 导入");
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
@@ -146,7 +151,7 @@ public class CookieImportDialog extends DialogFragment {
         close.setInsetBottom(0);
         close.setCornerRadius(dp(18));
         close.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        close.setTextColor(Color.parseColor("#B3FFFFFF"));
+        close.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         close.setStrokeWidth(0);
         close.setOnClickListener(v -> {
             fireCancel();
@@ -194,13 +199,15 @@ public class CookieImportDialog extends DialogFragment {
         b.setCornerRadius(dp(12));
         b.setStrokeWidth(dp(1));
         if (primary) {
-            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#0B57D0")));
+            // 素白主钮：稿 .dbtns .pri 墨底白字；磨砂维持基线蓝
+            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(subai ? "#191A1D" : "#0B57D0")));
             b.setTextColor(Color.WHITE);
-            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#0B57D0")));
+            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor(subai ? "#191A1D" : "#0B57D0")));
         } else {
-            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#3A3F45")));
-            b.setTextColor(Color.WHITE);
-            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#5A626E")));
+            // 素白闲置钮：稿 .dbtns 浅底墨字；磨砂维持基线深卡白字
+            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(subai ? "#0D191A1D" : "#3A3F45")));
+            b.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
+            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor(subai ? "#21191A1D" : "#5A626E")));
         }
         return b;
     }

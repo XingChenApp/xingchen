@@ -180,6 +180,7 @@ public final class TopPromptWindow {
             WindowManager wm = (WindowManager) App.get().getSystemService(Context.WINDOW_SERVICE);
             if (wm != null && root != null) wm.removeView(root);
         } catch (Throwable ignored) {
+            // 静默可忽略：悬浮提示窗移除清理失败无后续依赖：root/capsule 随即置空，下次展示重建
         }
         root = null;
         capsule = null;

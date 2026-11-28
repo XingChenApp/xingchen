@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.utils;
 
+import android.util.Log;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
@@ -73,6 +74,7 @@ public class VideoDimensionCache {
                 }
             }
         } catch (Exception ignored) {
+            Log.w("VideoDimensionCache", "disk cache load failed", ignored);
         }
         diskLoaded = true;
         return diskProps;
@@ -88,6 +90,7 @@ public class VideoDimensionCache {
                 out.close();
             }
         } catch (Exception ignored) {
+            // 静默可忽略：尺寸缓存落盘失败只丢跨进程缓存：内存表仍是本进程真源，下次 saveDisk 会再写
         }
     }
 
@@ -143,6 +146,7 @@ public class VideoDimensionCache {
             disk().clear();
             saveDisk();
         } catch (Exception ignored) {
+            // 静默可忽略：清缓存失败无后果：残留条目按普通缓存命中使用，不影响尺寸正确性判定（值本身带来源校验）
         }
     }
 }

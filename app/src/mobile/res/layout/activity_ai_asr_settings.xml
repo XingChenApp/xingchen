@@ -1,180 +1,210 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- AI 本地字幕页·素白（B 稿 11 右图）：顶栏亮面＋标题 XcPageTitle；页首说明 12.5sp #5F6267、
+     识别语言／识别引擎／存储三组平铺行（行题 15.5sp/600 墨、副 12sp #5F6267、动作字 13sp/700 金、
+     状态值 13sp #5F6267、删除行 15.5sp/600 红 #C0392B），下载进度条 .pbar2 规格，
+     底部金边提示条。无卡片。
+     磨砂走 activity_ai_asr_settings_old.xml（原形逐字＋GONE 顶栏占位），两布局 id/类型逐个全等。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:fitsSystemWindows="true">
-    <LinearLayout
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="24dp">
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
+        app:title="AI 本地字幕"
+        app:titleTextAppearance="@style/XcPageTitle" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="AI 本地字幕"
-            android:textColor="#0C0E12"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="本地语音识别，不消耗云端 API 额度"
-            android:textColor="#374151"
-            android:textSize="15sp"
-            android:layout_marginBottom="16dp" />
-
-        <!-- 实时识别语言 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="识别语言"
-            android:textColor="#0C0E12"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
-            android:id="@+id/card_model"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:minHeight="64dp"
-            android:orientation="horizontal"
-            android:padding="15dp">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="实时识别语言"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tv_model_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="普通话（约31MB）· 未下载（点击下载）"
-                    android:textColor="#1B2431"
-                    android:textSize="15sp"
-                    android:singleLine="true"
-                    android:ellipsize="end" />
-                <ProgressBar
-                    android:id="@+id/progress_model"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:visibility="gone"
-                    android:max="100" />
-            </LinearLayout>
-            <TextView
-                android:id="@+id/tv_model_action"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="下载"
-                android:textColor="#E8A33D"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:paddingLeft="8dp" />
-        </LinearLayout>
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
 
-        <!-- 识别引擎 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="识别引擎"
-            android:textColor="#0C0E12"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp"
-            android:layout_marginTop="8dp" />
 
-        <LinearLayout
-            android:id="@+id/card_plugin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:minHeight="64dp"
-            android:orientation="horizontal"
-            android:padding="15dp">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="本地识别引擎"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tv_plugin_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="首次使用时自动下载"
-                    android:textColor="#1B2431"
-                    android:textSize="15sp"
-                    android:singleLine="true"
-                    android:ellipsize="end" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- 删除 -->
-        <LinearLayout
-            android:id="@+id/card_delete"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center"
-            android:minHeight="56dp"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:visibility="gone">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="删除本地文件（释放空间）"
-                android:textColor="#DC2626"
-                android:textSize="15sp" />
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="识别语言"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- 实时识别语言（稿：题＋副＋右「下载」动作字；下载中行内出进度条） -->
+            <LinearLayout
+                android:id="@+id/card_model"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="实时识别语言"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_model_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="普通话（约31MB）· 未下载（点击下载）"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+
+                    <ProgressBar
+                        android:id="@+id/progress_model"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="4dp"
+                        android:layout_marginTop="7dp"
+                        android:max="100"
+                        android:progressDrawable="@drawable/xc_ai_progress_subai"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_model_action"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="8dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="6dp"
+                    android:text="下载"
+                    android:textColor="#B8862E"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="识别引擎"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- 本地识别引擎（稿：题＋副＋右状态值；状态文案由 tv_plugin_sub 动态整串承载） -->
+            <LinearLayout
+                android:id="@+id/card_plugin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="本地识别引擎"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_plugin_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="首次使用时自动下载"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="存储"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- 删除本地文件（稿：红字行） -->
+            <LinearLayout
+                android:id="@+id/card_delete"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="删除本地文件（释放空间）"
+                    android:textColor="#C0392B"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="提示：本地识别准确率约 85-90%，适合无字幕片源兜底使用。"
-            android:textColor="#4B5563"
-            android:textSize="14sp"
-            android:layout_marginTop="8dp" />
-
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

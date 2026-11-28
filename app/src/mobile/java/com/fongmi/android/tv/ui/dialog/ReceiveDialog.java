@@ -12,6 +12,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.History;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogReceiveBinding;
 import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.impl.Callback;
@@ -77,11 +78,12 @@ public class ReceiveDialog extends BaseBottomSheetDialog {
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogReceiveBinding.inflate(inflater, container, false);
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogReceiveBinding.inflate(inflater, container, false) : DialogReceiveBinding.bind(inflater.inflate(R.layout.dialog_receive_old, container, false));
     }
 
     @Override
     protected void initView() {
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         CastEvent e = event();
         if (e == null) {
             dismissAllowingStateLoss();

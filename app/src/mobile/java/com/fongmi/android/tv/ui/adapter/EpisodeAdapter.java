@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -118,9 +120,9 @@ public class EpisodeAdapter extends RecyclerView.Adapter<BaseEpisodeHolder> {
     @Override
     public BaseEpisodeHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         if (viewType == ViewType.HORI) {
-            return new EpisodeHoriHolder(AdapterEpisodeHoriBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);
+            return new EpisodeHoriHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterEpisodeHoriBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterEpisodeHoriBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_episode_hori_old, parent, false)), listener);
         } else {
-            return new EpisodeGridHolder(AdapterEpisodeGridBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);
+            return new EpisodeGridHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterEpisodeGridBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterEpisodeGridBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_episode_grid_old, parent, false)), listener);
         }
     }
 }

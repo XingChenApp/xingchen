@@ -30,6 +30,9 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
     public void initView(Episode item) {
         updateLayout();
         binding.text.setActivated(item.isSelected());
+        // 根（FrameLayout）承集数格底 selector：activated 须同时落根，底才随选中翻金框。
+        binding.getRoot().setActivated(item.isSelected());
+        binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         binding.text.setHorizontallyScrolling(true);
         binding.text.setText(item.getDisplayName());
         setMarquee(binding.text.hasFocus() || item.isSelected());
@@ -46,11 +49,12 @@ public class EpisodeGridHolder extends BaseEpisodeHolder {
 
     private void updateLayout() {
         boolean single = getBindingAdapter() != null && getBindingAdapter().getItemCount() == 1;
-        ViewGroup.LayoutParams params = binding.text.getLayoutParams();
+        // 宽度口径落在条目根本身（根已由单个 TextView 改为 FrameLayout 容器，口径不变）。
+        ViewGroup.LayoutParams params = binding.getRoot().getLayoutParams();
         int width = single ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT;
         if (params.width != width) {
             params.width = width;
-            binding.text.setLayoutParams(params);
+            binding.getRoot().setLayoutParams(params);
         }
         binding.text.setMaxWidth(single ? maxSingleWidth : Integer.MAX_VALUE);
         binding.text.setPadding(horizontalPadding, 0, horizontalPadding, 0);

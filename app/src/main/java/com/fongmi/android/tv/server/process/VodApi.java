@@ -276,6 +276,7 @@ public class VodApi implements Process {
         out.addProperty("limit", limit);
         long total = (long) pageCount * limit;
         try { total = Math.max(0L, Long.parseLong(text(raw, "total"))); } catch (NumberFormatException ignored) { }
+            // 静默可忽略：total 字段非数字即保留页数推算值，是信封组装的既定回退
         out.addProperty("total", total);
         for (int i = 0; i < originals.size(); i++) {
             JsonObject item = out.getAsJsonArray("list").get(i).getAsJsonObject();
@@ -349,6 +350,7 @@ public class VodApi implements Process {
             }
             return origin + path + (query == null ? "" : "?" + query) + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment());
         } catch (IllegalArgumentException ignored) {
+            // 静默可忽略：URL 重组失败即原样返回入参 URL，不丢地址，调用方照常使用
             return url;
         }
     }
@@ -358,6 +360,7 @@ public class VodApi implements Process {
         try {
             return spider.getClass().getMethod("proxy", Map.class).getDeclaringClass() != Spider.class;
         } catch (ReflectiveOperationException e) {
+            SpiderDebug.log("vodapi", "supportsDirectProxy reflect failed error=%s", String.valueOf(e));
             return false;
         }
     }
@@ -373,6 +376,7 @@ public class VodApi implements Process {
             if (uri.getHost() == null || path == null || !(PATH.equals(path) || path.startsWith(PATH + "/"))) return false;
             return (loopback(uri.getHost()) && uri.getPort() == port) || uri.getRawAuthority().equalsIgnoreCase(URI.create(origin).getRawAuthority());
         } catch (IllegalArgumentException ignored) {
+            // 静默可忽略：URI 非法即非本网关地址，false 是该谓词的既定答案
             return false;
         }
     }

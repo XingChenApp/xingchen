@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -58,7 +60,7 @@ public class EpisodeGroupAdapter extends RecyclerView.Adapter<EpisodeGroupAdapte
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterEpisodeGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterEpisodeGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterEpisodeGroupBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_episode_group_old, parent, false)));
     }
 
     @Override
@@ -66,6 +68,7 @@ public class EpisodeGroupAdapter extends RecyclerView.Adapter<EpisodeGroupAdapte
         Group item = items.get(position);
         holder.binding.text.setText(item.name);
         holder.binding.text.setSelected(item.selected);
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.text.setOnClickListener(v -> listener.onItemClick(item));
     }
 

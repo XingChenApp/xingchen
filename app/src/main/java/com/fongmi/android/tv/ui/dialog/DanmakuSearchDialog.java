@@ -128,7 +128,10 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         Dialog dialog = new Dialog(requireContext());
         if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(createContentView());
+        LinearLayout content = createContentView();
+        dialog.setContentView(content);
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次（本框为代码自建面，无 binding 膨胀点）
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(content);
         dialog.setCanceledOnTouchOutside(true);
         dialog.setOnShowListener(d -> {
             bindEvents();
@@ -137,8 +140,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
             if (autoSearch) keywordView.post(this::search);
             else Util.showKeyboard(keywordView);
         });
-        // 摆位在 show 之前落定（原 onStart 里改宽是出框后再定，会动一下）；
-        // 高仍 WRAP_CONTENT：结果列表自带 maxHeight 上限、到达后才撑高，属内容驱动（账内 C 类点名）
+        // 摆位在 show 之前落定（原 onStart 里改宽是出框后再定，会动一下）；本体高已按 C1 钉死批写死 460dp（见 applyWindow）
         applyWindow(dialog);
         return dialog;
     }
@@ -154,7 +156,10 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         WindowManager.LayoutParams params = new WindowManager.LayoutParams();
         params.copyFrom(window.getAttributes());
         params.width = landscape || Util.isLeanback() ? Math.min((int) (metrics.widthPixels * 0.76f), dp(920)) : Math.min(metrics.widthPixels - dp(32), dp(560));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 本体高写死 460dp（C1 钉死批，只钉高、宽不动：内容实测取两皮较大值——内距 22+24＋标题 28＋搜索行 16+44＋源签行 14+36＋结果区 16＋列表 maxHeight 260，列表内滚；空态恒高为已知代价）
+        params.height = dp(460);
+        // 居中显式落（W4b 项15）：原先只设宽高、居中靠窗默认重力——明写 CENTER，位置不变。
+        params.gravity = Gravity.CENTER;
         window.setAttributes(params);
     }
 
@@ -176,10 +181,12 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
     private LinearLayout createContentView() {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(22), dp(24), dp(24));
+        // 内体换皮（七面工单 B-01，与 DanmakuSearchInputDialog 同口径）：内距按 §3 取 12/14/14，
+        // 根底原深色自绘已摘除、由 onCreateDialog 的 SkinSwap.dialogFrame 接管。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) root.setPadding(dp(14), dp(12), dp(14), dp(14));
+        else { root.setPadding(dp(24), dp(22), dp(24), dp(24)); root.setBackground(round(Color.parseColor("#F226282C"), 10, Color.TRANSPARENT)); } // 磨砂＝b2fbac5e5 基线
         root.setClipChildren(false);
         root.setClipToPadding(false);
-        root.setBackground(round(Color.parseColor("#F226282C"), 10, Color.TRANSPARENT));
         root.addView(createTitleView(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(28)));
         root.addView(createSearchRow(), createTopParams(16));
         root.addView(createSourceScroller(), createTopParams(14));
@@ -190,8 +197,8 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
     private MaterialTextView createTitleView() {
         MaterialTextView title = new MaterialTextView(requireContext());
         title.setText(getString(R.string.danmaku) + getString(R.string.play_search));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(Util.isLeanback() ? 20 : 18);
+        title.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : Color.WHITE);
+        title.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? (Util.isLeanback() ? 16 : 14) : (Util.isLeanback() ? 20 : 18));
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
         return title;
@@ -221,12 +228,12 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         edit.setMaxLines(1);
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE);
         edit.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        edit.setTextColor(Color.WHITE);
-        edit.setHintTextColor(Color.parseColor("#99FFFFFF"));
-        edit.setTextSize(Util.isLeanback() ? 16 : 14);
+        edit.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : Color.WHITE);
+        edit.setHintTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#8B8E94" : "#99FFFFFF"));
+        edit.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? (Util.isLeanback() ? 15 : 13) : (Util.isLeanback() ? 16 : 14));
         edit.setHint(R.string.search_keyword);
-        edit.setPadding(dp(14), 0, dp(14), 0);
-        edit.setBackground(round(Color.parseColor("#263A3C41"), 9, Color.parseColor("#33FFFFFF")));
+        edit.setPadding(dp(com.xingchen.tv.theme.SkinSwap.isSubai() ? 12 : 14), 0, dp(com.xingchen.tv.theme.SkinSwap.isSubai() ? 12 : 14), 0);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) edit.setBackgroundResource(R.drawable.xc_dlg_input_bg); else edit.setBackground(round(Color.parseColor("#263A3C41"), 9, Color.parseColor("#33FFFFFF")));
         return edit;
     }
 
@@ -234,12 +241,12 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         MaterialTextView view = new MaterialTextView(requireContext());
         view.setText(R.string.play_search);
         view.setTextColor(Color.WHITE);
-        view.setTextSize(Util.isLeanback() ? 16 : 14);
+        view.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? (Util.isLeanback() ? 15 : 13) : (Util.isLeanback() ? 16 : 14));
         view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         view.setGravity(Gravity.CENTER);
         view.setClickable(true);
         view.setFocusable(true);
-        view.setBackground(buttonBackground("#FF1A73E8", "#CC1A73E8", 7));
+        view.setBackground(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonBackground("#191A1D", "#191A1D", 10) : buttonBackground("#FF1A73E8", "#CC1A73E8", 7));
         return view;
     }
 
@@ -268,7 +275,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
 
         progress = new CircularProgressIndicator(requireContext());
         progress.setIndeterminate(true);
-        progress.setIndicatorColor(Color.parseColor("#E6FFFFFF"));
+        progress.setIndicatorColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#B8862E" : "#E6FFFFFF"));
         progress.setIndicatorSize(dp(Util.isLeanback() ? 36 : 32));
         progress.setTrackThickness(dp(Util.isLeanback() ? 3 : 2));
         progress.setVisibility(GONE);
@@ -279,8 +286,8 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         empty = new TextView(requireContext());
         empty.setGravity(Gravity.CENTER);
         empty.setText(R.string.error_empty);
-        empty.setTextColor(Color.parseColor("#99FFFFFF"));
-        empty.setTextSize(Util.isLeanback() ? 16 : 14);
+        empty.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#8B8E94" : "#99FFFFFF"));
+        empty.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? (Util.isLeanback() ? 14.5f : 12.5f) : (Util.isLeanback() ? 16 : 14));
         empty.setVisibility(GONE);
         frame.addView(empty, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(Util.isLeanback() ? 96 : 72), Gravity.CENTER));
 
@@ -449,7 +456,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         view.setSingleLine(true);
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        view.setTextSize(Util.isLeanback() ? 15 : 13);
+        view.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? (Util.isLeanback() ? 13.5f : 11.5f) : (Util.isLeanback() ? 15 : 13));
         view.setTextColor(sourceTextColor());
         view.setBackground(sourceBackground());
         view.setClickable(true);
@@ -521,7 +528,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         GradientDrawable focusedDrawable = new GradientDrawable();
         focusedDrawable.setColor(Color.parseColor(focused));
         focusedDrawable.setCornerRadius(dp(radius));
-        focusedDrawable.setStroke(dp(2), Color.WHITE);
+        focusedDrawable.setStroke(dp(2), com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : Color.WHITE);
 
         GradientDrawable normalDrawable = new GradientDrawable();
         normalDrawable.setColor(Color.parseColor(normal));
@@ -533,20 +540,41 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
     }
 
     private Drawable sourceBackground() {
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            GradientDrawable selected = new GradientDrawable();
+            selected.setColor(Color.parseColor("#FF1A73E8"));
+            selected.setCornerRadius(dp(7));
+            selected.setStroke(dp(1), Color.parseColor("#806FA8FF"));
+            GradientDrawable focused = new GradientDrawable();
+            focused.setColor(Color.parseColor("#663A7AFE"));
+            focused.setCornerRadius(dp(7));
+            focused.setStroke(dp(2), Color.WHITE);
+            GradientDrawable normal = new GradientDrawable();
+            normal.setColor(Color.parseColor("#2EFFFFFF"));
+            normal.setCornerRadius(dp(7));
+            normal.setStroke(dp(1), Color.parseColor("#24FFFFFF"));
+            return new android.graphics.drawable.StateListDrawable() {{
+                addState(new int[]{android.R.attr.state_focused, android.R.attr.state_selected}, focused);
+                addState(new int[]{android.R.attr.state_selected}, selected);
+                addState(new int[]{android.R.attr.state_focused}, focused);
+                addState(new int[]{}, normal);
+            }};
+        }
+        // 来源签换皮（B-01，与 DanmakuSearchInputDialog 签同口径）：选中/聚焦＝墨底，闲置＝闲置衬底＋发丝边
         GradientDrawable selected = new GradientDrawable();
-        selected.setColor(Color.parseColor("#FF1A73E8"));
-        selected.setCornerRadius(dp(7));
-        selected.setStroke(dp(1), Color.parseColor("#806FA8FF"));
+        selected.setColor(Color.parseColor("#191A1D"));
+        selected.setCornerRadius(dp(8));
+        selected.setStroke(dp(1), Color.parseColor("#191A1D"));
 
         GradientDrawable focused = new GradientDrawable();
-        focused.setColor(Color.parseColor("#663A7AFE"));
-        focused.setCornerRadius(dp(7));
-        focused.setStroke(dp(2), Color.WHITE);
+        focused.setColor(Color.parseColor("#191A1D"));
+        focused.setCornerRadius(dp(8));
+        focused.setStroke(dp(2), Color.parseColor("#191A1D"));
 
         GradientDrawable normal = new GradientDrawable();
-        normal.setColor(Color.parseColor("#2EFFFFFF"));
-        normal.setCornerRadius(dp(7));
-        normal.setStroke(dp(1), Color.parseColor("#24FFFFFF"));
+        normal.setColor(Color.parseColor("#0D191A1D"));
+        normal.setCornerRadius(dp(8));
+        normal.setStroke(dp(1), Color.parseColor("#17191A1D"));
 
         return new android.graphics.drawable.StateListDrawable() {{
             addState(new int[]{android.R.attr.state_focused, android.R.attr.state_selected}, focused);
@@ -559,7 +587,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
     private ColorStateList sourceTextColor() {
         return new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_selected}, new int[]{android.R.attr.state_focused}, new int[]{}},
-                new int[]{Color.WHITE, Color.WHITE, Color.parseColor("#E6FFFFFF")});
+                new int[]{Color.WHITE, Color.WHITE, Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#5F6267" : "#E6FFFFFF")});
     }
 
     @Override
@@ -645,7 +673,7 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
                 this.text.setSingleLine(true);
                 this.text.setEllipsize(TextUtils.TruncateAt.MARQUEE);
                 this.text.setTextSize(Util.isLeanback() ? 16 : 14);
-                this.text.setTextColor(Color.parseColor("#E6FFFFFF"));
+                if (com.xingchen.tv.theme.SkinSwap.isSubai()) this.text.setTextColor(rowTextColor()); else this.text.setTextColor(Color.parseColor("#E6FFFFFF"));
                 this.text.setClickable(true);
                 this.text.setFocusable(true);
                 this.text.setOnClickListener(this);
@@ -666,9 +694,14 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
         }
 
         private static Drawable rowBackground(Context context, boolean selected) {
-            GradientDrawable selectedDrawable = row(Color.parseColor("#2E1A73E8"), Color.parseColor("#801A73E8"), context);
-            GradientDrawable focusedDrawable = row(Color.parseColor("#333A7AFE"), Color.WHITE, context);
-            GradientDrawable normalDrawable = row(Color.parseColor("#18FFFFFF"), Color.parseColor("#24FFFFFF"), context);
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+                // 素白：结果行只换底衬——金线双框 xc_chip_twin_bg（state_selected 出两态，bind 已 setSelected）；
+                // 行内字色 rowTextColor 一字不动（照节目单条目换双框的前例：只换底衬）。
+                return androidx.core.content.ContextCompat.getDrawable(context, R.drawable.xc_chip_twin_bg);
+            }
+            GradientDrawable selectedDrawable = rowOld(Color.parseColor("#2E1A73E8"), Color.parseColor("#801A73E8"), context);
+            GradientDrawable focusedDrawable = rowOld(Color.parseColor("#333A7AFE"), Color.WHITE, context);
+            GradientDrawable normalDrawable = rowOld(Color.parseColor("#18FFFFFF"), Color.parseColor("#24FFFFFF"), context);
             return new android.graphics.drawable.StateListDrawable() {{
                 addState(new int[]{android.R.attr.state_focused}, focusedDrawable);
                 addState(new int[]{android.R.attr.state_selected}, selectedDrawable);
@@ -676,7 +709,13 @@ public final class DanmakuSearchDialog extends DialogFragment implements Callbac
             }};
         }
 
-        private static GradientDrawable row(int color, int stroke, Context context) {
+        private static ColorStateList rowTextColor() {
+            return new ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_focused}, new int[]{android.R.attr.state_selected}, new int[]{}},
+                    new int[]{Color.WHITE, Color.parseColor("#191A1D"), Color.parseColor("#191A1D")});
+        }
+
+        private static GradientDrawable rowOld(int color, int stroke, Context context) {
             GradientDrawable drawable = new GradientDrawable();
             drawable.setColor(color);
             drawable.setCornerRadius(dp(context, 7));

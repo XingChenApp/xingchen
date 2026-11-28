@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分类排右端钮占位图标候选①「三横线列表」（稿 §4）：三横线＋左列三圆点，
+     stroke-width 2、圆角线头，墨色 #191A1D。候选定版后只换此资源。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M9.5,6h11M9.5,12h11M9.5,18h11"
+        android:strokeWidth="2"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4,6h0.01M4,12h0.01M4,18h0.01"
+        android:strokeWidth="3"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round" />
+</vector>

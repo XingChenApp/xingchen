@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 页面底·素白（中央令牌）：清冷白纵向渐变 #FCFCFD→#F4F5F7→#EFF0F3
+     （2026-11-24 换乙定版：他亲令页底整体由暖柔白换清冷白，顶栏与底栏不动）。
+     只在素白档被引用：SkinSwap.pageBackground／pageBackgroundFixed（素白支）、
+     HomeActivity 容器舞台底（素白门控）。磨砂档零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#FCFCFD"
+        android:centerColor="#F4F5F7"
+        android:endColor="#EFF0F3"
+        android:type="linear" />
+</shape>

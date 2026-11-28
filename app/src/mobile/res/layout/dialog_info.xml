@@ -2,8 +2,12 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/xc_dialog_light"
     android:fillViewport="true"
-    android:padding="24dp">
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="14dp">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -16,16 +20,23 @@
             android:layout_height="wrap_content"
             android:ellipsize="middle"
             android:linksClickable="false"
-            android:textColor="#121417"
-            android:textSize="20sp" />
+            android:textColor="#191A1D"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:background="#17191A1D" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="#101216"
-            android:textSize="14sp" />
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/url"
@@ -34,8 +45,8 @@
             android:layout_marginTop="8dp"
             android:autoLink="all"
             android:linksClickable="false"
-            android:textColor="#174EA6"
-            android:textSize="14sp" />
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 </androidx.core.widget.NestedScrollView>

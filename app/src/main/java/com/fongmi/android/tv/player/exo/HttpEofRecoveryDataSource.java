@@ -123,6 +123,7 @@ final class HttpEofRecoveryDataSource implements DataSource {
         try {
             upstream.close();
         } catch (IOException ignored) {
+            // 可忽略：重连前关旧流失败不挡随后按当前位置重开，重开失败会以 IOException 冒出。
         }
         long remaining = remainingLength();
         DataSpec retrySpec = remaining == C.LENGTH_UNSET ? dataSpec.subrange(bytesRead) : dataSpec.subrange(bytesRead, remaining);

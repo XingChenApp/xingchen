@@ -52,12 +52,31 @@ public final class ReadingProxy {
     /** 图片/音频 URL 的 host 登记（供 Glide/Exo 等无打点线程认领）。 */
     public static void recordUrls(List<String> urls, ReadingSession s) {
         String[] own = ownership(s);
-        if (own != null) ReadingProxyGate.recordUrls(urls, own[0], own[1]);
+        if (own != null) {
+            retirePreviousOwners(own);
+            ReadingProxyGate.recordUrls(urls, own[0], own[1]);
+        }
     }
 
     /** 单个 URL 的 host 登记。 */
     public static void recordUrl(String url, ReadingSession s) {
         String[] own = ownership(s);
-        if (own != null) ReadingProxyGate.recordUrl(url, own[0], own[1]);
+        if (own != null) {
+            retirePreviousOwners(own);
+            ReadingProxyGate.recordUrl(url, own[0], own[1]);
+        }
+    }
+
+    /**
+     * 切源断代：book/py/js 阅读会话单活——本会话一开始登记，同 kind 下
+     * 其它来源（上一个会话的源）的认领全部作废，不等 10 分钟 TTL。
+     * hk 会话不在此列：海阔多规则同刻登记是正形（聚合搜索），其认领
+     * 只由换源成功点的显式作废与 TTL 管。
+     */
+    private static void retirePreviousOwners(String[] own) {
+        String kind = own[0];
+        if ("book".equals(kind) || "py".equals(kind) || "js".equals(kind)) {
+            ReadingProxyGate.invalidateKindExcept(kind, own[1]);
+        }
     }
 }

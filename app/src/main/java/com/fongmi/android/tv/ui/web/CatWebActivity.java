@@ -330,6 +330,8 @@ public class CatWebActivity extends AppCompatActivity {
                 if (parent instanceof android.view.ViewGroup) ((android.view.ViewGroup) parent).removeView(webView);
                 webView.destroy();
             } catch (Throwable ignored) {
+                // 可忽略：销毁期拆 WebView 的拆除动作，其后 webView 置 null，
+                // 失败无后续使用者。
             }
             webView = null;
         }

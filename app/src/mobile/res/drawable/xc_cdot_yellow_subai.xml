@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 字幕颜色点·素白（B 稿 .cdot）：26dp 圆点，填充稿值 #F5D90A；只供素白布局/素白支引用，磨砂零引用（磨砂仍用 xc_color_*）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#F5D90A" />
+</shape>

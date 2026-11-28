@@ -124,6 +124,7 @@ public class DanDanPlayApi {
                 }
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("DanDanPlayApi", "plain transport failed url=" + url, ignored);
         }
         return null;
     }
@@ -207,6 +208,7 @@ public class DanDanPlayApi {
                         writeXml(file, comments);
                     }
                 } catch (Throwable ignored) {
+                    android.util.Log.e("DanDanPlayApi", "download danmaku parse/write failed episodeId=" + episodeId, ignored);
                     file = null;
                 }
             }

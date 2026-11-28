@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 金线双框选择签·未选态（2026-11-24 他定稿）：白底圆角 11dp、外圈 1dp 浅灰边
+     #B9BDC4、内贴 1dp 金线 #C6A15B（衬 1dp 白隙）。与 xc_home_twin_frame 同族：
+     外线＋衬隙＋金线的叠画次序一致，只是签体量小、灰边用浅灰不用深线。
+     只在素白档被引用（各签布局的素白份），磨砂零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="11dp" />
+            <solid android:color="#FFFFFF" />
+            <stroke android:width="1dp" android:color="#B9BDC4" />
+        </shape>
+    </item>
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="9dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#C6A15B" />
+        </shape>
+    </item>
+</layer-list>

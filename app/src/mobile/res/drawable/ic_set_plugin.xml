@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页·插件：拼图块（稿设置行 svg，单 path 拼图轮廓，线宽 1.7、圆头圆角） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="21dp"
+    android:height="21dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,6h4c0,-1.8 1,-2.6 2,-2.6s2,0.8 2,2.6h4v4c1.8,0 2.6,1 2.6,2s-0.8,2 -2.6,2v4H6z"
+        android:strokeWidth="1.7"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

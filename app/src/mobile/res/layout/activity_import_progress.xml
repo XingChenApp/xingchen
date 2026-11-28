@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ImportActivity 的 py 导入进行中呈现：透明底上只出一张居中卡，
+     卡的宽高写死（232dp×128dp）、居中靠 layout_gravity，不许靠系统自适应算。
+     皮用星辰本体浅面毛玻璃（shape_dialog_glass_white_panel，与本体弹窗同款），
+     文案只写状态「正在导入」，不加介绍性文字。
+     B 稿 20 节素白支（ImportActivity.showImporting 在 isSubai() 时换面/改宽）：
+     卡面换 xc_import_card_subai、宽改写死 308dp（稿卡宽＝屏宽－左右 26dp×2，
+     代入 360dp 基准屏直算），并亮出下方文件名行（稿 .ic-s：文件名＋导完自动打开）；
+     磨砂支本布局原样、文件名行恒 GONE。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/import_progress_card"
+        android:layout_width="232dp"
+        android:layout_height="128dp"
+        android:layout_gravity="center"
+        android:background="@drawable/shape_dialog_glass_white_panel"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="正在导入"
+            android:textColor="#121417"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/import_progress_file"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:gravity="center"
+            android:textColor="#5F6267"
+            android:textSize="12.5sp"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+</FrameLayout>

@@ -56,6 +56,8 @@ public class MpvConfigHistoryDialog extends BaseAlertDialog implements MpvConfig
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         adapter = new MpvConfigHistoryAdapter(MpvConfigStore.historyLabels(target), this);
         binding.recycler.setItemAnimator(null);
         binding.recycler.setHasFixedSize(false);
@@ -98,8 +100,8 @@ public class MpvConfigHistoryDialog extends BaseAlertDialog implements MpvConfig
         Window window = dialog.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
         boolean land = ResUtil.isLand(requireContext());
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * (land ? 0.5f : 0.84f)), ResUtil.dp2px(520));
-        params.width = Math.max(width, ResUtil.dp2px(320));
+        // 宽写死 320dp（C1 钉死批：原公式 max(min(屏宽×(横0.5/竖0.84), 520dp), 320dp)，360dp 竖屏 min=302 被下限抬到 320；高 WRAP 登记）
+        params.width = ResUtil.dp2px(320);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

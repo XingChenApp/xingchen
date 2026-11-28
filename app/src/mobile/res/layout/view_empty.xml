@@ -1,26 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 空态件·素白（新稿 .emptybox）：简笔图标＋标题＋副文案，无动画大图、无深色小片。
+     磨砂份在 view_empty_old.xml（原整件逐值不动）。根类型与 @id/text 类型与磨砂份全等，
+     ViewEmptyBinding.bind 两份通用；副文案无 id（不进 Binding——两份 id 必须全等），
+     以 tag="empty_subtext" 为供值点，消费页按 tag 填字（ProgressLayout.TAG_EMPTY_SUB）。 -->
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:gravity="center"
     android:orientation="vertical"
+    android:paddingLeft="32dp"
+    android:paddingTop="52dp"
+    android:paddingRight="32dp"
     android:translationY="-40dp">
 
-    <com.airbnb.lottie.LottieAnimationView
-        android:layout_width="160dp"
-        android:layout_height="180dp"
-        app:lottie_autoPlay="true"
-        app:lottie_loop="true"
-        app:lottie_rawRes="@raw/empty" />
+    <ImageView
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:contentDescription="@null"
+        android:src="@drawable/xc_ic_empty_box" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/shape_scrim_chip"
+        android:layout_marginTop="14dp"
         android:text="@string/error_empty"
-        android:textColor="@color/white"
-        android:textSize="16sp" />
+        android:textColor="#191A1D"
+        android:textSize="14.5sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:gravity="center"
+        android:lineSpacingMultiplier="1.65"
+        android:tag="empty_subtext"
+        android:textColor="#5F6267"
+        android:textSize="12.5sp" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

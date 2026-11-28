@@ -148,6 +148,30 @@ public class LocalTrackMeta {
         return title.substring(0, cut).trim();
     }
 
+    /**
+     * 「歌手 - 歌名」合体形拆分（摄入层补歌手用，如实拆分、不编造）：按首个
+     * " - "／" – "／" — " 分隔（与 CloudMusicSource.parseFileName 的拆分
+     * 口径一致），两侧都非空才拆；拆不动返回 null——调用方原样保留标题、
+     * 歌手留空。只拆不清洗：括号/序号等其余形态不在此动。
+     * @return {歌名, 歌手} 或 null
+     */
+    public static String[] splitArtistTitle(String name) {
+        if (name == null) return null;
+        String base = name.trim();
+        if (base.isEmpty()) return null;
+        String[] seps = {" - ", " \u2013 ", " \u2014 "};
+        for (String sep : seps) {
+            int idx = base.indexOf(sep);
+            if (idx <= 0) continue;
+            if (idx + sep.length() >= base.length()) return null;
+            String left = base.substring(0, idx).trim();
+            String right = base.substring(idx + sep.length()).trim();
+            if (left.isEmpty() || right.isEmpty()) return null;
+            return new String[]{right, left};
+        }
+        return null;
+    }
+
     /** 标题形态（去重保序）：清洗 → 去括号 → 核心段 */
     public static List<String> titleForms(String title) {
         List<String> out = new ArrayList<>();

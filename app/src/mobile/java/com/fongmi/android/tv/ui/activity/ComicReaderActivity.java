@@ -125,6 +125,7 @@ public class ComicReaderActivity extends AppCompatActivity {
                         .findFirstVisibleItemPosition());
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ComicReaderActivity", "ComicReaderActivity.applyLayoutManager failed", ignored);
         }
         androidx.recyclerview.widget.RecyclerView.LayoutManager lm;
         if (horizontal) {
@@ -634,6 +635,7 @@ public class ComicReaderActivity extends AppCompatActivity {
         try {
             com.fongmi.android.tv.read.ReadingProxy.recordUrls(out, session);
         } catch (Throwable ignored) {
+            android.util.Log.e("ComicReaderActivity", "ComicReaderActivity.loadChapter failed", ignored);
         }
         return out;
     }
@@ -684,6 +686,7 @@ public class ComicReaderActivity extends AppCompatActivity {
                 }
                 if (allImage) return segs;
             } catch (Throwable ignored) {
+                android.util.Log.e("ComicReaderActivity", "ComicReaderActivity.loadChapter failed", ignored);
             }
         }
         // 2d. 聚阅子源：章节自带 @rule= 续段码，走续段求值口取图
@@ -713,6 +716,7 @@ public class ComicReaderActivity extends AppCompatActivity {
                     }
                 }
             } catch (Throwable ignored) {
+                android.util.Log.e("ComicReaderActivity", "ComicReaderActivity.loadChapter failed", ignored);
             }
         }
         // Legado 书源：按书源规则取图片
@@ -722,6 +726,7 @@ public class ComicReaderActivity extends AppCompatActivity {
                         com.fongmi.android.tv.legado.LegadoReading.fetchImages(session.legadoKey, ch.url);
                 if (list != null && !list.isEmpty()) return new ArrayList<>(list);
             } catch (Throwable ignored) {
+                android.util.Log.e("ComicReaderActivity", "ComicReaderActivity.loadChapter failed", ignored);
             }
         }
         return new ArrayList<>();
@@ -780,6 +785,7 @@ public class ComicReaderActivity extends AppCompatActivity {
             LinearLayoutManager lm = (LinearLayoutManager) rv.getLayoutManager();
             return Math.max(0, lm.findFirstVisibleItemPosition());
         } catch (Throwable t) {
+            android.util.Log.e("ComicReaderActivity", "ComicReaderActivity.currentPage failed", t);
             return 0;
         }
     }
@@ -832,6 +838,7 @@ public class ComicReaderActivity extends AppCompatActivity {
                 if (p < images.size()) ImgUtil.preload(this, images.get(p), sessionPageUrl(), session.playHeaders);
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ComicReaderActivity", "ComicReaderActivity.preloadAhead failed", ignored);
         }
     }
 

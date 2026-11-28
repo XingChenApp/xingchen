@@ -8,14 +8,14 @@ import android.util.AttributeSet;
 import android.view.View;
 
 /**
- * 音乐迷你条封面外圈进度环（从零重写）：满框画环——浅色轨道＋红色进度弧，
+ * 音乐迷你条封面外圈进度环（从零重写）：满框画环——浅色轨道＋深墨进度弧，
  * 进度由 ListenMiniBar 每 500ms 现拉位置喂 setFraction。
  * 无进度（duration<=0）时 fraction=0，只剩轨道，不编假进度。
  */
 public class HomeProgressRingView extends View {
 
     private static final int TRACK_COLOR = 0x1A000000;
-    private static final int PROGRESS_COLOR = 0xFFFA243C;
+    private static final int PROGRESS_COLOR = 0xFF17181C; // 2026-11-25 他令改深：原白弧（2026-11-23 黑白配）在素白浅面上看不清，换深墨；轨道不动
 
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint progressPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

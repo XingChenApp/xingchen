@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 界面设置页·素白平铺行底（本页专属）：透明底＋底边 1dp 发丝线 rgba(25,26,29,.09)，
+     线自左 20dp 起（与行内文字左缘齐，照 B 稿 .srow::after left:20/right:0），
+     不用多页共用的 xc_row_hairline_b（那件线是全幅的）。仅 activity_ui_settings（素白）引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item
+        android:left="20dp"
+        android:gravity="bottom"
+        android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#17191A1D" />
+        </shape>
+    </item>
+</layer-list>

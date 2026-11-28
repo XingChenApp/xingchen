@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -54,13 +56,14 @@ public class TitleAdapter extends RecyclerView.Adapter<TitleAdapter.ViewHolder> 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterTitleBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterTitleBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterTitleBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_title_old, parent, false)));
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         MediaEdition item = mItems.get(position);
         holder.binding.text.setSelected(item.selected);
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.text.setText(item.label + " [" + Util.format(builder, formatter, item.durationUs / 1000) + "]");
     }
 

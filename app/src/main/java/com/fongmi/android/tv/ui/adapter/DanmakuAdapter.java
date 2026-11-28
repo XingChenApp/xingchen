@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -55,7 +57,7 @@ public class DanmakuAdapter extends RecyclerView.Adapter<DanmakuAdapter.ViewHold
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterDanmakuBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterDanmakuBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterDanmakuBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_danmaku_old, parent, false)));
     }
 
     @Override
@@ -63,6 +65,7 @@ public class DanmakuAdapter extends RecyclerView.Adapter<DanmakuAdapter.ViewHold
         Danmaku item = mItems.get(position);
         holder.binding.text.setText(item.getName());
         holder.binding.text.setSelected(item.isSelected());
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener {

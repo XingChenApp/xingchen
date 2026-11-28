@@ -108,7 +108,9 @@ public class DownloadTaskAdapter extends RecyclerView.Adapter<DownloadTaskAdapte
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_download_task, parent, false);
+        // 双布局按态选（照 HistoryAdapter 先例）：素白＝现行 item_download_task（平铺行）；
+        // 磨砂＝item_download_task_old（改前逐字）。两布局 id/类型逐个全等。
+        View view = LayoutInflater.from(parent.getContext()).inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.item_download_task : R.layout.item_download_task_old, parent, false);
         return new Holder(view);
     }
 
@@ -190,8 +192,20 @@ public class DownloadTaskAdapter extends RecyclerView.Adapter<DownloadTaskAdapte
         }
     }
 
-    /** 状态行颜色（DL3-5）：完成/出错两态着色，其余回布局默认 #1B2431 */
+    /** 状态行颜色（DL3-5）：完成/出错两态着色，其余回布局默认色。
+     * 素白支照 B 稿 02 色板：完成 --ok #3D8B4F、出错 --danger #C0392B、其余回素白行副文案 #8B8E94；
+     * 磨砂支维持基线三值一字不动。 */
     private static int statusColor(int status) {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            switch (status) {
+                case DownloadTask.STATUS_COMPLETED:
+                    return 0xFF3D8B4F;
+                case DownloadTask.STATUS_ERROR:
+                    return 0xFFC0392B;
+                default:
+                    return 0xFF8B8E94;
+            }
+        }
         switch (status) {
             case DownloadTask.STATUS_COMPLETED:
                 return 0xFF2E7D32;
@@ -208,22 +222,34 @@ public class DownloadTaskAdapter extends RecyclerView.Adapter<DownloadTaskAdapte
         if (!(context instanceof FragmentActivity)) return;
         FragmentActivity activity = (FragmentActivity) context;
         if (activity.isFinishing()) return;
-        View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_download_info, null);
+        View dialogView = LayoutInflater.from(activity).inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.dialog_download_info : R.layout.dialog_download_info_old, null);
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(dialogView);
         android.widget.TextView tvTitle = dialogView.findViewById(R.id.tv_title);
         if (tvTitle != null) tvTitle.setText("下载出错");
         android.widget.TextView tvMessage = dialogView.findViewById(R.id.tv_message);
         if (tvMessage != null) tvMessage.setText(task.getStatusText());
         AlertDialog dialog = new AlertDialog.Builder(activity).setView(dialogView).create();
         dialogView.findViewById(R.id.btn_ok).setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
+        // 尺寸在 show 之前落定（W6 补漏 2026-11-24 口径）：原先 show 后才钉宽、
+        // 高不落定——首帧先按系统宽出框再缩、且高随系统自适应。现：宽写死 320dp；
+        // 高按终宽实测窗面后写死；出错全文可能很长——实测高超上限（屏高减上下
+        // 各 48dp）即钉死为上限。正文滚动已改由布局承接（dialog_download_info
+        // 两份同构：tv_message 在 ScrollView 内、0dp＋weight 承接封顶高、确认钮
+        // 钉框底恒可见），正文自身不再挂 ScrollingMovementMethod。两皮同量法。
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             WindowManager.LayoutParams params = window.getAttributes();
             params.gravity = android.view.Gravity.CENTER;
             params.width = (int) (320 * activity.getResources().getDisplayMetrics().density);
+            android.view.View decor = window.getDecorView();
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            int cap = activity.getResources().getDisplayMetrics().heightPixels - (int) (96 * activity.getResources().getDisplayMetrics().density);
+            params.height = Math.min(decor.getMeasuredHeight(), cap);
             window.setAttributes(params);
         }
+        dialog.show();
     }
 
     /** 行点击＝钮点击同口：下载中/等待暂停、暂停/出错继续、已完成打开播放 */
@@ -276,7 +302,8 @@ public class DownloadTaskAdapter extends RecyclerView.Adapter<DownloadTaskAdapte
         if (!(context instanceof FragmentActivity)) return;
         FragmentActivity activity = (FragmentActivity) context;
         if (activity.isFinishing()) return;
-        View dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_download_delete_confirm, null);
+        View dialogView = LayoutInflater.from(activity).inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.dialog_download_delete_confirm : R.layout.dialog_download_delete_confirm_old, null);
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(dialogView);
         AlertDialog dialog = new AlertDialog.Builder(activity).setView(dialogView).create();
         dialogView.findViewById(R.id.btn_cancel).setOnClickListener(v -> dialog.dismiss());
         dialogView.findViewById(R.id.btn_delete).setOnClickListener(v -> {
@@ -284,15 +311,22 @@ public class DownloadTaskAdapter extends RecyclerView.Adapter<DownloadTaskAdapte
             Notify.show("已删除");
             dialog.dismiss();
         });
-        dialog.show();
+        // 尺寸在 show 之前落定（W6 补漏 2026-11-24 口径）：原先 show 后才钉宽、
+        // 高不落定。现：宽写死 320dp；高按终宽实测窗面后写死为该实测值（短框
+        // 定高、文案恒定），连同居中在 show 前一次落定。两皮同量法。
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             WindowManager.LayoutParams params = window.getAttributes();
             params.gravity = android.view.Gravity.CENTER;
             params.width = (int) (320 * activity.getResources().getDisplayMetrics().density);
+            android.view.View decor = window.getDecorView();
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            params.height = decor.getMeasuredHeight();
             window.setAttributes(params);
         }
+        dialog.show();
     }
 
     /** 已完成：APK 交系统安装器安装（下载器要支持下 APK 装应用，送进视频播放器装不上）；

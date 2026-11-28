@@ -272,32 +272,35 @@ public class DownloadManager {
      */
     public DownloadTask add(String url, String name, Map<String, String> headers,
                             String pic, String qualityName, long variantBandwidth) {
-        return addInternal(url, name, headers, pic, qualityName, variantBandwidth, true);
+        return addInternal(url, name, headers, pic, qualityName, variantBandwidth, true, null);
     }
 
     /**
      * 音乐侧专用入口：不走同 url 去重。音乐有自己的 pending 账与去重
      * （MusicDownloadStore 只查在途三态），已完成的歌再下一次是它的
      * 正常流程；下载列表的「已下载过」口径不许压到音乐头上。落盘与
-     * 队列与 add 同路。
+     * 队列与 add 同路。入队即打 OWNER_MUSIC 域标记：引擎共用、名单分域，
+     * 本体下载列表/计数/容量清理按标记跳过，不许串进本体那边。
      */
     public DownloadTask addDirect(String url, String name, Map<String, String> headers) {
-        return addInternal(url, name, headers, null, null, 0, false);
+        return addInternal(url, name, headers, null, null, 0, false, DownloadTask.OWNER_MUSIC);
     }
 
     private DownloadTask addInternal(String url, String name, Map<String, String> headers,
-                                     String pic, String qualityName, long variantBandwidth, boolean dedupe) {
+                                     String pic, String qualityName, long variantBandwidth, boolean dedupe,
+                                     String owner) {
         if (url == null || url.isEmpty()) {
             Notify.show("下载链接为空");
             return null;
         }
         synchronized (addLock) {
-            return addLocked(url, name, headers, pic, qualityName, variantBandwidth, dedupe);
+            return addLocked(url, name, headers, pic, qualityName, variantBandwidth, dedupe, owner);
         }
     }
 
     private DownloadTask addLocked(String url, String name, Map<String, String> headers,
-                                   String pic, String qualityName, long variantBandwidth, boolean dedupe) {
+                                   String pic, String qualityName, long variantBandwidth, boolean dedupe,
+                                   String owner) {
         restore();
         for (DownloadTask existing : dedupe ? tasks.values() : java.util.Collections.<DownloadTask>emptyList()) {
             if (!url.equals(existing.getUrl())) continue;
@@ -330,6 +333,7 @@ public class DownloadManager {
         Context context = App.get();
         if (name == null || name.isEmpty()) name = guessFileName(url);
         DownloadTask task = new DownloadTask(url, name);
+        task.setOwner(owner);
         task.setHeaders(DownloadStore.copyHeaders(headers));
         task.setPic(pic);
         task.setQualityName(qualityName);
@@ -839,13 +843,19 @@ public class DownloadManager {
 
     /** 件 8：占用总量公开口（下载页副行「占用 X」用；含文件 stat，只许后台线程调） */
     public long totalUsageBytes() {
-        return totalUsage();
+        return totalUsage(false);
+    }
+
+    /** 本体口径占用（不含音乐任务的文件）：下载页计数已按域过滤，占用同口径才对得上 */
+    public long totalUsageBytesExcludingMusic() {
+        return totalUsage(true);
     }
 
     /** 占用总量（按记录算，不全盘扫目录——孤儿文件不计入、不归它管） */
-    private long totalUsage() {
+    private long totalUsage(boolean excludeMusic) {
         long sum = 0;
         for (DownloadTask task : tasks.values()) {
+            if (excludeMusic && task.isMusicOwned()) continue;
             if (task.getStatus() == DownloadTask.STATUS_COMPLETED
                     || task.getStatus() == DownloadTask.STATUS_DOWNLOADING
                     || task.getStatus() == DownloadTask.STATUS_PAUSED
@@ -871,10 +881,13 @@ public class DownloadManager {
             try {
                 java.util.List<String> cleaned = new java.util.ArrayList<>();
                 long freed = 0;
-                while (totalUsage() > limit) {
+                // 容量口径只算本体：音乐的文件不占本体的上限、本体的清理也永不许
+                // 挑到音乐的已完成任务（删了它音乐下载名单就剩空壳记录）。
+                while (totalUsage(true) > limit) {
                     DownloadTask victim = null;
                     long victimActivity = Long.MAX_VALUE;
                     for (DownloadTask task : tasks.values()) {
+                        if (task.isMusicOwned()) continue;
                         if (task.getStatus() != DownloadTask.STATUS_COMPLETED) continue;
                         if (task.getFilePath() == null || !new File(task.getFilePath()).exists()) continue;
                         long activity = Math.max(task.getFinishTime(), task.getLastPlayTime());
@@ -1083,6 +1096,7 @@ public class DownloadManager {
                 }
             }
         } catch (Exception ignored) {}
+            // 静默可忽略：文件名推导失败即用时间戳名兜底，下载目标文件仍唯一可用
         return "video_" + System.currentTimeMillis();
     }
 
@@ -1097,6 +1111,7 @@ public class DownloadManager {
                 }
             }
         } catch (Exception ignored) {}
+            // 静默可忽略：扩展名推导失败即 .mp4 缺省，文件内容与下载结果不受影响
         return ".mp4";
     }
 

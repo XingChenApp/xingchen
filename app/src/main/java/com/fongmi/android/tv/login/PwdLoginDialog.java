@@ -11,13 +11,15 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -42,8 +44,10 @@ public class PwdLoginDialog extends DialogFragment {
     private EditText etAccount;
     private EditText etPassword;
     private TextView tvStatus;
+    private ScrollView statusScroll;
     private MaterialButton btnLogin;
     private LoginManager.LoginCallback callback;
+    private boolean subai;
     private volatile boolean stopped;
     private volatile boolean callbackFired;
     private Thread worker;
@@ -91,10 +95,13 @@ public class PwdLoginDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.max(dp(300), Math.min(metrics.widthPixels - dp(48), dp(400)));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 宽两皮同钉 320dp（W2 件3：素白支原已钉 320，磨砂支原公式 max(300,min(屏宽-48,400)) 改同值写死）
+        params.width = dp(320);
+        // 高写死 312dp（C1 钉死批，只钉高、宽不动：内距 18+18＋头行 36＋提示 4+20+14＋账号 48＋密码 10+48＋状态 14+20+16＋钮行 46；状态文案按单行 20dp 计）
+        // 换态口径（2026-11-24）：状态长句折行增高改由中段滚动区吸收（见 createContentView），
+        // 钮行钉底恒在框内，312 钉值不变、不许靠窗高单值把第二态（长失败文案）裁掉。
+        params.height = dp(312);
         params.gravity = Gravity.CENTER;
         window.setAttributes(params);
     }
@@ -115,26 +122,39 @@ public class PwdLoginDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(18));
-        root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
+        subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        // 素白支：框走素白框资源；磨砂支维持 LoginGlassDrawable 深玻璃一字不动（三家共用逻辑不动）
+        if (subai) root.setBackgroundResource(R.drawable.xc_dlg_frame_subai);
+        else root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
 
         root.addView(createHeader(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)));
 
+        // 中段（提示＋两输入行＋状态）装进权重滚动区、钮行钉在根底（换态口径，
+        // 与扫码框同法）：单行状态时中段自然高恰满权重区、画面与改前一字不变；
+        // 状态长句折行增高时超出部分在区内滚，钮行恒在框内。
+        statusScroll = new ScrollView(requireContext());
+        statusScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout mid = new LinearLayout(requireContext());
+        mid.setOrientation(LinearLayout.VERTICAL);
+        statusScroll.addView(mid, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(statusScroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
         TextView hint = new TextView(requireContext());
         hint.setText("输入 115 账号和密码登录");
-        hint.setTextColor(Color.parseColor("#B3FFFFFF"));
+        hint.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         hint.setTextSize(14);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hintParams.setMargins(0, dp(4), 0, dp(14));
-        root.addView(hint, hintParams);
+        mid.addView(hint, hintParams);
 
         etAccount = input("手机号 / 邮箱 / 账号", InputType.TYPE_CLASS_TEXT, EditorInfo.IME_ACTION_NEXT);
-        root.addView(etAccount, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+        mid.addView(etAccount, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
 
         etPassword = input("密码", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, EditorInfo.IME_ACTION_DONE);
         LinearLayout.LayoutParams pwdParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         pwdParams.setMargins(0, dp(10), 0, 0);
-        root.addView(etPassword, pwdParams);
+        mid.addView(etPassword, pwdParams);
         etPassword.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 doLogin();
@@ -145,12 +165,12 @@ public class PwdLoginDialog extends DialogFragment {
 
         tvStatus = new TextView(requireContext());
         tvStatus.setText("");
-        tvStatus.setTextColor(Color.parseColor("#B3FFFFFF"));
+        tvStatus.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         tvStatus.setTextSize(14);
         tvStatus.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         statusParams.setMargins(0, dp(14), 0, dp(16));
-        root.addView(tvStatus, statusParams);
+        mid.addView(tvStatus, statusParams);
 
         root.addView(createButtonRow(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return root;
@@ -159,21 +179,22 @@ public class PwdLoginDialog extends DialogFragment {
     private EditText input(String hint, int inputType, int imeOptions) {
         EditText et = new EditText(requireContext());
         et.setHint(hint);
-        et.setHintTextColor(Color.parseColor("#80FFFFFF"));
-        et.setTextColor(Color.WHITE);
+        et.setHintTextColor(Color.parseColor(subai ? "#8B8E94" : "#80FFFFFF"));
+        et.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
         et.setTextSize(15);
         et.setSingleLine(true);
         et.setInputType(inputType);
         et.setImeOptions(imeOptions);
         et.setPadding(dp(14), 0, dp(14), 0);
-        et.setBackground(round(Color.parseColor("#3A3F45"), 12));
+        if (subai) et.setBackgroundResource(R.drawable.xc_dlg_input_bg);
+        else et.setBackground(round(Color.parseColor("#3A3F45"), 12));
         return et;
     }
 
     private LinearLayout createHeader() {
         TextView title = new TextView(requireContext());
         title.setText("115 · 账号密码");
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
@@ -227,13 +248,15 @@ public class PwdLoginDialog extends DialogFragment {
         b.setCornerRadius(dp(12));
         b.setStrokeWidth(dp(1));
         if (primary) {
-            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#0B57D0")));
+            // 素白主钮：稿 .dbtns .pri 墨底白字；磨砂维持基线蓝
+            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(subai ? "#191A1D" : "#0B57D0")));
             b.setTextColor(Color.WHITE);
-            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#0B57D0")));
+            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor(subai ? "#191A1D" : "#0B57D0")));
         } else {
-            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#3A3F45")));
-            b.setTextColor(Color.WHITE);
-            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#5A626E")));
+            // 素白闲置钮：稿 .dbtns 浅底墨字；磨砂维持基线深卡白字
+            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(subai ? "#0D191A1D" : "#3A3F45")));
+            b.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
+            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor(subai ? "#21191A1D" : "#5A626E")));
         }
         return b;
     }
@@ -252,7 +275,7 @@ public class PwdLoginDialog extends DialogFragment {
         b.setInsetBottom(0);
         b.setCornerRadius(dp(18));
         b.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        b.setTextColor(Color.parseColor("#B3FFFFFF"));
+        b.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         b.setStrokeWidth(0);
         return b;
     }
@@ -314,7 +337,9 @@ public class PwdLoginDialog extends DialogFragment {
     private void setStatus(String text, boolean ok) {
         if (tvStatus == null) return;
         tvStatus.setText(text);
-        tvStatus.setTextColor(Color.parseColor(ok ? "#7ED492" : "#B3FFFFFF"));
+        tvStatus.setTextColor(Color.parseColor(ok ? (subai ? "#3D8B4F" : "#7ED492") : (subai ? "#5F6267" : "#B3FFFFFF")));
+        // 状态折行时滚到底亮最新行（单行时滚动区无行程、此调用无副作用）
+        if (statusScroll != null) statusScroll.post(() -> statusScroll.fullScroll(View.FOCUS_DOWN));
     }
 
     private String safeMsg(Exception e) {

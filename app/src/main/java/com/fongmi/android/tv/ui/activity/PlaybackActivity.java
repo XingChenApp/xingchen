@@ -429,6 +429,8 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
             onControllerReady(mController);
             mController.addListener(this);
         } catch (Exception ignored) {
+            // 控制器接线失败必须留痕：静默吞掉会让播放控制面无声缺失、无从排查。
+            Log.e("PlaybackActivity", "onControllerConnected failed, controller wiring incomplete", ignored);
         }
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-flow", "controller connected cost=%dms key=%s", System.currentTimeMillis() - start, getPlaybackKey());
     }
@@ -1006,6 +1008,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
                 if (mController != null) mController.pause();
                 else if (mService != null) player().pause();
             } catch (Throwable ignored) {
+                Log.e("PlaybackActivity", "onPause playback capture/pause failed", ignored);
             }
         }
     }
@@ -1034,6 +1037,8 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
         try {
             getExoView().setPlayer(null);
         } catch (Throwable ignored) {
+            // 可忽略：销毁期拆除动作，视图正在销毁，失败无后续使用者；拆除失败不
+            // 影响服务侧 releasePlaybackService() 的正常收尾。
         }
         releasePlaybackService();
         if (SpiderDebug.isEnabled()) SpiderDebug.log("playback-lifecycle", "activity destroy afterRelease activity=%s key=%s", getClass().getSimpleName(), getPlaybackKey());
@@ -1049,6 +1054,8 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
             name = getIntent().getStringExtra("name");
             if (name != null && !name.isEmpty()) return name;
         } catch (Throwable ignored) {
+            // 可忽略：AI 问答的片名探针，取不到回空串就是「无片名」的处理结果，
+            // 调用方按空串降级，不影响播放。
         }
         return "";
     }
@@ -1061,6 +1068,7 @@ public abstract class PlaybackActivity extends BaseActivity implements MediaCont
                 return "片名：" + name + "\n";
             }
         } catch (Throwable ignored) {
+            // 可忽略：同 aiGetVodName，元数据探针取不到回空串即处理结果。
         }
         return "";
     }

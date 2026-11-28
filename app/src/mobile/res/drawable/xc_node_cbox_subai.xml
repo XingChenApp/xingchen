@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 节点行勾选框·素白（B 稿 15 .cbox：20×20、圆角 6、描边 2dp rgba(25,26,29,.3) #4D191A1D；
+     选中＝金填 #B8862E＋金描边＋白勾 ic_action_check）；只供素白 item_node 引用，磨砂零引用。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="6dp" />
+                    <solid android:color="#B8862E" />
+                    <stroke android:width="2dp" android:color="#B8862E" />
+                </shape>
+            </item>
+            <item
+                android:bottom="2dp"
+                android:drawable="@drawable/ic_action_check"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="2dp" />
+        </layer-list>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="6dp" />
+            <solid android:color="#00FFFFFF" />
+            <stroke android:width="2dp" android:color="#4D191A1D" />
+        </shape>
+    </item>
+</selector>

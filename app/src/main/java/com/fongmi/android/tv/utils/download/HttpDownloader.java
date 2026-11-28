@@ -176,6 +176,7 @@ public class HttpDownloader {
             String len = res.header("Content-Length");
             if (len != null) return Long.parseLong(len);
         } catch (Exception ignored) {}
+            // 静默可忽略：HEAD 探测失败即走下方 GET Range 探测，是既定的第二路，结果由第二路定版
         // HEAD 失败时用 GET 的 Range 0-0 探测
         Map<String, String> h = new HashMap<>(headers);
         h.put("Range", "bytes=0-0");
@@ -188,6 +189,7 @@ public class HttpDownloader {
                 return Long.parseLong(cr.substring(cr.lastIndexOf('/') + 1).trim());
             }
         } catch (Exception ignored) {}
+            // 静默可忽略：长度探测全路失败返回 -1（未知长度），下载器有未知长度分支，不误判为 0
         return -1;
     }
 
@@ -263,6 +265,7 @@ public class HttpDownloader {
                 try {
                     responseLength = Long.parseLong(cl.trim());
                 } catch (NumberFormatException ignored) {
+                    // 静默可忽略：Content-Length 非数字即保持未知长度，下载走未知长度分支，是既定回退
                 }
             }
             // C-17: 总长探测未知时用本次响应推最终大小，打开文件落笔前再预检一次；

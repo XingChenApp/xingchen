@@ -44,20 +44,33 @@ public class AiAsrSettingsActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityAiAsrSettingsBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityAiAsrSettingsBinding.inflate(getLayoutInflater()) : ActivityAiAsrSettingsBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_ai_asr_settings_old, null, false));
         return binding;
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         binding.cardModel.setOnClickListener(v -> onModelClick());
         binding.cardPlugin.setOnClickListener(v -> onPluginClick());
         binding.cardDelete.setOnClickListener(v -> onDeleteClick());
     }
 
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         refresh();
     }
 

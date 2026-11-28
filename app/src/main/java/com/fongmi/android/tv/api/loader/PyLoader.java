@@ -247,20 +247,6 @@ public class PyLoader {
     }
 
     /**
-     * 按创建来源重建一只活蜘蛛（代理分发失效重取专用）：无来源记录／重建失败／
-     * 建出来仍是死的，一律返回 null（调用方按原口径回空、Proxy 转 502）。
-     * 走静默路径：代理跑在播放器请求线程上，不许把前台的失败 Toast 带进来；
-     * 退避窗内的源（连续创建真失败）同样不硬撞，维持原口径。
-     */
-    private Spider revive(String key) {
-        String[] origin = origins.get(key);
-        if (origin == null) return null;
-        Spider spider = getSpiderQuiet(key, origin[0], origin[1]);
-        if (spider == null || spider instanceof SpiderNull || isDead(spider)) return null;
-        return spider;
-    }
-
-    /**
      * 监听 py 插件目录：只清事件文件对应的单只蜘蛛＋该源首页缓存（删 py 后首页瞬间刷新口径），
      * 其它源的蜘蛛和首页缓存一律不动。
      * 旧写法是任意事件（包括下载中的 .tmp、编辑器临时文件、非 py 文件）都全清全部蜘蛛＋
@@ -461,6 +447,7 @@ public class PyLoader {
             try {
                 spider.destroy();
             } catch (Throwable ignored) {
+                SpiderDebug.log("pyloader", "destroy after init failure failed key=%s error=%s", key, ignored.getMessage());
             }
             if (cancelled) throw new SpiderLoadCancelled(t);
             noteLoadFailure(key);
@@ -526,40 +513,18 @@ public class PyLoader {
 
 
     /**
-     * 代理分发（do=py 唯一入口）：分发前先校验实例存活——表里是已销毁实例
-     * （重载／清表扫除窗口／世代切换的残留）时，不许把请求递给死对象等它撞
-     * PyObject is closed 后静默回空（2026-11-01 真机实证：蜘蛛本体健康、
-     * playerContent 刚成功，代理却拿到已关闭对象、localProxy 根本没执行，
-     * 播放器只看到 null_or_empty）。死实例先摘除、按创建来源重建当前活蜘蛛
-     * 再分发；调用途中撞已关闭／途中被销毁的同样摘+重建+重试一次（封顶一
-     * 次）；来源缺失或重建不出来才回 null，维持 Proxy 转 502 的原口径。
+     * 代理分发（do=py 唯一入口）：单发分发，照上游形。此前这里有一整套
+     * 「撞已关闭对象→摘死实例→按来源重建→重试一次」的 revive 链（咱家
+     * 自加，上游 BaseLoader/PyLoader 的 proxy 都是单发直调）——2026-11-21
+     * 对上游判定后整链摘除：实例已死/撞关闭对象时异常与空结果原样出门，
+     * 由 BaseLoader.proxy 的 seam 按既有口径收口（关闭对象回 null 转 502
+     * 可见错、其余异常上抛），实例的新生走创建路的既有失效面
+     * （:385/:494 的建前摘死实例），不靠代理路原地重建重试。
      */
     public Object[] proxy(Map<String, String> params) throws Exception {
         if (recent == null) return null;
-        String key = recent;
-        Spider spider = spiders.get(key);
-        if (spider == null || isDead(spider)) {
-            if (spider != null) evictDead(key, spider);
-            spider = revive(key);
-            if (spider == null) return null;
-        }
-        try {
-            Object[] rs = spider.proxy(params);
-            if (rs == null && isDead(spider)) {
-                // 调用途中被销毁：chaquo 各入口只静默回 null，看不出是真无结果
-                // 还是实例已死——实例既死就换活的重试一次。
-                evictDead(key, spider);
-                Spider fresh = revive(key);
-                if (fresh != null) return fresh.proxy(params);
-            }
-            return rs;
-        } catch (Exception e) {
-            if (!isClosedObject(e)) throw e;
-            SpiderDebug.log("proxy", "py proxy hit closed object key=%s, revive and retry once: %s", key, e);
-            evictDead(key, spider);
-            Spider fresh = revive(key);
-            if (fresh == null) return null;
-            return fresh.proxy(params);
-        }
+        Spider spider = spiders.get(recent);
+        if (spider == null) return null;
+        return spider.proxy(params);
     }
 }

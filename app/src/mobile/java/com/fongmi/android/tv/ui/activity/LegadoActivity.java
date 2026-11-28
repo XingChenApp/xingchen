@@ -102,6 +102,7 @@ public class LegadoActivity extends Activity {
         try {
             addBox.setElevation(dp(4));
         } catch (Throwable ignored) {
+            android.util.Log.e("LegadoActivity", "LegadoActivity.onCreate failed", ignored);
         }
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -221,6 +222,7 @@ public class LegadoActivity extends Activity {
                 entries.add(e);
                 parsed.add(s);
             } catch (Throwable ignored) {
+                // 静默可忽略：单条书源 JSON 解析失败只跳过该条不入列表，其余条目照常、无数据写入（批G处置）
             }
         }
         adapter.notifyDataSetChanged();
@@ -347,6 +349,7 @@ public class LegadoActivity extends Activity {
             try {
                 row.setElevation(dp(4));
             } catch (Throwable ignored) {
+                android.util.Log.e("LegadoActivity", "LegadoActivity.onCreateViewHolder failed", ignored);
             }
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,

@@ -21,6 +21,7 @@ final class ProxyRangeResponsePolicy {
             if (!endText.isEmpty() && Long.parseLong(endText) < start) return -1;
             return start;
         } catch (NumberFormatException ignored) {
+            // 静默可忽略：Range 头非数字即 -1（无效 Range），调用方按无 Range 处理，是该谓词的既定答案
             return -1;
         }
     }

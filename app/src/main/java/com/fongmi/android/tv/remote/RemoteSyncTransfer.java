@@ -113,6 +113,7 @@ public final class RemoteSyncTransfer {
             String completeUrl = string(payload(command), "completeUrl");
             if (!TextUtils.isEmpty(completeUrl)) new RemoteClient(profile).completeSync(completeUrl, ok, message, null);
         } catch (Throwable ignored) {
+            RemoteLog.log("sync complete report failed error=%s", ignored.getMessage());
         }
     }
 

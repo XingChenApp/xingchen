@@ -113,8 +113,7 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
             setKeyword(keyword == null ? getTitle() : keyword);
             Util.showKeyboard(keywordView);
         });
-        // 摆位在 show 之前落定（原 onStart 里改宽是出框后再定，会动一下）；
-        // 高仍 WRAP_CONTENT：结果列表到达后才撑高，属内容驱动（账内 C 类点名）
+        // 摆位在 show 之前落定（原 onStart 里改宽是出框后再定，会动一下）；宽高已按 C1 钉死批写死（见 applyWindow）
         applyWindow(dialog);
         return dialog;
     }
@@ -129,8 +128,11 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
         boolean landscape = metrics.widthPixels > metrics.heightPixels;
         WindowManager.LayoutParams params = new WindowManager.LayoutParams();
         params.copyFrom(window.getAttributes());
-        params.width = landscape ? Math.min((int) (metrics.widthPixels * 0.76f), dp(920)) : Math.min(metrics.widthPixels - dp(32), dp(560));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 宽写死 328dp（原公式 竖 min(屏宽-32, 560) 在 360dp 下 =328；横 min(屏宽×0.76, 920) 参考 486@640 一并钉竖屏值）
+        // 高写死 410dp（内容实测：内距 22+24＋标题 28＋搜索行 16+44＋结果区 16＋列表 maxHeight 260，列表内滚）
+        params.width = dp(328);
+        params.height = dp(410);
+        params.gravity = Gravity.CENTER;
         window.setAttributes(params);
     }
 
@@ -146,7 +148,9 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(24), dp(22), dp(24), dp(24));
-        root.setBackground(round(Color.parseColor("#F226282C"), 10, Color.TRANSPARENT));
+        // 素白面（W5 项18）：深面板换定式素白框、内体翻墨（各 create* 内的 subai 支）；磨砂支深面白字原样。
+        if (subai()) root.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_frame_subai);
+        else root.setBackground(round(Color.parseColor("#F226282C"), 10, Color.TRANSPARENT));
         titleView = createTitleView();
         root.addView(titleView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(28)));
         root.addView(createSearchRow(), createTopParams(16));
@@ -157,7 +161,7 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
     private MaterialTextView createTitleView() {
         MaterialTextView title = new MaterialTextView(requireContext());
         title.setText(getString(R.string.danmaku) + getString(R.string.play_search) + " · 弹弹play");
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(subai() ? 0xFF191A1D : Color.WHITE);
         title.setTextSize(18);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
@@ -171,7 +175,7 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
 
         backView = new MaterialTextView(requireContext());
         backView.setText("‹ 返回");
-        backView.setTextColor(Color.parseColor("#E6FFFFFF"));
+        backView.setTextColor(subai() ? 0xFF191A1D : Color.parseColor("#E6FFFFFF"));
         backView.setTextSize(14);
         backView.setGravity(Gravity.CENTER_VERTICAL);
         backView.setPadding(dp(4), dp(8), dp(12), dp(8));
@@ -196,12 +200,13 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
         edit.setMaxLines(1);
         edit.setInputType(InputType.TYPE_CLASS_TEXT);
         edit.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        edit.setTextColor(Color.WHITE);
-        edit.setHintTextColor(Color.parseColor("#99FFFFFF"));
+        edit.setTextColor(subai() ? 0xFF191A1D : Color.WHITE);
+        edit.setHintTextColor(subai() ? 0xFF8B8E94 : Color.parseColor("#99FFFFFF"));
         edit.setTextSize(14);
         edit.setHint(R.string.search_keyword);
         edit.setPadding(dp(14), 0, dp(14), 0);
-        edit.setBackground(round(Color.parseColor("#263A3C41"), 9, Color.parseColor("#33FFFFFF")));
+        if (subai()) { edit.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_input_bg); edit.setForeground(androidx.core.content.ContextCompat.getDrawable(requireContext(), com.fongmi.android.tv.R.drawable.xc_search_rings_r9)); }
+        else edit.setBackground(round(Color.parseColor("#263A3C41"), 9, Color.parseColor("#33FFFFFF")));
         return edit;
     }
 
@@ -223,7 +228,7 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
 
         progress = new CircularProgressIndicator(requireContext());
         progress.setIndeterminate(true);
-        progress.setIndicatorColor(Color.parseColor("#E6FFFFFF"));
+        progress.setIndicatorColor(subai() ? 0xFFB8862E : Color.parseColor("#E6FFFFFF")); // 素白圈色与搜索四框统一金 #B8862E（金框批：原墨色改齐）
         progress.setIndicatorSize(dp(32));
         progress.setTrackThickness(dp(2));
         progress.setVisibility(GONE);
@@ -234,7 +239,7 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
         empty = new TextView(requireContext());
         empty.setGravity(Gravity.CENTER);
         empty.setText(R.string.error_empty);
-        empty.setTextColor(Color.parseColor("#99FFFFFF"));
+        empty.setTextColor(subai() ? 0xFF5F6267 : Color.parseColor("#99FFFFFF"));
         empty.setTextSize(14);
         empty.setVisibility(GONE);
         empty.setPadding(0, dp(12), 0, dp(12));
@@ -392,6 +397,11 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
         return ResUtil.dp2px(value);
     }
 
+    /** 素白判皮（W5 项18）：点击/创建时现取，与全局 SkinSwap 同口径。 */
+    private boolean subai() {
+        return com.xingchen.tv.theme.SkinSwap.isSubai();
+    }
+
     private static final class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.ViewHolder> {
 
         private final OnClickListener listener;
@@ -464,7 +474,7 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
                 this.text.setSingleLine(true);
                 this.text.setEllipsize(TextUtils.TruncateAt.END);
                 this.text.setTextSize(14);
-                this.text.setTextColor(Color.parseColor("#E6FFFFFF"));
+                this.text.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? 0xFF191A1D : Color.parseColor("#E6FFFFFF"));
                 this.text.setBackground(rowBackground());
                 this.text.setOnClickListener(this);
             }
@@ -482,9 +492,9 @@ public final class DanDanPlaySearchDialog extends DialogFragment {
 
             private Drawable rowBackground() {
                 GradientDrawable normal = new GradientDrawable();
-                normal.setColor(Color.parseColor("#18FFFFFF"));
+                normal.setColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#0D191A1D" : "#18FFFFFF"));
                 normal.setCornerRadius(Math.round(7 * text.getContext().getResources().getDisplayMetrics().density));
-                normal.setStroke(Math.round(1 * text.getContext().getResources().getDisplayMetrics().density), Color.parseColor("#24FFFFFF"));
+                normal.setStroke(Math.round(1 * text.getContext().getResources().getDisplayMetrics().density), Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#21191A1D" : "#24FFFFFF"));
                 return normal;
             }
         }

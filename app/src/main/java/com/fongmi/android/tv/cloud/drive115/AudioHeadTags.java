@@ -61,6 +61,7 @@ public final class AudioHeadTags {
                 return parseMp4(buf, len, moreAvailable);
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：头部解析异常即按 COMPLETE 收口返回已解析部分：标签是尽力而为的元数据，缺字段由调用方按无标签处理
             r.status = COMPLETE;
             return r;
         }
@@ -146,6 +147,7 @@ public final class AudioHeadTags {
                                 try {
                                     r.durationMs = Long.parseLong(s.trim());
                                 } catch (Exception ignored) {
+                                    // 静默可忽略：时长字段非数字即保持未解析，durationMs 留缺省，不影响其余标签字段
                                 }
                             }
                         }
@@ -309,6 +311,7 @@ public final class AudioHeadTags {
                 return new int[]{rate, spf};
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：帧头参数异常即返回 null（无可用帧头），调用方按无时长/采样信息处理
         }
         return null;
     }
@@ -397,6 +400,7 @@ public final class AudioHeadTags {
                                     parseFlacPicture(block, 0, block.length, r);
                                 }
                             } catch (Throwable ignored) {
+                                // 静默可忽略：单个 FLAC 块内嵌图片解析失败只丢这张图，其余标签字段已先行落入 Result
                             }
                         }
                         break;
@@ -404,6 +408,7 @@ public final class AudioHeadTags {
                 }
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：FLAC 标签整体解析异常即返回已解析部分，缺字段由调用方按无标签处理
         }
     }
 
@@ -432,6 +437,7 @@ public final class AudioHeadTags {
             r.picture = pic;
             r.pictureMime = mime;
         } catch (Throwable ignored) {
+            // 静默可忽略：图片块拷贝失败只丢内嵌图，r.picture 保持空，调用方按无封面处理
         }
     }
 
@@ -532,6 +538,7 @@ public final class AudioHeadTags {
                 }
                 if (timescale > 0 && duration > 0) r.durationMs = duration * 1000 / timescale;
             } catch (Throwable ignored) {
+                // 静默可忽略：mvhd 时长解析失败只丢时长字段，其余元数据字段不受影响
             }
         }
         long[] udta = findBox(buf, (int) moov[0], (int) moov[1], "udta");
@@ -658,6 +665,7 @@ public final class AudioHeadTags {
                 }
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：文本帧解码失败返回空串，即该字段无值，与字段缺失同义
             return "";
         }
     }

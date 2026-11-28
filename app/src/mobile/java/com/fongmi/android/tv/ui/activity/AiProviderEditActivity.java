@@ -38,12 +38,19 @@ public class AiProviderEditActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityAiProviderEditBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityAiProviderEditBinding.inflate(getLayoutInflater()) : ActivityAiProviderEditBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_ai_provider_edit_old, null, false));
         return binding;
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         String id = getIntent().getStringExtra(EXTRA_ID);
         if (!TextUtils.isEmpty(id)) {
             editing = AiStore.findById(this, id);
@@ -57,6 +64,11 @@ public class AiProviderEditActivity extends BaseActivity {
             protocol = editing.protocol;
         }
         refreshProtocol();
+        // 素白顶栏标题随态（B 稿 11 中图）：添加态「添加 AI 服务商」、编辑态「编辑服务商」；
+        // 磨砂页内标题 tv_page_title 的原文（编辑 AI 服务商）不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            binding.toolbar.setTitle(editing != null ? "编辑服务商" : "添加 AI 服务商");
+        }
         binding.etApiKey.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
         binding.cardProtocol.setOnClickListener(v -> showProtocolPicker());
@@ -65,6 +77,17 @@ public class AiProviderEditActivity extends BaseActivity {
         binding.btnTest.setOnClickListener(v -> testConnection());
         binding.btnCancel.setOnClickListener(v -> finish());
         binding.btnSave.setOnClickListener(v -> save());
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySkin();
     }
 
     private void refreshProtocol() {

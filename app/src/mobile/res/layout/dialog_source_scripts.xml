@@ -3,28 +3,42 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/dialog_glass"
-    android:padding="16dp">
+    android:background="@drawable/xc_dialog_light"
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="14dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="源脚本"
-        android:textColor="#ff171b23"
-        android:textSize="18sp"
+        android:textColor="#191A1D"
+        android:textSize="14sp"
         android:textStyle="bold"
         android:layout_marginBottom="12dp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginBottom="12dp"
+        android:background="#17191A1D" />
 
     <EditText
         android:id="@+id/et_search"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/shape_dialog_glass_input"
+        android:background="@drawable/xc_dlg_input_bg"
+        android:foreground="@drawable/xc_search_rings_r9"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="9dp"
+        android:paddingBottom="9dp"
         android:hint="搜索脚本"
-        android:textColor="#ff171b23"
-        android:textColorHint="#ff999999"
-        android:textSize="14sp"
+        android:textColor="#191A1D"
+        android:textColorHint="#8B8E94"
+        android:textSize="13sp"
         android:singleLine="true"
         android:imeOptions="actionSearch"
         android:inputType="text" />
@@ -47,8 +61,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="PY"
-                android:textColor="#ff5a5f69"
-                android:textSize="12sp"
+                android:letterSpacing="0.08"
+                android:textColor="#8B8E94"
+                android:textSize="11sp"
+                android:textStyle="bold"
                 android:layout_marginBottom="8dp" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -70,8 +86,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="JS"
-                android:textColor="#ff5a5f69"
-                android:textSize="12sp"
+                android:letterSpacing="0.08"
+                android:textColor="#8B8E94"
+                android:textSize="11sp"
+                android:textStyle="bold"
                 android:layout_marginBottom="8dp" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -92,8 +110,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="HTML"
-                android:textColor="#ff5a5f69"
-                android:textSize="12sp"
+                android:letterSpacing="0.08"
+                android:textColor="#8B8E94"
+                android:textSize="11sp"
+                android:textStyle="bold"
                 android:layout_marginBottom="8dp" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -108,8 +128,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="暂无脚本，去插件管理导入"
-        android:textColor="#ff5a5f69"
-        android:textSize="14sp"
+        android:textColor="#8B8E94"
+        android:textSize="12.5sp"
         android:layout_gravity="center"
         android:padding="24dp"
         android:visibility="gone" />

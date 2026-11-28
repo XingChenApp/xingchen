@@ -36,6 +36,7 @@ public class LiveEpgSetting {
             List<String> items = App.gson().fromJson(Prefers.getString(KEY_HISTORY, "[]"), TYPE);
             return items == null ? new ArrayList<>() : new ArrayList<>(items);
         } catch (Exception e) {
+            android.util.Log.e("LiveEpgSetting", "epg history parse failed, returning empty history", e);
             return new ArrayList<>();
         }
     }

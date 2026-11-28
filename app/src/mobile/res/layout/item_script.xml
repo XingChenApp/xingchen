@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tv_script_name"
-    android:layout_width="match_parent"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    android:background="@drawable/xc_capsule_btn"
+    android:background="@drawable/xc_chip_twin_bg"
     android:gravity="center"
     android:singleLine="true"
     android:ellipsize="middle"
-    android:padding="12dp"
-    android:textColor="#0C0E12"
-    android:textSize="14sp" />
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
+    android:textColor="@color/xc_chip_twin_text"
+    android:textSize="11.5sp" />

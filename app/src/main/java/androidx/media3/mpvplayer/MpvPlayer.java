@@ -957,6 +957,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             return PlaybackResourceClassifier.observePlayer(current, isCurrentMediaItemLive(), getDuration());
         } catch (Throwable ignored) {
+            // Silent by design: observation failure returns the classification already computed.
             return current;
         }
     }
@@ -1879,6 +1880,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             effectiveDemuxerMaxBytes = Math.max(0, Long.parseLong(value));
         } catch (NumberFormatException ignored) {
+            // Silent by design: a non-numeric option value leaves the recorded size unchanged.
         }
     }
 
@@ -2078,6 +2080,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
                     Object decoded = new JSONTokener(json).nextValue();
                     if (decoded instanceof String ids) states = ids;
                 } catch (JSONException ignored) {
+                    // Silent by design: undecodable value leaves states empty, i.e. no custom buttons lit.
                 }
             }
             setCustomButtonStates(states);
@@ -2527,6 +2530,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try (OutputStream out = new FileOutputStream(subtitleDiagnosticFile, true)) {
             out.write(line.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (IOException ignored) {
+            // Silent by design: this writes diagnostics only; losing a line has no playback effect.
         }
     }
 
@@ -2809,6 +2813,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             return String.valueOf(Uri.parse(value).getScheme());
         } catch (Throwable ignored) {
+            // Silent by design: an unparseable value is reported to the caller as the "invalid" scheme.
             return "invalid";
         }
     }
@@ -2947,6 +2952,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             return Long.parseLong(value);
         } catch (Throwable ignored) {
+            // Silent by design: parse failure returns the caller-supplied fallback.
             return fallback;
         }
     }
@@ -2958,6 +2964,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             try {
                 mpvCommand(new String[]{"sub-add", playableUri(uri), "auto"});
             } catch (Throwable ignored) {
+                Log.w(TAG, "sub-add failed uri=" + uri, ignored);
             }
         }
     }
@@ -2978,6 +2985,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             try {
                 mpvCommand(new String[]{"audio-add", url, "select"});
             } catch (Throwable ignored) {
+                Log.w(TAG, "audio-add failed url=" + url, ignored);
             }
         }
     }
@@ -3184,12 +3192,14 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             try {
                 osdSurfaceHolder.removeCallback(osdSurfaceCallback);
             } catch (Throwable ignored) {
+                // Silent by design: teardown continues and the holder reference is nulled right after.
             }
         }
         if (osdSurfaceView != null && osdSurfaceView.getParent() instanceof ViewGroup parent) {
             try {
                 parent.removeView(osdSurfaceView);
             } catch (Throwable ignored) {
+                // Silent by design: teardown continues and the view reference is nulled right after.
             }
         }
         osdSurfaceHolder = null;
@@ -3397,6 +3407,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             }
             if (surfaceAttached && !detachDirectVideoFirst) mpvDetachSurface();
         } catch (Throwable ignored) {
+            Log.w(TAG, "detach surface during teardown failed", ignored);
         }
         clearMpvSurfaceAttachmentState();
     }
@@ -3417,6 +3428,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             surfaceHolder.removeCallback(surfaceCallback);
         } catch (Throwable ignored) {
+            // Silent by design: teardown continues and the holder reference is nulled right after.
         }
         surfaceHolder = null;
     }
@@ -3702,12 +3714,14 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             if (ownsNativeContext && (surfaceAttached || osdSurfaceAttached)) detachMpvSurface();
         } catch (Throwable ignored) {
+            Log.w(TAG, "detach surface during native release failed", ignored);
         }
         try {
             MPVLib.removeObserver(this);
             MPVLib.removeLogObserver(this);
             if (ownsNativeContext) mpvDestroyCreatedContext();
         } catch (Throwable ignored) {
+            Log.w(TAG, "remove observer / destroy native context failed", ignored);
         } finally {
             if (ownsNativeContext) nativeContextOwner = null;
             mainHandler.removeCallbacks(mediaReplacementStopTimeoutRunnable);
@@ -4939,6 +4953,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             }
             return items;
         } catch (Throwable ignored) {
+            // Silent by design: unparseable chapter data means no chapters are exposed.
             return List.of();
         }
     }
@@ -5261,6 +5276,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             if (value == null || value.isNaN() || value.isInfinite()) return fallback;
             return Math.max(0, Math.round(value * SECONDS_TO_MS));
         } catch (Throwable ignored) {
+            // Silent by design: an unreadable mpv property returns the caller-supplied fallback.
             return fallback;
         }
     }
@@ -5271,6 +5287,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             if (value == null || value.isNaN() || value.isInfinite()) return fallback;
             return value;
         } catch (Throwable ignored) {
+            // Silent by design: an unreadable mpv property returns the caller-supplied fallback.
             return fallback;
         }
     }
@@ -5318,6 +5335,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             Integer value = mpvGetPropertyInt(property);
             return value == null ? fallback : value;
         } catch (Throwable ignored) {
+            // Silent by design: an unreadable mpv property returns the caller-supplied fallback.
             return fallback;
         }
     }
@@ -5328,6 +5346,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             Integer value = mpvGetPropertyInt(property);
             return value == null ? null : value.longValue();
         } catch (Throwable ignored) {
+            // Silent by design: an unreadable mpv property is reported as absent (null).
             return null;
         }
     }
@@ -5337,6 +5356,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             Integer value = mpvGetPropertyInt(property);
             return value == null ? fallback : value;
         } catch (Throwable ignored) {
+            // Silent by design: an unreadable mpv property returns the caller-supplied fallback.
             return fallback;
         }
     }
@@ -5346,6 +5366,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             Boolean value = mpvGetPropertyBoolean(property);
             return value == null ? fallback : value;
         } catch (Throwable ignored) {
+            // Silent by design: an unreadable mpv property returns the caller-supplied fallback.
             return fallback;
         }
     }
@@ -5355,6 +5376,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             String value = mpvGetPropertyString(property);
             return value == null ? fallback : value;
         } catch (Throwable ignored) {
+            // Silent by design: an unreadable mpv property returns the caller-supplied fallback.
             return fallback;
         }
     }
@@ -5897,6 +5919,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             mpvSetOptionString(name, value);
         } catch (Throwable ignored) {
+            Log.w(TAG, "setOption failed name=" + name, ignored);
         }
     }
 
@@ -5928,6 +5951,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             return mpvSetPropertyString(name, value) >= 0;
         } catch (Throwable ignored) {
+            // Silent by design: false is itself the failure signal this checked setter reports to its caller.
             return false;
         }
     }
@@ -5937,6 +5961,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             mpvObserveProperty(property, format);
         } catch (Throwable ignored) {
+            Log.w(TAG, "observeProperty failed property=" + property, ignored);
         }
     }
 
@@ -5944,6 +5969,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             mpvSetPropertyBoolean(property, value);
         } catch (Throwable ignored) {
+            // Silent by design: safe* setters are best-effort; mpv may already be torn down and callers proceed without the property.
         }
     }
 
@@ -6011,6 +6037,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
                 default -> captionStyle(font, bold, italic, foreground, edge, background, Color.TRANSPARENT, 3.0, 0.0);
             };
         } catch (Throwable ignored) {
+            // Silent by design: any caption-style read failure falls back to the default caption style.
             return defaultCaptionStyle();
         }
     }
@@ -6042,6 +6069,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             mpvSetPropertyDouble(property, value);
         } catch (Throwable ignored) {
+            // Silent by design: safe* setters are best-effort; mpv may already be torn down and callers proceed without the property.
         }
     }
 
@@ -6049,6 +6077,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             mpvSetPropertyInt(property, value);
         } catch (Throwable ignored) {
+            // Silent by design: safe* setters are best-effort; mpv may already be torn down and callers proceed without the property.
         }
     }
 
@@ -6056,6 +6085,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             mpvSetPropertyString(property, value);
         } catch (Throwable ignored) {
+            // Silent by design: safe* setters are best-effort; mpv may already be torn down and callers proceed without the property.
         }
     }
 
@@ -6063,6 +6093,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
         try {
             mpvCommand(command);
         } catch (Throwable ignored) {
+            // Silent by design: safe* commands are best-effort; mpv may already be torn down and callers proceed without the command.
         }
     }
 
@@ -6089,6 +6120,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             try {
                 fd.close();
             } catch (IOException ignored) {
+                // Silent by design: cleanup loop continues and the fd list is cleared right after regardless.
             }
         }
         contentFds.clear();
@@ -6143,6 +6175,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             String path = Uri.parse(uri).getPath();
             if (path != null && path.toLowerCase(Locale.US).endsWith(".iso")) return true;
         } catch (Throwable ignored) {
+            // Silent by design: an unparseable URI falls through to the string/mime checks below.
         }
         if (lower.contains(".iso?") || lower.contains("%2eiso")) return true;
         CharSequence title = item == null ? null : item.mediaMetadata.title;
@@ -6162,6 +6195,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             String path = parsed.getPath();
             pathIso = path != null && path.toLowerCase(Locale.US).endsWith(".iso");
         } catch (Throwable ignored) {
+            // Silent by design: an unparseable URI falls through to the mime/title checks below.
         }
         String mime = item != null && item.localConfiguration != null ? item.localConfiguration.mimeType : null;
         String mediaId = item == null ? null : item.mediaId;
@@ -6188,6 +6222,7 @@ public final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObs
             return ("http".equalsIgnoreCase(parsed.getScheme()) || "https".equalsIgnoreCase(parsed.getScheme()))
                     && ("127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || "::1".equals(host));
         } catch (Throwable ignored) {
+            // Silent by design: an unparseable URI is by definition not an opaque local proxy.
             return false;
         }
     }

@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -70,6 +71,14 @@ public final class ApkPushProgressDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        // 素白支进度条补墨 tint（金框批，照 BackupProgressDialog 分皮落法：progress＋indeterminate 两 tint 同落；磨砂不落）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            android.content.res.ColorStateList ink = android.content.res.ColorStateList.valueOf(0xFF191A1D);
+            binding.progress.setProgressTintList(ink);
+            binding.progress.setIndeterminateTintList(ink);
+        }
         binding.progress.setMax(100);
         render();
     }
@@ -150,14 +159,19 @@ public final class ApkPushProgressDialog extends BaseAlertDialog {
         if (window == null) return;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        int screenWidth = ResUtil.getScreenWidth(requireContext());
-        int width = Math.min(ResUtil.dp2px(720), (int) (screenWidth * 0.72f));
-        width = Math.min(width, screenWidth - ResUtil.dp2px(32));
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = width;
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 居中框宽高写死（W3 件7）：宽 259dp＝公式换算（原式 min(720dp, 屏宽×0.72) 再与
+        // 屏宽−32dp 取小，360dp 竖屏：0.72×360＝259.2→259，且 259＜328 故取 259）；
+        // 高 316dp＝内容实测上限求和——根上下内距 26+24＋标题行 24（20sp）＋提示 84
+        // （上距 8＋14sp 四行 76，行高 17＋行距 2；终宽 259 内容区 203dp 下英/中文案最多四行）
+        // ＋进度文 66（上距 22＋15sp 两行 44，行高 18＋行距 4；已知形态恒带详情第二行）
+        // ＋进度条 20（上距 12＋高 8）＋取消钮 72（上距 24＋钮 48）；显式 Gravity.CENTER
+        // （原无 gravity、靠窗默认居中），show 之前已在 onCreateDialog 落定。
+        params.width = ResUtil.dp2px(259);
+        params.height = ResUtil.dp2px(316);
+        params.gravity = Gravity.CENTER;
         window.setAttributes(params);
-        window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setLayout(params.width, params.height);
     }
 
     public interface Listener {

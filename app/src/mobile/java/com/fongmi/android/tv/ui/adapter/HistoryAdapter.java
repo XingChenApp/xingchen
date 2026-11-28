@@ -65,7 +65,12 @@ public class HistoryAdapter extends BaseDiffAdapter<History, HistoryAdapter.View
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ViewHolder holder = new ViewHolder(AdapterVodBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题彻底分开（切主题全量复查补）：行布局按态选——素白＝现行 adapter_vod
+        // （新样子框/徽标/删钮）；磨砂＝adapter_vod_old（b2fbac5e5 基线逐字）。此前无分流，
+        // 磨砂下历史行整行是新样子＝串皮实锤；id/类型与现行逐项同，同一 binding 通用。
+        ViewHolder holder = new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? AdapterVodBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)
+                : AdapterVodBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_vod_old, parent, false)));
         holder.binding.getRoot().getLayoutParams().width = width;
         holder.binding.image.getLayoutParams().height = height;
         return holder;
@@ -78,7 +83,7 @@ public class HistoryAdapter extends BaseDiffAdapter<History, HistoryAdapter.View
         holder.binding.name.setText(item.getVodName());
         holder.binding.site.setText(item.getSiteName());
         holder.binding.remark.setText(item.getVodRemarks());
-        holder.binding.site.setVisibility(item.getSiteVisible());
+        holder.binding.site.setVisibility(delete ? View.GONE : item.getSiteVisible());
         int duration = (int) Math.min(Integer.MAX_VALUE, Math.max(0, item.getDuration()));
         int progress = (int) Math.min(Integer.MAX_VALUE, Math.max(0, item.getPosition()));
         holder.binding.progress.setMax(duration > 0 ? duration : 1);

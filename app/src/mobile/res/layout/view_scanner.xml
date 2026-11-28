@@ -1,15 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<merge xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- zxing 扫描面（B 稿 14 节对位）：扫描框经库官方属性定为 218dp 见方
+     （BarcodeView 的 zxing_framing_rect_width/height，库 calculateFramingRect
+     居中），与 activity_scan 的金角覆盖框同尺寸同居中；激光线改主题金
+     #E9A63B（稿扫描线色，库线为整幅实色＋透明度脉动，稿的渐变/内缩 14dp
+     库属性给不出，差异记 b8 对照表）；框外遮罩保持库默认（稿只说压暗、
+     未给数值）。提示字字号/字色按稿：14sp、rgba(242,241,236,.85)。 -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <com.journeyapps.barcodescanner.BarcodeView
         android:id="@+id/zxing_barcode_surface"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        app:zxing_framing_rect_height="218dp"
+        app:zxing_framing_rect_width="218dp" />
 
     <com.journeyapps.barcodescanner.ViewfinderView
         android:id="@+id/zxing_viewfinder_view"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        app:zxing_viewfinder_laser="#E9A63B" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/zxing_status_view"
@@ -19,7 +29,7 @@
         android:layout_marginBottom="16dp"
         android:background="@color/zxing_transparent"
         android:text="@string/device_scan"
-        android:textColor="@color/zxing_status_text"
-        android:textSize="16sp" />
+        android:textColor="#D9F2F1EC"
+        android:textSize="14sp" />
 
 </merge>

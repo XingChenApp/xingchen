@@ -180,9 +180,11 @@ public class DrivePikPak implements CloudDrive {
                     com.github.catvod.crawler.SpiderDebug.log("clash",
                             "gate pikpak node-start-failed id=%s （内核没拉起来，本次请求直连）", ID);
                 } catch (Throwable ignored) {
+                    // 静默可忽略：日志写出失败无后果：内核没拉起的事实已由该日志的上一行分支判定，请求直连结果不变
                 }
             }
         } catch (Throwable ignored) {
+            com.github.catvod.crawler.SpiderDebug.log("clash", "gate pikpak ensure-node failed error=%s", String.valueOf(ignored));
         }
     }
 
@@ -198,6 +200,7 @@ public class DrivePikPak implements CloudDrive {
             boolean global = ClashSettings.isGlobalMode(context) && ClashSettings.isEnabled(context);
             if (!global) return SourceGate.push(SourceProxyPolicy.KIND_PIKPAK, ID);
         } catch (Throwable ignored) {
+            com.github.catvod.crawler.SpiderDebug.log("clash", "pikpak beginMark failed, no mark error=%s", String.valueOf(ignored));
         }
         return null;
     }
@@ -215,6 +218,7 @@ public class DrivePikPak implements CloudDrive {
                 for (Cookie c : cookies) cm.setCookie(url.toString(), c.toString());
                 cm.flush();
             } catch (Exception ignored) {}
+                // 静默可忽略：Cookie 同步进 WebView 是旁路共享：失败不影响 OkHttp 侧 CookieJar 的主存取
         }
 
         @Override
@@ -295,6 +299,7 @@ public class DrivePikPak implements CloudDrive {
         long wait = start - System.currentTimeMillis();
         if (wait > 0) {
             try { Thread.sleep(wait); } catch (InterruptedException ignored) {}
+                // 静默可忽略：限速等待被中断即提前结束等待：后续请求照常发出，限速只是礼貌间隔，无正确性依赖
         }
     }
 
@@ -502,6 +507,7 @@ public class DrivePikPak implements CloudDrive {
         try {
             com.github.catvod.crawler.SpiderDebug.log("pikpak", "api error http=%d body=%s", httpCode, raw);
         } catch (Throwable ignored) {
+            // 静默可忽略：日志写出失败无后果：错误描述由下方解析逻辑返回给调用方
         }
         try {
             JSONObject d = new JSONObject(raw);
@@ -513,6 +519,7 @@ public class DrivePikPak implements CloudDrive {
             String err = d.optString("error", "");
             if (!err.isEmpty()) return err;
         } catch (Exception ignored) {
+            // 静默可忽略：错误体解析失败即返回通用文案请稍后重试，调用方拿到的是明确失败，不是成功被掩盖
         }
         return "请稍后重试";
     }
@@ -528,6 +535,7 @@ public class DrivePikPak implements CloudDrive {
             w.write(rawJson == null ? "" : rawJson);
             w.close();
         } catch (Exception ignored) {
+            // 静默可忽略：验证调试转储是旁路诊断文件：写失败只丢这次诊断材料，不影响验证主流程
         }
     }
 
@@ -889,9 +897,11 @@ public class DrivePikPak implements CloudDrive {
             try {
                 com.github.catvod.crawler.SpiderDebug.log("panacct", "pikpak about=%s", String.valueOf(about));
             } catch (Throwable ignored) {
+                // 静默可忽略：日志写出失败无后果：配额结果已由 ok 返回值表达
             }
             ok = quota != null;
         } catch (Exception ignored) {
+            android.util.Log.w("DrivePikPak", "about/quota fetch failed", ignored);
         }
         if (TextUtils.isEmpty(userName)) {
             try {
@@ -905,8 +915,10 @@ public class DrivePikPak implements CloudDrive {
                     com.github.catvod.crawler.SpiderDebug.log("panacct", "pikpak user/me keys=%s",
                             String.valueOf(me.names()));
                 } catch (Throwable ignored) {
+                    // 静默可忽略：日志写出失败无后果：用户名结果已由 userName 字段表达
                 }
             } catch (Exception ignored) {
+                android.util.Log.w("DrivePikPak", "user/me fetch failed", ignored);
             }
         }
         return ok;
@@ -1071,6 +1083,7 @@ public class DrivePikPak implements CloudDrive {
                     kw, arr == null ? "null" : String.valueOf(arr.length()),
                     TextUtils.isEmpty(nextToken) ? "0" : "1");
         } catch (Throwable ignored) {
+            // 静默可忽略：日志写出失败无后果：搜索结果已由返回值 files 表达
         }
         if (arr == null) return files;
         for (int i = 0; i < arr.length(); i++) {
@@ -1357,6 +1370,7 @@ public class DrivePikPak implements CloudDrive {
         // 3) 轮询任务（restore 任务秒级完成）
         for (int i = 0; i < 30; i++) {
             try { Thread.sleep(2000); } catch (InterruptedException ignored) {}
+                // 静默可忽略：轮询睡眠被中断即提前查下一轮：轮询次数上限与超时抛错不变，不掩盖转存结果
             CloudTask t = getOfflineTask(taskId);
             if (t.getStatus() == 2) return true;
             if (t.getStatus() == 3) throw new Exception("转存失败：" + t.getStatusText());

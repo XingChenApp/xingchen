@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -72,8 +73,12 @@ public final class PlayerOsdDialog extends DialogFragment {
         int screenHeight = ResUtil.getScreenHeight(requireContext());
         boolean land = ResUtil.isLand(requireContext());
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (screenWidth * (land ? 0.56f : 0.92f));
+        // 宽写死（2026-11-24 C2 批）：原公式竖屏 0.92×360＝331dp（横屏参考＝0.56×屏宽）。
+        // 高不钉：原公式基数是屏高（竖 0.66／横 0.9），本批只有屏宽 360dp 参照、无屏高
+        // 参照可换算——量不出，已停下报回交卷；根布局列表区 layout_weight 承接内滚。
+        params.width = ResUtil.dp2px(331);
         params.height = (int) (screenHeight * (land ? 0.9f : 0.66f));
+        params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
@@ -83,6 +88,8 @@ public final class PlayerOsdDialog extends DialogFragment {
     }
 
     private void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         adapter = new OptionAdapter();
         binding.recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recycler.setItemAnimator(null);

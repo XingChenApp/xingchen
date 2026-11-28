@@ -97,6 +97,8 @@ public class ActionFormDialog extends DialogFragment {
                 JsonElement element = JsonParser.parseString(json);
                 if (element.isJsonObject()) form = element.getAsJsonObject();
             } catch (Exception ignored) {
+                // 可忽略：表单 JSON 解析探针，坏载荷保持 form==null、走既有无表单
+                // 路径，不写入任何状态。
             }
         }
         if (submit == null && !token.isEmpty()) submit = PENDING.get(token);
@@ -122,6 +124,8 @@ public class ActionFormDialog extends DialogFragment {
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         restore();
         binding = DialogActionFormBinding.inflate(LayoutInflater.from(requireActivity()));
+        // 素白面：本框自有浅玻璃面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；程序化行字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         Dialog dialog = new Dialog(requireActivity());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(binding.getRoot());
@@ -136,15 +140,20 @@ public class ActionFormDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(requireActivity()) * (ResUtil.isLand(requireActivity()) ? 0.62f : 0.92f));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 居中框宽高写死（W3 件7）：宽 331dp＝公式换算（原式 屏宽×(横0.62/竖0.92)，360dp 竖屏
+        // 0.92×360＝331.2→331）；高 468dp＝内容实测上限求和——根上下内距 20+20＋标题行 19
+        // （16sp）＋提示行 25（上距 8＋14sp 行 17，提示显时）＋字段滚动区 324（上距 4＋ScrollView
+        // maxHeight 320）＋钮行 60（上距 16＋钮 44）；字段超区在 ScrollView 内滚、不裁切；
+        // 提示隐/菜单态（钮行 GONE）时框内留空为恒高代价。
+        params.width = ResUtil.dp2px(331);
+        params.height = ResUtil.dp2px(468);
         params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.setAttributes(params);
-        window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setLayout(params.width, params.height);
         window.setWindowAnimations(R.style.HkDialogFade);
     }
 

@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.AdapterSearchRecordBinding;
 import com.fongmi.android.tv.setting.Setting;
 import com.google.gson.reflect.TypeToken;
@@ -39,6 +40,7 @@ public class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.ViewHolder
             List<String> items = App.gson().fromJson(Setting.getKeyword(), TypeToken.getParameterized(List.class, String.class).getType());
             return items == null ? new ArrayList<>() : items;
         } catch (Exception e) {
+            android.util.Log.e("RecordAdapter", "RecordAdapter.getItems failed", e);
             return new ArrayList<>();
         }
     }
@@ -71,7 +73,7 @@ public class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.ViewHolder
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterSearchRecordBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterSearchRecordBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterSearchRecordBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_search_record_old, parent, false)));
     }
 
     @Override

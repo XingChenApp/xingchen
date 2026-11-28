@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗格钮/行衬底 selector（统一落码规格 §3）：选中 xc_grid_btn_gold_on（金软填充 #1FB8862E、无描边、圆角 9）、闲置 xc_grid_btn_idle（rgba .05、圆角 9）。状态由条目 setSelected 驱动。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/xc_grid_btn_gold_on" android:state_selected="true" />
+    <item android:drawable="@drawable/xc_grid_btn_idle" />
+</selector>

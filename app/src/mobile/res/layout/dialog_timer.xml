@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/shape_player_child_sheet_panel"
+    android:background="@drawable/xc_dialog_light"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.LinearLayoutCompat
@@ -12,26 +12,34 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="16dp">
+        android:paddingHorizontal="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
 
         <com.google.android.material.textview.MaterialTextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/play_timer"
-            android:textColor="@color/white_70"
-            android:textSize="16sp" />
+            android:textColor="#191A1D"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:background="#17191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/list"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingBottom="24dp"
+        android:paddingHorizontal="14dp"
+        android:paddingBottom="14dp"
         android:visibility="gone"
         tools:visibility="visible">
 
@@ -40,11 +48,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            android:background="@drawable/selector_player_child_sheet_button"
+            android:background="@drawable/xc_row_hairline_b"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
             android:tag="5"
             android:text="@string/timer_5"
-            android:textColor="@color/selector_control_sheet_text"
-            android:textSize="14sp" />
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/time2"
@@ -52,11 +64,15 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="8dp"
-            android:background="@drawable/selector_player_child_sheet_button"
+            android:background="@drawable/xc_row_hairline_b"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
             android:tag="15"
             android:text="@string/timer_15"
-            android:textColor="@color/selector_control_sheet_text"
-            android:textSize="14sp" />
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/time3"
@@ -64,22 +80,30 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="8dp"
-            android:background="@drawable/selector_player_child_sheet_button"
+            android:background="@drawable/xc_row_hairline_b"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
             android:tag="30"
             android:text="@string/timer_30"
-            android:textColor="@color/selector_control_sheet_text"
-            android:textSize="14sp" />
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/time4"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/selector_player_child_sheet_button"
+            android:background="@drawable/xc_row_hairline_b"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
             android:tag="60"
             android:text="@string/timer_60"
-            android:textColor="@color/selector_control_sheet_text"
-            android:textSize="14sp" />
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -98,7 +122,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:layout_marginBottom="24dp"
-            android:textColor="@color/white"
+            android:textColor="#191A1D"
             android:textSize="48sp"
             tools:text="5:00" />
 
@@ -111,7 +135,8 @@
             android:singleLine="true"
             android:text="@string/timer_delay"
             android:textColor="@color/white"
-            app:backgroundTint="@color/selector_dialog_glass_button_tint"
+            app:backgroundTint="#191A1D"
+            app:cornerRadius="10dp"
             app:rippleColor="#33FFFFFF" />
 
         <com.google.android.material.button.MaterialButton
@@ -122,8 +147,10 @@
             android:layout_marginBottom="24dp"
             android:singleLine="true"
             android:text="@string/timer_cancel"
-            android:textColor="@color/white_90"
-            app:strokeColor="#66FFFFFF" />
+            android:textColor="#191A1D"
+            app:backgroundTint="#0D191A1D"
+            app:cornerRadius="10dp"
+            app:strokeColor="@android:color/transparent" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI 提示条衬底（搜索页任务书）：填充 rgba(184,134,46,.10) #1AB8862E、圆角 10dp。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="10dp" />
+    <solid android:color="#1AB8862E" />
+</shape>

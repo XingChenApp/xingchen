@@ -54,7 +54,7 @@ public final class ReadingUpdateChecker {
                     }
                     ReadingStore.save(r);
                 } catch (Throwable ignored) {
-                    // 失败静默：不打扰用户
+                    // 静默可忽略：后台更新检查单条源/目录失败只跳过该条，该条检查时间未落盘、下轮会再查，不打扰用户（批G处置）
                 }
             }
             final boolean fChanged = changed;
@@ -79,6 +79,7 @@ public final class ReadingUpdateChecker {
                 LegadoSource s = LegadoStore.parse(e.json);
                 if (legadoKey.equals(s.bookSourceUrl)) return s;
             } catch (Throwable ignored) {
+                // 静默可忽略：单条停用书源 JSON 解析失败只跳过该条继续找下一条，不影响更新检查结果（批G处置）
             }
         }
         return null;

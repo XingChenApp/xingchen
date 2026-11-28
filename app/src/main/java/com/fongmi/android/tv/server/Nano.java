@@ -110,6 +110,7 @@ public class Nano extends NanoHTTPD {
             if (ct != null) session.getHeaders().put("content-type", ct.replace("multipart/form-data", "multipart/form-data; charset=utf-8"));
             session.parseBody(files);
         } catch (Exception ignored) {
+            SpiderDebug.log("server", "parseBody failed error=%s", String.valueOf(ignored));
         }
     }
 

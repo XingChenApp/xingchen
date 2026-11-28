@@ -32,12 +32,19 @@ public class AiSettingsActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityAiSettingsBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityAiSettingsBinding.inflate(getLayoutInflater()) : ActivityAiSettingsBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_ai_settings_old, null, false));
         return binding;
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         binding.cardAdd.setOnClickListener(v -> AiProviderEditActivity.start(this, null));
         binding.cardDefault.setOnClickListener(v -> showDefaultPicker());
         binding.cardFeatureSearch.setOnClickListener(v -> showFeaturePicker(AiStore.FEATURE_SMART_SEARCH, "智能搜片"));
@@ -58,9 +65,15 @@ public class AiSettingsActivity extends BaseActivity {
         });
     }
 
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         refresh();
     }
 
@@ -90,12 +103,25 @@ public class AiSettingsActivity extends BaseActivity {
         String defaultId = AiStore.getDefaultId(this);
         LayoutInflater inflater = LayoutInflater.from(this);
         for (AiProvider p : list) {
-            ItemAiProviderBinding ib = ItemAiProviderBinding.inflate(inflater, binding.containerProviders, false);
+            // 双布局分流（照 ConfigHistoryAdapter 定式）：素白＝item_ai_provider 新行照稿；
+            // 磨砂＝item_ai_provider_old（基线原行逐字），两布局 id/类型逐个全等。
+            ItemAiProviderBinding ib = com.xingchen.tv.theme.SkinSwap.isSubai() ? ItemAiProviderBinding.inflate(inflater, binding.containerProviders, false) : ItemAiProviderBinding.bind(inflater.inflate(com.fongmi.android.tv.R.layout.item_ai_provider_old, binding.containerProviders, false));
             ib.tvName.setText(p.name);
             ib.tvModel.setText(p.displayModel());
             ib.vStatus.setBackgroundResource(p.enabled
                     ? com.fongmi.android.tv.R.drawable.xc_dot_green
                     : com.fongmi.android.tv.R.drawable.xc_dot_gray);
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+                // 素白支细值（B 稿 11 主页服务商行）：状态点换稿色（启用 #3D8B4F／禁用 #CFCCC2），
+                // 禁用行名转三级灰、模型副尾加「· 已禁用」；磨砂支保持原值不动。
+                ib.vStatus.setBackgroundResource(p.enabled
+                        ? com.fongmi.android.tv.R.drawable.xc_ai_dot_on_subai
+                        : com.fongmi.android.tv.R.drawable.xc_ai_dot_off_subai);
+                if (!p.enabled) {
+                    ib.tvName.setTextColor(0xFF8B8E94);
+                    ib.tvModel.setText(p.displayModel() + " · 已禁用");
+                }
+            }
             ib.tvDefaultBadge.setVisibility(p.id.equals(defaultId) ? View.VISIBLE : View.GONE);
             ib.getRoot().setOnClickListener(v -> AiProviderEditActivity.start(this, p.id));
             ib.ivMenu.setOnClickListener(v -> showProviderMenu(p));

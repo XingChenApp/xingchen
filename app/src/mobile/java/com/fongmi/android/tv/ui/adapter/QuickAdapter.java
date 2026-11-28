@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.AdapterQuickBinding;
 import com.fongmi.android.tv.setting.SiteHealthStore;
@@ -74,7 +75,7 @@ public class QuickAdapter extends RecyclerView.Adapter<QuickAdapter.ViewHolder> 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterQuickBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterQuickBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterQuickBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_quick_old, parent, false)));
     }
 
     @Override

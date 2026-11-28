@@ -57,7 +57,12 @@ public class KeepAdapter extends BaseDiffAdapter<Keep, KeepAdapter.ViewHolder> {
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ViewHolder holder = new ViewHolder(AdapterVodBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题彻底分开（切主题全量复查补）：行布局按态选——素白＝现行 adapter_vod；
+        // 磨砂＝adapter_vod_old（b2fbac5e5 基线逐字）。此前无分流，磨砂下收藏行整行是
+        // 新样子＝串皮实锤；id/类型与现行逐项同，同一 binding 通用。
+        ViewHolder holder = new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? AdapterVodBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)
+                : AdapterVodBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_vod_old, parent, false)));
         holder.binding.getRoot().getLayoutParams().width = width;
         holder.binding.image.getLayoutParams().height = height;
         return holder;
@@ -72,7 +77,7 @@ public class KeepAdapter extends BaseDiffAdapter<Keep, KeepAdapter.ViewHolder> {
         holder.binding.name.setText(item.getVodName());
         holder.binding.remark.setText(item.getVodRemarks());
         holder.binding.remark.setVisibility(delete || same || TextUtils.isEmpty(item.getVodRemarks()) ? View.GONE : View.VISIBLE);
-        holder.binding.site.setVisibility(View.VISIBLE);
+        holder.binding.site.setVisibility(delete ? View.GONE : View.VISIBLE);
         holder.binding.site.setText(item.getSiteName());
         String watchedTime = HistoryProgressFormatter.format(item.getPosition(), item.getDuration());
         holder.binding.historyProgress.setText(watchedTime.isEmpty() ? "" : holder.itemView.getContext().getString(R.string.history_watched_time, watchedTime));

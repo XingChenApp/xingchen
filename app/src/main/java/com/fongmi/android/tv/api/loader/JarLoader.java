@@ -35,7 +35,6 @@ import okhttp3.Response;
 
 public class JarLoader {
 
-    private static final int SPIDER_INIT_ATTEMPTS = 2;
     /** 无 md5 时本地已下 jar 的复用有效期：24 小时，过期才重下。 */
     private static final long JAR_CACHE_TTL_MS = 24L * 60 * 60 * 1000;
     private final ConcurrentHashMap<String, DexClassLoader> loaders;
@@ -320,8 +319,10 @@ public class JarLoader {
     }
 
     Spider getOrCreateSpider(String key, Supplier<Spider> factory) {
-        // A canceled request must stop immediately; a transient initialization failure
-        // gets one retry and SpiderNull is never cached across requests.
+        // 照上游单发形（2026-11-21 对上游判定后摘除两发重试）：创建只打一发，
+        // 失败回 SpiderNull 并缓存。旧形「瞬时失败原地再重建一发、SpiderNull
+        // 永不跨请求缓存」是咱家自加的重试，摘除；失败的站靠配置变更的
+        // clear() 与单只驱逐 removeSpider 失效，不靠原地重打自愈。
         if (Thread.currentThread().isInterrupted()) return new SpiderNull();
         Spider cached = spiders.get(key);
         if (cached != null) return cached;
@@ -330,20 +331,16 @@ public class JarLoader {
             if (Thread.currentThread().isInterrupted()) return new SpiderNull();
             cached = spiders.get(key);
             if (cached != null) return cached;
-            Spider created = null;
-            for (int attempt = 1; attempt <= SPIDER_INIT_ATTEMPTS; attempt++) {
-                if (Thread.currentThread().isInterrupted()) break;
-                created = factory.get();
-                if (created != null && !(created instanceof SpiderNull)) {
-                    spiders.put(key, created);
-                    if (!Thread.currentThread().isInterrupted()) return created;
-                    SpiderDebug.log("jar-loader", "spider init completed after cancel key=%s", key);
-                    return new SpiderNull();
-                }
-                if (Thread.currentThread().isInterrupted() || attempt == SPIDER_INIT_ATTEMPTS) break;
-                SpiderDebug.log("jar-loader", "spider init retry key=%s attempt=%s", key, attempt + 1);
+            Spider created = factory.get();
+            if (created != null && !(created instanceof SpiderNull)) {
+                spiders.put(key, created);
+                if (!Thread.currentThread().isInterrupted()) return created;
+                SpiderDebug.log("jar-loader", "spider init completed after cancel key=%s", key);
+                return new SpiderNull();
             }
-            return created == null ? new SpiderNull() : created;
+            SpiderNull nullSpider = new SpiderNull();
+            spiders.put(key, nullSpider);
+            return nullSpider;
         }
     }
 

@@ -31,7 +31,9 @@ public class ScanActivity extends BaseActivity implements BarcodeCallback {
 
     @Override
     protected ViewBinding getBinding() {
-        return mBinding = ActivityScanBinding.inflate(getLayoutInflater());
+        // 双布局分流（树内定式）：素白＝activity_scan（稿 14 节：标题浅字＋关闭叉＋金角框）；
+        // 磨砂＝activity_scan_old（基线原样：无标题、无关闭叉、无金框、激光线原色）。
+        return mBinding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityScanBinding.inflate(getLayoutInflater()) : ActivityScanBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_scan_old, null, false));
     }
 
     @Override
@@ -44,6 +46,9 @@ public class ScanActivity extends BaseActivity implements BarcodeCallback {
     protected void initView(Bundle savedInstanceState) {
         mCapture = new CaptureManager(this, mBinding.scanner);
         mBinding.scanner.getBarcodeView().setDecoderFactory(new DefaultDecoderFactory(List.of(BarcodeFormat.QR_CODE)));
+        // 稿 14 节顶栏只留标题与关闭叉（叉是允许的关闭钮）：点叉关页、无结果回填。
+        // 关闭叉只许在素白：磨砂支不接线，行为与基线全等（_old 里该钮为 GONE 桩）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) mBinding.scanClose.setOnClickListener(v -> finish());
     }
 
     @Override

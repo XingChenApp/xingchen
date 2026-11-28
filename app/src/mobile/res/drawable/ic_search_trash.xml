@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 清空历史垃圾桶（搜索页任务书稿 path）：stroke 1.9、圆头；色由布局 app:tint 给。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="13dp"
+    android:height="13dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4.5,6.5h15M9.5,6V4.5A1.5,1.5 0 0 1 11,3h2a1.5,1.5 0 0 1 1.5,1.5V6M6.5,6.5l1,13h9l1,-13"
+        android:strokeWidth="1.9"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

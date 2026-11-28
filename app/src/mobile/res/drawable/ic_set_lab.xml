@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页·实验室：烧瓶（稿设置行 svg，瓶颈横线＋瓶身＋瓶内液面线，线宽 1.7、圆头圆角） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="21dp"
+    android:height="21dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M9.8,3.5h4.4"
+        android:strokeWidth="1.7"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10.6,3.5v5.1L5.9,17.9A1.8,1.8 0 0,0 7.5,20.5h9a1.8,1.8 0 0,0 1.6,-2.6L13.4,8.6V3.5"
+        android:strokeWidth="1.7"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M8.1,15h7.8"
+        android:strokeWidth="1.7"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

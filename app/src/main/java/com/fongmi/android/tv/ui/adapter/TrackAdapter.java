@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -53,7 +55,7 @@ public class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.ViewHolder> 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterTrackBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterTrackBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterTrackBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_track_old, parent, false)));
     }
 
     @Override
@@ -61,6 +63,7 @@ public class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.ViewHolder> 
         Track item = mItems.get(position);
         holder.binding.text.setText(item.getName());
         holder.binding.text.setSelected(item.isSelected());
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder implements View.OnClickListener {

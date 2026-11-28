@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 文件行图标盒·文件夹·素白（B 稿 12 .ficon）：40dp 圆角 10dp，金 tint 底
+     rgba(184,134,46,.12)；只供素白行布局（adapter_file）引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="10dp" />
+    <solid android:color="#1FB8862E" />
+</shape>

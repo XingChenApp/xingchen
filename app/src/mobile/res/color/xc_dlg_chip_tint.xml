@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗 chips 的 MaterialButton 着色（统一落码规格 §3）：选中 ink #191A1D 填充、闲置 rgba(25,26,29,.05)。供代码自建材料钮以 backgroundTint/stroke 形式取用（SiteDialog 分组钮建钮时的初值，素白下随后被金线双框落码接管）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#191A1D" android:state_selected="true" />
+    <item android:color="#0D191A1D" />
+</selector>

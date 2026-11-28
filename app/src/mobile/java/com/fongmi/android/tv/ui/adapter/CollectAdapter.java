@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
 import android.view.LayoutInflater;
+import com.fongmi.android.tv.R;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -55,7 +56,7 @@ public class CollectAdapter extends BaseDiffAdapter<Collect, CollectAdapter.View
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterCollectBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterCollectBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterCollectBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_collect_old, parent, false)));
     }
 
     @Override
@@ -63,6 +64,7 @@ public class CollectAdapter extends BaseDiffAdapter<Collect, CollectAdapter.View
         Collect item = getItem(position);
         boolean all = "all".equals(item.getSite().getKey());
         holder.binding.text.setSelected(item.isSelected());
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.text.setText(all && progressTotal > 0 ? item.getSite().getName() + " " + progressCurrent + "/" + progressTotal : item.getSite().getName());
         holder.binding.text.setOnClickListener(v -> listener.onItemClick(position, item));
     }

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 文件浏览页·素白（B 稿 12）：顶栏亮面 xc_bar_face_top 盖状态栏区（配套在
+     FileActivity：rootTopToBar＋barEatsStatusArea，仅素白支）；标题＝当前文件夹名
+     （@style/XcPageTitle 协调裁定 20sp/bold/#191A1D）、副行＝完整路径 11sp #8B8E94；
+     页内无返回箭头；页面底 SkinSwap.pageBackground（xc_home_page_bg）。
+     磨砂＝activity_file_old.xml（改前逐字＋subtitle GONE 占位），两布局 id/类型全等。 -->
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -10,17 +15,36 @@
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
+        android:background="@drawable/xc_bar_face_top"
+        android:minHeight="?attr/actionBarSize"
         app:contentInsetEnd="16dp"
         app:navigationIconTint="@android:color/white">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/title"
+        <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:ellipsize="start"
-            android:singleLine="true"
-            android:textAppearance="@style/ToolbarTextAppearance" />
+            android:orientation="vertical">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/XcPageTitle" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="start"
+                android:singleLine="true"
+                android:textColor="#8B8E94"
+                android:textSize="11sp" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
 
     </com.google.android.material.appbar.MaterialToolbar>
 
@@ -33,12 +57,9 @@
             android:id="@+id/recycler"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="-8dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:overScrollMode="never"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
             android:paddingBottom="8dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             tools:listitem="@layout/adapter_file" />

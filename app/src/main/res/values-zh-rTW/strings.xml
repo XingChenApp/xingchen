@@ -1073,6 +1073,11 @@
     <string name="error_play_tvbus">錯誤代碼：<xliff:g name="name">%s</xliff:g></string>
     <string name="error_detail">暫無播放資料</string>
     <string name="error_empty">這裡什麼都沒有 👀</string>
+    <string name="empty_sub_history">還沒看過任何內容</string>
+    <string name="empty_sub_keep">還沒有收藏的內容</string>
+    <string name="empty_sub_file">這裡還沒有文件</string>
+    <string name="empty_sub_search">沒找到相關內容</string>
+    <string name="empty_sub_type">暫時沒有內容</string>
 
     <!-- Update -->
     <string name="update_version">發現新版本 <xliff:g name="name">%s</xliff:g></string>

@@ -23,10 +23,13 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
+    <!-- W3 件7：窗高写死 468dp 后滚动区改权重承接（全显形态下恰为原 maxHeight 320dp）：
+         字段超区在区内滚，钮行不被挤出框外 -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:layout_marginTop="4dp"
+        android:layout_weight="1"
         android:maxHeight="320dp">
 
         <LinearLayout

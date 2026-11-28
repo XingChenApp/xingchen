@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.databinding.AdapterThemeBinding;
 import com.fongmi.android.tv.setting.Setting;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.github.bassaer.library.MDColor;
 
 public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ViewHolder> {
@@ -43,18 +44,20 @@ public class ThemeAdapter extends RecyclerView.Adapter<ThemeAdapter.ViewHolder> 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         int color = mItems[position];
-        holder.binding.circle.setBackground(getCircle(color));
+        holder.binding.circle.setBackground(getCircle(color, selected == color));
         holder.binding.getRoot().setOnClickListener(v -> listener.onItemClick(color));
         holder.binding.check.setVisibility(selected == color ? View.VISIBLE : View.INVISIBLE);
         holder.binding.close.setVisibility(selected != color && color == -1 ? View.VISIBLE : View.GONE);
     }
 
-    private GradientDrawable getCircle(int color) {
+    private GradientDrawable getCircle(int color, boolean isSelected) {
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         if (color == 0) circle.setColor(Setting.getWallColor());
         else if (color == -1) circle.setColor(MDColor.GREY_500);
         else circle.setColor(color);
+        // 素白选中记号（与全树金选口径同色 #B8862E）：选中色圆描金环；磨砂无环、原样。
+        if (isSelected && com.xingchen.tv.theme.SkinSwap.isSubai()) circle.setStroke(ResUtil.dp2px(1), 0xFFB8862E);
         return circle;
     }
 

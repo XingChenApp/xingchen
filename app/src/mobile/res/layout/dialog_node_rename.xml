@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 节点改名框·素白（B 稿 15 弹窗组：居中框、宽 320dp 写死由调用方落）：框面由调用方
+     SkinSwap.dialogFrame 盖 xc_dlg_frame_subai；标题「改名」15sp/800 #191A1D 左对齐
+     （稿 .dlg-b .confirm-t 左形）；输入 .dinput（xc_ai_input_subai、13sp、上距 10）；
+     钮组 .dbtns（上距 14、取消＝xc_dlg_btn_idle 墨字、确定＝xc_dlg_btn_dark_subai 白字、13sp/600）。
+     磨砂侧现行是 MaterialAlertDialogBuilder 自建框（代码原形保留、不走本布局），故无 _old 对。
+     （原备双布局全等的 _old 占位文件经复查判死，2026-11-24 全修批项22 已删。） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="14dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="改名"
+        android:textColor="#191A1D"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/et_rename"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/xc_ai_input_subai"
+        android:paddingStart="12dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="9dp"
+        android:singleLine="true"
+        android:textColor="#191A1D"
+        android:textColorHint="#8B8E94"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btn_cancel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/xc_dlg_btn_idle"
+            android:gravity="center"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:text="取消"
+            android:textColor="#191A1D"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btn_ok"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/xc_dlg_btn_dark_subai"
+            android:gravity="center"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:text="确定"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

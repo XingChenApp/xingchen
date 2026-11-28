@@ -2,7 +2,9 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.os.Build;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -217,6 +219,8 @@ public final class RemoteTrustDialog {
         binding.root.setOrientation(LinearLayoutCompat.VERTICAL);
         binding.root.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
         binding.root.setBackground(background(context, "#FFFFFF", Color.TRANSPARENT, 16));
+        // 素白面（W5 项18）：白面板在素白换 xc_dlg_frame_subai 定式框；磨砂空转、白面原样（内体浅面墨字，两皮自洽）。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.root);
 
         LinearLayoutCompat header = row(context);
         MaterialTextView title = text(context, context.getString(R.string.setting_remote_trust), 18, "#202124", true);
@@ -274,7 +278,8 @@ public final class RemoteTrustDialog {
         Window window = dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(context) * (ResUtil.isLand(context) ? 0.72f : 0.92f));
+        // 宽写死 331dp（C1 钉死批：原公式 屏宽×(横0.72/竖0.92)，360dp 竖屏 =331.2→331；高 WRAP 登记）
+        params.width = ResUtil.dp2px(331);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -290,8 +295,8 @@ public final class RemoteTrustDialog {
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
         boolean land = ResUtil.isLand(context);
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(context) * (land ? 0.58f : 0.92f)), dp(context, 560));
-        params.width = Math.max(width, dp(context, 320));
+        // 宽写死 331dp（C1 钉死批：原公式 max(min(屏宽×(横0.58/竖0.92), 560dp), 320dp)，360dp 竖屏 =331；高 WRAP 登记）
+        params.width = dp(context, 331);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -303,10 +308,43 @@ public final class RemoteTrustDialog {
         window.setWindowAnimations(R.style.HkDialogFade);
     }
 
+    private static void configureBareModalWindow(Context context, AlertDialog dialog) {
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        WindowManager.LayoutParams params = window.getAttributes();
+        // 宽写死 331dp（照同文件小框定式 configureSmallModalWindow；高 WRAP 登记）
+        params.width = dp(context, 331);
+        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        params.gravity = Gravity.CENTER;
+        window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        window.setAttributes(params);
+        window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
+        // 框面按皮分流：本类框是 Builder 标题/钮条＋dialogRoot 内容、无自带框面，
+        // 素白在窗底换定式实底框 xc_dlg_frame_subai（ConfigHistoryDialog 清空框先例）；
+        // 磨砂不设窗底、保持 Material 原面逐值不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) window.setBackgroundDrawableResource(R.drawable.xc_dlg_frame_subai);
+        // 进出统一口径：淡入淡出 200ms（与 BaseAlertDialog 基类同一套 HkDialogFade）
+        window.setWindowAnimations(R.style.HkDialogFade);
+    }
+
     private static AlertDialog showModal(AlertDialog dialog) {
+        // 全弹窗统一出口判活：异步投递（建绑定码等）到达时宿主已销毁则不弹（裸 show 抛 BadToken）
+        if (hostDead(dialog.getContext())) return dialog;
         dialog.setCanceledOnTouchOutside(false);
         dialog.show();
         return dialog;
+    }
+
+    private static boolean hostDead(Context context) {
+        Context c = context;
+        while (c instanceof ContextWrapper) {
+            if (c instanceof Activity) {
+                Activity activity = (Activity) c;
+                return activity.isFinishing() || activity.isDestroyed();
+            }
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return false;
     }
 
     private static void render(Context context, Binding binding) {
@@ -489,6 +527,8 @@ public final class RemoteTrustDialog {
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .setPositiveButton(R.string.remote_trust_send_server_save, null)
                 .create();
+        // 摆位与框面在 show 之前落定（照同文件小框定式补齐：宽 331＋居中＋分皮框面）
+        configureBareModalWindow(activity, dialog);
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String serverUrl = textOf(input);
             if (TextUtils.isEmpty(RemoteTokens.normalizeOrigin(serverUrl))) {
@@ -874,13 +914,16 @@ public final class RemoteTrustDialog {
         code.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         root.addView(code, matchWrap());
         root.addView(caption(activity, R.string.remote_trust_bind_code_hint), topMargin(matchWrap(), 8));
-        showModal(new MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_WebHTV_LightDialog)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_WebHTV_LightDialog)
                 .setTitle(R.string.remote_trust_bind_local_title)
                 .setView(root)
                 .setNegativeButton(R.string.dialog_cancel, null)
-                .setNeutralButton(R.string.remote_trust_refresh_bind_code, (dialog, which) -> createBindCode(activity, binding, true))
-                .setPositiveButton(R.string.remote_trust_copy, (dialog, which) -> copyCode(activity, binding))
-                .create());
+                .setNeutralButton(R.string.remote_trust_refresh_bind_code, (d, which) -> createBindCode(activity, binding, true))
+                .setPositiveButton(R.string.remote_trust_copy, (d, which) -> copyCode(activity, binding))
+                .create();
+        // 摆位与框面在 show 之前落定（照同文件小框定式补齐：宽 331＋居中＋分皮框面）
+        configureBareModalWindow(activity, dialog);
+        showModal(dialog);
     }
 
     private static void createBindCode(FragmentActivity activity, Binding binding, boolean reopen) {
@@ -1310,7 +1353,8 @@ public final class RemoteTrustDialog {
         WindowManager.LayoutParams params = window.getAttributes();
         boolean land = ResUtil.isLand(context);
         int screen = ResUtil.getScreenWidth(context);
-        params.width = land ? (int) (screen * 0.84f) : Math.min(screen - dp(context, 16), (int) (screen * 0.96f));
+        // 宽写死 344dp（C1 钉死批：原公式 竖 min(屏宽-16, 屏宽×0.96)、横 屏宽×0.84，360dp 竖屏 =min(344, 345)=344；高 WRAP 登记）
+        params.width = dp(context, 344);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -2023,7 +2067,14 @@ public final class RemoteTrustDialog {
                 App.post(() -> {
                     if (handler != null) handler.handle(command);
                 });
-            } catch (Throwable ignored) {
+            } catch (Throwable e) {
+                // 失败必须让回调到达：旧形空吞，handler 永远等不到、调用方只能
+                // 干等且无任何痕迹。按失败投递 null（唯一调用方已按 null 判读
+                // 结果），并留痕。
+                RemoteLog.log("fetch command failed type=%s error=%s", type, e.getMessage());
+                App.post(() -> {
+                    if (handler != null) handler.handle(null);
+                });
             }
         });
     }
@@ -2911,6 +2962,8 @@ public final class RemoteTrustDialog {
         root.setOrientation(LinearLayoutCompat.VERTICAL);
         root.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
         root.setBackground(background(context, "#FFFFFF", Color.TRANSPARENT, 16));
+        // 素白面（W5 项18）：同上，白面板在素白换定式框、磨砂原样。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
         return root;
     }
 

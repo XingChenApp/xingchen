@@ -57,6 +57,8 @@ public class SiteBlockSetting {
             List<String> items = App.gson().fromJson(Prefers.getString(KEY, "[]"), TYPE);
             return new LinkedHashSet<>(items == null ? new ArrayList<>() : items);
         } catch (Exception e) {
+            // 可忽略：keys() 在站点列表热路径上逐次调用，解析失败回空集只是本次
+            // 不屏蔽，已存档不被改写；逐次留痕会刷屏。
             return new LinkedHashSet<>();
         }
     }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 行尾箭头·素白（B 稿 .chev）：与 ic_chev_v2 同 path 同画法，填色换稿值三级灰 #8B8E94、尺寸 17dp；只供素白布局引用，磨砂零引用。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="17dp"
+    android:height="17dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#8B8E94"
+        android:pathData="M9,6l6,6l-6,6" />
+</vector>

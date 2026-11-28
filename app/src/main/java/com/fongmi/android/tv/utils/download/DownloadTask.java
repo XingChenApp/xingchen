@@ -41,6 +41,11 @@ public class DownloadTask {
     /** 件 4：已下真实字节（m3u8 的 downloadedBytes 是分片计数，字节口径走本字段；
      * HTTP 任务与 downloadedBytes 同值）。速度采样的数据源，不落盘。 */
     private long realBytes;
+    /** 下载域标记：任务归哪个组件管。空（缺省）＝本体（点播下载）；OWNER_MUSIC＝音乐。
+     * 音乐借道本引擎入队（addDirect），但它的任务只许出现在音乐自己的下载页：
+     * 本体下载列表、设置页下载计数、本体容量清理一律按本标记跳过，不许串域。落盘。 */
+    public static final String OWNER_MUSIC = "music";
+    private String owner;
 
     // C-24: 进程内单调递增序号。只用毫秒当 id 时，同毫秒连下两个任务会同 id，
     // 在 DownloadManager 与两个下载器的 Map 里互相覆盖（批量连下可达）。
@@ -102,6 +107,9 @@ public class DownloadTask {
     public void setEtaSeconds(long etaSeconds) { this.etaSeconds = etaSeconds; }
     public long getRealBytes() { return realBytes; }
     public void setRealBytes(long realBytes) { this.realBytes = realBytes; }
+    public String getOwner() { return owner; }
+    public void setOwner(String owner) { this.owner = owner; }
+    public boolean isMusicOwned() { return OWNER_MUSIC.equals(owner); }
 
     /** 件 4：剩余时间文案（<60 秒「约 N 秒」/<60 分「约 N 分钟」/以上「约 N 小时 M 分钟」） */
     public static String formatEta(long seconds) {

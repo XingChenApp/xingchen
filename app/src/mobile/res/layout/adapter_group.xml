@@ -3,8 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:layout_marginBottom="4dp"
+    android:background="@drawable/xc_chip_twin_bg"
     android:gravity="center"
     android:orientation="horizontal">
 
@@ -12,13 +11,16 @@
         android:id="@+id/name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/shape_live"
         android:duplicateParentState="true"
         android:ellipsize="marquee"
-        android:gravity="center"
+        android:gravity="start"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp"
         android:singleLine="true"
-        android:textColor="@color/selector_live_text"
-        android:textSize="14sp"
+        android:textColor="@color/xc_chip_twin_text"
+        android:textSize="13sp"
         tools:text="收藏" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

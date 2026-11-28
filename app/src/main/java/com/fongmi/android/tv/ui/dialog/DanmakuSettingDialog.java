@@ -57,7 +57,7 @@ public final class DanmakuSettingDialog {
     }
 
     private static DialogDanmakuSettingBinding inflate(LayoutInflater inflater, ViewGroup container) {
-        return DialogDanmakuSettingBinding.inflate(inflater, container, false);
+        return com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogDanmakuSettingBinding.inflate(inflater, container, false) : DialogDanmakuSettingBinding.bind(inflater.inflate(R.layout.dialog_danmaku_setting_old, container, false));
     }
 
     public static final class BottomSheet extends BaseBottomSheetDialog {
@@ -80,18 +80,14 @@ public final class DanmakuSettingDialog {
         }
 
         @Override
-        public void onStart() {
-            super.onStart();
-            configureWindow(getDialog());
-        }
-
-        @Override
         protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
             return binding = DanmakuSettingDialog.inflate(inflater, container);
         }
 
         @Override
         protected void initView() {
+            // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+            com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
             new DanmakuSettingPanel(binding, player).bind();
         }
 
@@ -173,12 +169,6 @@ public final class DanmakuSettingDialog {
             return dialog;
         }
 
-        @Override
-        public void onStart() {
-            super.onStart();
-            configureWindow(getDialog());
-        }
-
         @Nullable
         @Override
         public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -196,6 +186,8 @@ public final class DanmakuSettingDialog {
         @Override
         public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
             super.onViewCreated(view, savedInstanceState);
+            // 弹窗框换皮（统一落码规格 §2）：接管 onCreateView 里写死的根背景，根背景由 SkinSwap 接管
+            com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
             new DanmakuSettingPanel(binding, player).bind();
         }
 

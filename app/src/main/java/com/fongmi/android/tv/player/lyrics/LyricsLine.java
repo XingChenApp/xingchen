@@ -7,8 +7,16 @@ import java.util.List;
 public class LyricsLine {
 
     private final long timeMs;
+    /** 行时长（原包 LyricLine.durationMs 同位）：解析侧按行首尾对算定（见 LyricsParser.lineDurationMs），0＝源无时长信息。 */
+    private long durationMs;
     private final String text;
     private final List<LyricsWord> words;
+    /** 行内直带译文（原包 LyricLine.translation 同位：jk4.s 同戳续行直写、
+     * jk4.n 对齐亦写此字段；咱家此前无此字段，同戳续行的译文无处落、
+     * 在解析层被当独立行——2026-11-28 歌词整套修复补回）。 */
+    private String translation;
+    /** 行内直带音译（原包 LyricLine.romanization 同位，jk4.s 第三行直写）。 */
+    private String romanization;
     /** 翻译逐词（M-02：相对行首偏移，见 LyricsWord；空表＝无逐词，走整行字符串回落）。 */
     private List<LyricsWord> translationWords = Collections.emptyList();
     /** 音译逐词（M-02：相对行首偏移；空表＝无逐词，走整行字符串回落）。 */
@@ -36,6 +44,14 @@ public class LyricsLine {
         return timeMs;
     }
 
+    public long getDurationMs() {
+        return durationMs;
+    }
+
+    public void setDurationMs(long durationMs) {
+        this.durationMs = Math.max(0, durationMs);
+    }
+
     public String getText() {
         return text;
     }
@@ -46,6 +62,22 @@ public class LyricsLine {
 
     public boolean hasWords() {
         return !words.isEmpty();
+    }
+
+    public String getTranslation() {
+        return translation;
+    }
+
+    public void setTranslation(String translation) {
+        this.translation = translation;
+    }
+
+    public String getRomanization() {
+        return romanization;
+    }
+
+    public void setRomanization(String romanization) {
+        this.romanization = romanization;
     }
 
     public List<LyricsWord> getTranslationWords() {

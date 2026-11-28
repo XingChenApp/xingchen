@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.textview.MaterialTextView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/text"
     android:layout_width="match_parent"
     android:layout_height="48dp"
-    android:background="@drawable/shape_detail_episode"
-    android:ellipsize="start"
-    android:focusable="true"
-    android:gravity="center"
-    android:marqueeRepeatLimit="1"
-    android:scrollHorizontally="true"
-    android:singleLine="true"
-    android:textColor="@color/black"
-    android:textSize="15sp"
-    tools:text="20" />
+    android:background="@drawable/xc_chip_twin_bg_act">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:ellipsize="start"
+        android:focusable="true"
+        android:gravity="center"
+        android:marqueeRepeatLimit="1"
+        android:scrollHorizontally="true"
+        android:singleLine="true"
+        android:textColor="@color/xc_ep_grid_twin_text"
+        android:textSize="13.5sp"
+        tools:text="20" />
+
+</FrameLayout>

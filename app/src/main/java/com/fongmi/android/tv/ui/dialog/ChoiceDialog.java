@@ -17,8 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.annotation.Nullable;
 import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -194,9 +194,20 @@ public final class ChoiceDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        boolean land = ResUtil.isLand(requireContext());
-        params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.52f : 0.9f));
+        // 宽写死 324dp 两向共用（W2 件4：原公式 屏宽×(竖 0.9／横 0.52)，按 360dp 基准换算竖屏 0.9×360＝324 钉死；横屏不再另算，与本批「一框一值」定式一致）
+        params.width = dp(324);
+        // 框高写死（C1 钉死批，只钉高）：标题＋消息（可变行数）＋列表区定式高（min(有钮300/无钮360, max(56, 条数×54))＋16 间距，已在 addItems 落定）
+        // ＋钮行（18+40）＋内距随内容构成而变，无法凑成单一常数；按终宽实测窗面后写死（非 WRAP、show 前落定，
+        // 照 SubtitleSearchDialog 令牌框在树定式），列表在 ScrollView 内滚不裁切
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        android.view.View decor = window.getDecorView();
+        if (decor != null) {
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            if (decor.getMeasuredHeight() > 0) params.height = decor.getMeasuredHeight();
+        }
+        // 居中显式落（W4b 项15）：原先只设宽高与暗度、居中靠窗默认重力——明写 CENTER，位置不变。
+        params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
@@ -218,15 +229,29 @@ public final class ChoiceDialog extends DialogFragment {
         if (showCancel && !multi && items != null && items.length > 0 && negative == null) negative = getString(R.string.dialog_negative);
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.drawable.shape_dialog_glass_white_panel);
-        int vertical = dp(24);
-        int horizontal = dp(actionCount() >= 3 ? 18 : 24);
-        root.setPadding(horizontal, vertical, horizontal, vertical);
+        // 框体换皮（补缺，与其余弹窗同口径）：根背景由 SkinSwap.dialogFrame 按当前皮接管，
+        // 不再用旧玻璃白面板 shape_dialog_glass_white_panel（该件多家共用，本体不动）。
+        // 两套主题分离：素白＝SkinSwap 新框＋新内距；磨砂＝老本玻璃白面板＋老内距（b2fbac5e5）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
+            root.setPadding(dp(14), dp(12), dp(14), dp(14));
+        } else {
+            root.setBackgroundResource(R.drawable.shape_dialog_glass_white_panel);
+            int vertical = dp(24);
+            int horizontal = dp(actionCount() >= 3 ? 18 : 24);
+            root.setPadding(horizontal, vertical, horizontal, vertical);
+        }
 
         MaterialTextView titleView = new MaterialTextView(requireContext());
         titleView.setText(title);
-        titleView.setTextColor(Color.parseColor("#202124"));
-        titleView.setTextSize(18);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            titleView.setTextColor(Color.parseColor("#191A1D"));
+            titleView.setTextSize(14);
+            titleView.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        } else {
+            titleView.setTextColor(Color.parseColor("#202124"));
+            titleView.setTextSize(18);
+        }
         titleView.setGravity(Gravity.CENTER_VERTICAL);
         titleView.setSingleLine(false);
         root.addView(titleView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -240,8 +265,13 @@ public final class ChoiceDialog extends DialogFragment {
     private void addMessage(LinearLayout root) {
         MaterialTextView messageView = new MaterialTextView(requireContext());
         messageView.setText(message);
-        messageView.setTextColor(Color.parseColor("#5F6368"));
-        messageView.setTextSize(14);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            messageView.setTextColor(Color.parseColor("#5F6267"));
+            messageView.setTextSize(12.5f);
+        } else {
+            messageView.setTextColor(Color.parseColor("#5F6368"));
+            messageView.setTextSize(14);
+        }
         messageView.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(12);
@@ -273,7 +303,7 @@ public final class ChoiceDialog extends DialogFragment {
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setStrokeWidth(dp(1));
-        button.setCornerRadius(dp(6));
+        button.setCornerRadius(com.xingchen.tv.theme.SkinSwap.isSubai() ? dp(9) : dp(6));
         setItemEnabled(button, position);
         button.setText(itemText(position));
         styleItem(button, position);
@@ -305,6 +335,21 @@ public final class ChoiceDialog extends DialogFragment {
     }
 
     private void styleItem(MaterialButton button, int position) {
+        // 换皮口径（补缺）：旧蓝系（#1A73E8/#174EA6/#E8F0FE）改新皮金/墨。
+        // 素白：选项钮走金线双框——底 xc_chip_twin_bg（state_selected 出两态）、字色 xc_chip_twin_text、
+        // 选中加粗（与 SiteDialog 分组签同为 MaterialButton 换资源底的式样）；禁用只字转灰 #8B8E94、底同常态双框。
+        // 磨砂：原值系一字不动（选中蓝字＋#E8F0FE 底＋#8AB4F8 边、聚焦蓝底白字、闲置白底＋#DADCE0 边、禁用灰字＋#F1F3F4 底）。
+        boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        if (subai) {
+            boolean enabled = itemEnabled(position);
+            boolean on = enabled && itemSelected(position);
+            button.setSelected(on);
+            button.setBackgroundResource(R.drawable.xc_chip_twin_bg);
+            button.setBackgroundTintList(null);
+            button.setTextColor(enabled ? ContextCompat.getColorStateList(button.getContext(), R.color.xc_chip_twin_text) : ColorStateList.valueOf(Color.parseColor("#8B8E94")));
+            button.setTypeface(on ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+            return;
+        }
         if (!itemEnabled(position)) {
             button.setTextColor(ColorStateList.valueOf(Color.parseColor("#616161")));
             button.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#F1F3F4")));
@@ -313,9 +358,10 @@ public final class ChoiceDialog extends DialogFragment {
         }
         boolean on = itemSelected(position);
         boolean focused = button.isFocused();
-        int text = focused ? Color.WHITE : on ? Color.parseColor("#174EA6") : Color.parseColor("#202124");
-        int bg = focused ? Color.parseColor("#1A73E8") : on ? Color.parseColor("#E8F0FE") : Color.WHITE;
-        int stroke = focused ? Color.parseColor("#174EA6") : on ? Color.parseColor("#8AB4F8") : Color.parseColor("#DADCE0");
+        int text, bg, stroke;
+        text = focused ? Color.WHITE : on ? Color.parseColor("#174EA6") : Color.parseColor("#202124");
+        bg = focused ? Color.parseColor("#1A73E8") : on ? Color.parseColor("#E8F0FE") : Color.WHITE;
+        stroke = focused ? Color.parseColor("#174EA6") : on ? Color.parseColor("#8AB4F8") : Color.parseColor("#DADCE0");
         button.setTextColor(ColorStateList.valueOf(text));
         button.setBackgroundTintList(ColorStateList.valueOf(bg));
         button.setStrokeColor(ColorStateList.valueOf(stroke));
@@ -398,21 +444,35 @@ public final class ChoiceDialog extends DialogFragment {
         button.setMaxLines(1);
         button.setEllipsize(TextUtils.TruncateAt.END);
         button.setGravity(Gravity.CENTER);
-        button.setTextSize(compact ? 14 : 15);
+        boolean subaiBtn = com.xingchen.tv.theme.SkinSwap.isSubai();
+        button.setTextSize(subaiBtn ? 13 : (compact ? 14 : 15));
         button.setIncludeFontPadding(false);
         button.setPadding(dp(compact ? 6 : 16), 0, dp(compact ? 6 : 16), 0);
-        if (compact) TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button, 10, 14, 1, TypedValue.COMPLEX_UNIT_SP);
+        if (compact) TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button, 10, subaiBtn ? 13 : 14, 1, TypedValue.COMPLEX_UNIT_SP);
         button.setMinWidth(compact ? 0 : dp(88));
         button.setMinimumWidth(0);
         button.setMinHeight(dp(40));
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setCornerRadius(dp(6));
+        button.setCornerRadius(subaiBtn ? dp(10) : dp(6));
         button.setFocusable(true);
         button.setFocusableInTouchMode(Util.isLeanback());
-        button.setTextColor(ContextCompat.getColorStateList(requireContext(), primary ? R.color.dialog_primary_button_text : R.color.dialog_outlined_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), primary ? R.color.dialog_primary_button_bg : R.color.dialog_outlined_button_bg));
-        button.setStrokeColor(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_stroke));
+        // 换皮口径（补缺）：不再引共用蓝系资源 dialog_primary/outlined_button_*（多家弹窗共用、本体不动），
+        // 改本框显式色表——主钮墨底白字（xc_dlg_btn_primary 同值）、闲置钮 #0D191A1D 底墨字（xc_dlg_btn_idle 同值）。
+        if (!subaiBtn) {
+            // 磨砂＝老本（b2fbac5e5）：共用蓝系资源色表。
+            button.setTextColor(ContextCompat.getColorStateList(requireContext(), primary ? R.color.dialog_primary_button_text : R.color.dialog_outlined_button_text));
+            button.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), primary ? R.color.dialog_primary_button_bg : R.color.dialog_outlined_button_bg));
+            button.setStrokeColor(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_stroke));
+        } else if (primary) {
+            button.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}}, new int[]{Color.parseColor("#8B8E94"), Color.WHITE}));
+            button.setBackgroundTintList(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}}, new int[]{Color.parseColor("#E3E1DC"), Color.parseColor("#191A1D")}));
+            button.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#191A1D")));
+        } else {
+            button.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}}, new int[]{Color.parseColor("#8B8E94"), Color.parseColor("#191A1D")}));
+            button.setBackgroundTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_pressed}, new int[]{android.R.attr.state_focused}, new int[]{}}, new int[]{Color.parseColor("#1F191A1D"), Color.parseColor("#1F191A1D"), Color.parseColor("#0D191A1D")}));
+            button.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#21191A1D")));
+        }
         button.setStrokeWidth(primary ? 0 : dp(1));
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = compact ? new LinearLayout.LayoutParams(0, dp(40), 1) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));

@@ -201,12 +201,6 @@ public class HkFavoriteActivity extends BaseActivity {
             } else if (rk == com.fongmi.android.tv.read.ReadingGate.HkReadKind.AUDIO
                     || com.fongmi.android.tv.ui.HkRadioRouter.looksRadio(f.getRuleTitle())) {
                 kind = KIND_AUDIO;
-            } else {
-                String declType = rule.getType() == null ? "" : rule.getType().trim();
-                if ("music".equals(declType)
-                        || com.fongmi.android.tv.music.PyMusicSource.looksMusicName(f.getRuleTitle())) {
-                    kind = KIND_MUSIC;
-                }
             }
         }
         kindCache.put(f.getRuleTitle(), kind);
@@ -376,22 +370,6 @@ public class HkFavoriteActivity extends BaseActivity {
                 album.hkHistoryKey = favHistoryKey(f);
                 com.fongmi.android.tv.ui.activity.AudioBookActivity.start(this,
                         com.fongmi.android.tv.legado.LegadoAudio.put(album));
-                return;
-            }
-            if (favKind == KIND_MUSIC) {
-                com.fongmi.android.tv.bean.music.MusicTrack t =
-                        com.fongmi.android.tv.music.HkMusicSource.trackFor(
-                                f.getRuleTitle(), favLine, f.getEpisodeUrl(),
-                                f.getTitle(), f.getPicUrl());
-                java.util.List<com.fongmi.android.tv.bean.music.MusicTrack> queue =
-                        new java.util.ArrayList<>();
-                queue.add(t);
-                java.util.Map<String, String> favParams = new java.util.HashMap<>();
-                favParams.put("hkHistoryKey", favHistoryKey(f));
-                com.fongmi.android.tv.music.MusicController.get().play(
-                        queue, 0, f.getRuleTitle(), "list", favParams);
-                // 收藏再入是用户亲手点播：进播放页（借面），关页落回本收藏页。
-                com.fongmi.android.tv.ui.MusicVodRouter.openPlayerPage(this);
                 return;
             }
             // 视频直达收藏：断点甲——收藏时存下的整表载荷优先重摆全表；

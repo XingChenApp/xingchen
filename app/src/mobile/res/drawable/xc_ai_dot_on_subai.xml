@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 服务商状态点·启用·素白（B 稿 11 .status-dot.on）：#3D8B4F、9dp 圆；外圈光晕 box-shadow 在 shape 里无对应法，未落。只供素白支引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#3D8B4F" />
+    <size android:width="9dp" android:height="9dp" />
+</shape>

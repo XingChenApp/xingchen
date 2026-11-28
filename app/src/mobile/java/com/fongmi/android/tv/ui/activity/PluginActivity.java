@@ -46,12 +46,47 @@ public class PluginActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityPluginBinding.inflate(getLayoutInflater());
+        // 两套主题彻底分开（双布局，照 HistoryActivity 模板）：素白＝现行 activity_plugin
+        // （顶栏亮面＋三签平铺）；磨砂＝activity_plugin_old（改前形态逐字存）。
+        // 两布局 id/类型逐个全等（top_bar 在老布局为 GONE 同类型占位），同一 binding 通用。
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? ActivityPluginBinding.inflate(getLayoutInflater())
+                : ActivityPluginBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_plugin_old, null, false));
         return binding;
     }
 
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    /** 稿面计数口径（只管素白侧）：计数行首个数字（插件数）染深金 #B8862E＋粗体（稿计数行 b）。磨砂侧不落 span。 */
+    private void styleCountNumber() {
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) return;
+        String text = binding.tvCount.getText() == null ? "" : binding.tvCount.getText().toString();
+        android.text.SpannableString ss = new android.text.SpannableString(text);
+        for (int i = 0; i < text.length(); i++) {
+            if (!Character.isDigit(text.charAt(i))) continue;
+            int j = i;
+            while (j < text.length() && Character.isDigit(text.charAt(j))) j++;
+            ss.setSpan(new android.text.style.ForegroundColorSpan(0xFFB8862E), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            break;
+        }
+        binding.tvCount.setText(ss);
+    }
+
+    /** 素白管理模式（B 稿 04：条目长按进入——全选＋删除选中出行、行上露勾选框）；磨砂无此形态、永不进入。 */
+    private boolean manageMode = false;
+
     @Override
     protected void initView(Bundle savedInstanceState) {
+        applySkin();
+        // 顶栏配套只限素白（照 HistoryActivity）：根顶垫摘掉、顶栏面吃状态栏区。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.topBar);
+        }
         binding.tabPy.setOnClickListener(v -> switchTab(PluginKinds.PY));
         binding.tabJs.setOnClickListener(v -> switchTab(PluginKinds.JS));
         binding.tabHtml.setOnClickListener(v -> switchTab(PluginKinds.HTML));
@@ -64,14 +99,31 @@ public class PluginActivity extends BaseActivity {
         
         binding.rvPlugins.setLayoutManager(new LinearLayoutManager(this));
         adapter = new PluginAdapter(plugins, this::onPluginChanged);
+        adapter.setOnManageRequest(() -> setManageMode(true));
         binding.rvPlugins.setAdapter(adapter);
 
         switchTab(PluginKinds.PY);
     }
 
+    /** 管理模式开关（素白专用，调用方已判皮）：出行/收起全选与删除选中，行上勾选框由 Adapter 同步；退出清选中。 */
+    private void setManageMode(boolean manage) {
+        manageMode = manage;
+        binding.cbSelectAll.setVisibility(manage ? View.VISIBLE : View.GONE);
+        binding.btnDeleteSelected.setVisibility(manage ? View.VISIBLE : View.GONE);
+        if (adapter != null) adapter.setManageMode(manage);
+        if (!manage) binding.cbSelectAll.setChecked(false);
+    }
+
+    @Override
+    protected void onBackInvoked() {
+        if (manageMode) setManageMode(false);
+        else super.onBackInvoked();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         // L-15：从子页/外部文件管理器回来重拉当前页签列表（照各管理页的 onResume 口径）。
         // 未加载过（adapter 未建）不刷；健康检测进行中不刷，防列表被换打断逐行回刷。
         if (adapter != null && !testing) loadPlugins();
@@ -89,6 +141,13 @@ public class PluginActivity extends BaseActivity {
     }
 
     private void styleTab(android.widget.TextView tab, boolean selected) {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白照稿 .ptabs：选中＝白面＋墨字 800、未选＝无面＋#5F6267 600（字重以 Typeface 落）
+            tab.setBackgroundResource(selected ? com.fongmi.android.tv.R.drawable.xc_plugin_tab_on_subai : 0);
+            tab.setTextColor(selected ? 0xFF191A1D : 0xFF5F6267);
+            tab.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            return;
+        }
         tab.setBackgroundResource(selected ? com.fongmi.android.tv.R.drawable.seg_selected : 0);
         tab.setTextColor(selected ? 0xFFFFFFFF : 0xFF5A5F69);
     }
@@ -115,6 +174,7 @@ public class PluginActivity extends BaseActivity {
         long last = PluginHealth.lastCheck(this, kind);
         if (last > 0) s += " · 上次检测" + humanTime(last);
         binding.tvCount.setText(s);
+        styleCountNumber();
     }
 
     /** 人话时间：刚刚 / X 分钟前 / X 小时前 / X 天前。 */
@@ -136,6 +196,22 @@ public class PluginActivity extends BaseActivity {
     }
 
     private void deleteSelected() {
+        // 素白照 B 稿 04 弹窗组：删除选中先出同一副居中确认框（320dp 写死），确认才删、删完退出管理模式；
+        // 磨砂维持基线即时删除、一字不动。本法只由删除钮点击监听调用、皮判定在此现取当前值
+        // （W5 项19：点击时取，不用列表绑定时的捕获值），与 PluginAdapter 单条删除同口径。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            List<Plugin> toDelete = adapter.getSelected();
+            if (toDelete.isEmpty()) {
+                ToastUtil.show(this, "请先勾选要删除的插件", Toast.LENGTH_SHORT);
+                return;
+            }
+            showDeleteSelectedConfirm(toDelete.size());
+            return;
+        }
+        performDeleteSelected();
+    }
+
+    private void performDeleteSelected() {
         List<Plugin> toDelete = adapter.getSelected();
         List<String> deleted = new ArrayList<>();
         for (Plugin p : toDelete) {
@@ -143,6 +219,32 @@ public class PluginActivity extends BaseActivity {
         }
         invalidateFiles(deleted);
         loadPlugins();
+    }
+
+    /** 删除选中确认框（素白专用）：与单条删除同一副 dialog_plugin_delete_confirm，文案换选中数；居中、宽写死 320dp。 */
+    private void showDeleteSelectedConfirm(int count) {
+        View dialogView = getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.dialog_plugin_delete_confirm, null);
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(dialogView);
+        android.widget.TextView tvMessage = dialogView.findViewById(com.fongmi.android.tv.R.id.tv_message);
+        if (tvMessage != null) tvMessage.setText("确定删除选中的 " + count + " 个插件吗？");
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setView(dialogView).create();
+        dialogView.findViewById(com.fongmi.android.tv.R.id.btn_cancel).setOnClickListener(v -> dialog.dismiss());
+        dialogView.findViewById(com.fongmi.android.tv.R.id.btn_delete).setOnClickListener(v -> {
+            dialog.dismiss();
+            performDeleteSelected();
+            setManageMode(false);
+        });
+        // 摆位在 show 之前落定（全应用居中框口径：宽 320dp 写死、居中）
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            android.view.WindowManager.LayoutParams params = window.getAttributes();
+            params.gravity = android.view.Gravity.CENTER;
+            params.width = (int) (320 * getResources().getDisplayMetrics().density);
+            params.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+            window.setAttributes(params);
+        }
+        dialog.show();
     }
 
     // 插件文件被删/覆盖后：只清这些文件对应的蜘蛛＋首页缓存并让首页立刻重载，
@@ -160,7 +262,9 @@ public class PluginActivity extends BaseActivity {
                 else if (path != null && path.endsWith(".js")) js = true;
             }
             if (js) BaseLoader.get().clearJs();
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+            android.util.Log.e("PluginActivity", "PluginActivity.invalidateFiles failed", ignored);
+        }
         RefreshEvent.home();
     }
 
@@ -276,6 +380,7 @@ public class PluginActivity extends BaseActivity {
                             if ("py".equals(p.getType())) BaseLoader.get().removePySpider("health:" + p.getPath());
                             else BaseLoader.get().removeJsSpider("health:" + p.getPath());
                         } catch (Throwable ignored) {
+                            android.util.Log.e("PluginActivity", "PluginActivity.probeOne failed", ignored);
                         }
                     }
                 } finally {
@@ -419,6 +524,7 @@ public class PluginActivity extends BaseActivity {
                     imported.addAll(PluginFileJudge.purgeAvoidVariants(dir, new java.io.File(dest).getName()));
                 }
             } catch (Throwable ignored) {
+                android.util.Log.e("PluginActivity", "PluginActivity.onActivityResult failed", ignored);
             }
             invalidateFiles(imported);
             loadPlugins();
@@ -455,7 +561,9 @@ public class PluginActivity extends BaseActivity {
                     int idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
                     if (idx >= 0) result = cursor.getString(idx);
                 }
-            } catch (Exception e) {}
+            } catch (Exception e) {
+                android.util.Log.e("PluginActivity", "PluginActivity.getFileName failed", e);
+            }
         }
         if (result == null) result = uri.getLastPathSegment();
         return result;

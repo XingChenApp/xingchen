@@ -2,7 +2,9 @@ package com.fongmi.android.tv.ui.lab;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.util.TypedValue;
 import android.view.View;
@@ -12,6 +14,9 @@ import android.widget.FrameLayout;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.fongmi.android.tv.R;
+import com.xingchen.tv.theme.SkinSwap;
 
 /**
  * 实验室 UI 设计语言：跟星辰主 App 同款卡面（抄自设置页 xc_setcard_v2，
@@ -224,7 +229,7 @@ public final class LabSkin {
         sw.setLayoutParams(new ViewGroup.LayoutParams(w, h));
         final GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(on ? YELLOW : 0x2EFFFFFF);
+        bg.setColor(on ? switchOnColor() : switchOffColor());
         sw.setBackground(bg);
         final View knob = new View(c);
         int ks = dp(c, 16);
@@ -243,7 +248,7 @@ public final class LabSkin {
         sw.setFocusable(true);
         sw.setOnClickListener(v -> {
             state[0] = !state[0];
-            bg.setColor(state[0] ? YELLOW : 0x2EFFFFFF);
+            bg.setColor(state[0] ? switchOnColor() : switchOffColor());
             android.widget.FrameLayout.LayoutParams p =
                     (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
             p.leftMargin = dp(c, state[0] ? 18 : 3);
@@ -252,6 +257,211 @@ public final class LabSkin {
             if (cb != null) cb.accept(state[0]);
         });
         return sw;
+    }
+
+
+    // ================= 素白支（B 稿 23–31，新主题） =================
+    // 分流口径：skin=subai 时各页改走下面这套平铺浅格；非素白（磨砂含任何
+    // 非 subai 值）时实验室必须与现行深玻璃逐像素同形——上面既有色板/画法
+    // 一字未改，素白只许走本段新增分支与既有中央资源（xc_home_page_bg /
+    // xc_bar_face_top / XcPageTitle），不改任何现行值。
+
+    /** 唯一判皮口（与全树同源 SkinSwap.isSubai） */
+    public static boolean subai() {
+        return SkinSwap.isSubai();
+    }
+
+    /** 稿 --ink #191A1D */
+    public static final int INK = 0xFF191A1D;
+    /** 稿 --ink2 #5F6267 */
+    public static final int INK2 = 0xFF5F6267;
+    /** 稿 --ink3 #8B8E94 */
+    public static final int INK3 = 0xFF8B8E94;
+    /** 稿 --gold #B8862E */
+    public static final int GOLD = 0xFFB8862E;
+    /** 稿 --gold-btn #E9A63B */
+    public static final int GOLD_BTN = 0xFFE9A63B;
+    /** 稿 --ok #3D8B4F */
+    public static final int OK_GREEN = 0xFF3D8B4F;
+    /** 稿 --danger #C0392B */
+    public static final int DANGER = 0xFFC0392B;
+    /** 稿 --line rgba(25,26,29,.09) */
+    public static final int LINE = 0x17191A1D;
+
+    private static int switchOnColor() {
+        return subai() ? GOLD_BTN : YELLOW;
+    }
+
+    private static int switchOffColor() {
+        // 稿 .switch 关态 #CFCCC2；磨砂支保持现行 0x2EFFFFFF
+        return subai() ? 0xFFCFCCC2 : 0x2EFFFFFF;
+    }
+
+    /** 页面底：素白盖中央令牌 xc_home_page_bg（暖柔白三段）；磨砂空转（根透明透壁纸＝现行） */
+    public static void pageBg(View root) {
+        if (root != null && subai()) root.setBackgroundResource(R.drawable.xc_home_page_bg);
+    }
+
+    /**
+     * 顶栏亮面：素白给 bar 盖 xc_bar_face_top 并走 SkinSwap.barEatsStatusArea
+     * （栏面向上吃状态栏区）。调用前 bar 的顶垫须是不含状态栏高的基线值——
+     * barEats 以当前 padding 为基线再加状态栏 inset；磨砂支不调本法、
+     * 由各页按现行口径自行加 statusBarHeight。
+     * rootTopToBar 不在此调：实验室各页根布局顶垫恒为 0（顶垫本就在 bar 里），
+     * 底部让位现行已在内容 padding 里按 navBarHeight 落，再叠 root 底垫会双算。
+     */
+    public static void barTop(View bar) {
+        if (bar == null || !subai()) return;
+        bar.setBackgroundResource(R.drawable.xc_bar_face_top);
+        SkinSwap.barEatsStatusArea(bar);
+    }
+
+    /** 页标题：素白挂 @style/XcPageTitle（20sp/bold/#191A1D，协调裁定）；磨砂空转 */
+    public static void titleStyle(android.widget.TextView t) {
+        if (t != null && subai()) t.setTextAppearance(R.style.XcPageTitle);
+    }
+
+    /** 素白格（稿 .labtile）：rgba(255,255,255,.65)＋1dp --line＋圆角 14dp */
+    public static GradientDrawable tileSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0xA6FFFFFF);
+        d.setCornerRadius(dp(c, 14));
+        d.setStroke(dp(c, 1), LINE);
+        return d;
+    }
+
+    /** 素白深胶囊（稿 .pillbtn）：#191A1D 实底＋圆角 999 */
+    public static GradientDrawable pillSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(INK);
+        d.setCornerRadius(dp(c, 999));
+        return d;
+    }
+
+    /** 素白状态徽·运行中（稿 .chip.run）：rgba(61,139,79,.13) 无描边 */
+    public static GradientDrawable chipRunSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x213D8B4F);
+        d.setCornerRadius(dp(c, 999));
+        return d;
+    }
+
+    /** 素白状态徽·已停止（稿 .chip.stop）：rgba(25,26,29,.07) 无描边 */
+    public static GradientDrawable chipStopSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x12191A1D);
+        d.setCornerRadius(dp(c, 999));
+        return d;
+    }
+
+    /** 素白中性小胶囊（卸载钮）：rgba(25,26,29,.06)＋1dp rgba(25,26,29,.12) */
+    public static GradientDrawable capsuleNeutralSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x0F191A1D);
+        d.setCornerRadius(dp(c, 999));
+        d.setStroke(dp(c, 1), 0x1F191A1D);
+        return d;
+    }
+
+    /** 素白金胶囊（稿 .capsule.gold）：#E9A63B 实底＋圆角 999，配白字；磨砂支仍走 capsuleYellow＋ON_YELLOW、一字未动 */
+    public static GradientDrawable capsuleGoldSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(GOLD_BTN);
+        d.setCornerRadius(dp(c, 999));
+        return d;
+    }
+
+    /** 素白行面（稿 .utilrow button／高级行）：rgba(25,26,29,.06)＋圆角 10dp */
+    public static GradientDrawable rowSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x0F191A1D);
+        d.setCornerRadius(dp(c, 10));
+        return d;
+    }
+
+    /** 素白大钮（稿 .bigbtn）：#191A1D 实底＋圆角 12dp */
+    public static GradientDrawable bigBtnSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(INK);
+        d.setCornerRadius(dp(c, 12));
+        return d;
+    }
+
+    /** 素白金钮（稿 .yellowbtn）：#E9A63B 实底＋圆角 12dp */
+    public static GradientDrawable goldBtnSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(GOLD_BTN);
+        d.setCornerRadius(dp(c, 12));
+        return d;
+    }
+
+    /** 素白输入框（稿 .pinput/.dinput）：rgba(25,26,29,.055)＋圆角 10dp */
+    public static GradientDrawable inputSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x0E191A1D);
+        d.setCornerRadius(dp(c, 10));
+        return d;
+    }
+
+    /** 素白输出区（稿 .term）：rgba(25,26,29,.045)＋圆角 12dp */
+    public static GradientDrawable termSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x0B191A1D);
+        d.setCornerRadius(dp(c, 12));
+        return d;
+    }
+
+    /** 素白快捷键（稿 .keybar span）：rgba(25,26,29,.06)＋圆角 7dp */
+    public static GradientDrawable keySubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x0F191A1D);
+        d.setCornerRadius(dp(c, 7));
+        return d;
+    }
+
+    /** 素白弹窗面板（稿 .dlg）：金线双框（金框补套批，他令实验室族一并套）——与全树
+     * 定式 xc_dlg_frame_subai 同值同叠画：填充 #FEFDFB、外圈 1dp #B9BDC4、衬 2dp、
+     * 内贴 1dp 金线 #C6A15B、圆角 16dp（内线 14dp）。全族唯一落点
+     * （LabInstallDialog.panel；变量/运行中各框经 showView 同路）。磨砂支
+     * dialogPanel 逐值未动，本法只在 subai 支被调用。 */
+    public static Drawable panelSubai(Context c) {
+        GradientDrawable outer = new GradientDrawable();
+        outer.setColor(0xFFFEFDFB);
+        outer.setCornerRadius(dp(c, 16));
+        outer.setStroke(dp(c, 1), 0xFFB9BDC4);
+        GradientDrawable inner = new GradientDrawable();
+        inner.setColor(Color.TRANSPARENT);
+        inner.setCornerRadius(dp(c, 14));
+        inner.setStroke(dp(c, 1), 0xFFC6A15B);
+        LayerDrawable layers = new LayerDrawable(new Drawable[]{outer, inner});
+        int inset = dp(c, 2);
+        layers.setLayerInset(1, inset, inset, inset, inset);
+        return layers;
+    }
+
+    /** 素白弹窗选项/中性钮（稿 .dbtns button）：rgba(25,26,29,.05)＋圆角 10dp */
+    public static GradientDrawable flatBtnSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x0D191A1D);
+        d.setCornerRadius(dp(c, 10));
+        return d;
+    }
+
+    /** 素白进度轨道（稿 .pbar2）：rgba(25,26,29,.1) */
+    public static GradientDrawable trackSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x1A191A1D);
+        d.setCornerRadius(dp(c, 999));
+        return d;
+    }
+
+    /** 素白进度填充（第五轮修复件 4）：稿 --gold #B8862E（GOLD，与素白主题金同值）；
+     * 磨砂支仍走 progressFill 的点缀黄 #F2B33D、一字未动 */
+    public static GradientDrawable progressFillSubai(Context c) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(GOLD);
+        d.setCornerRadius(dp(c, 999));
+        return d;
     }
 
     private LabSkin() {

@@ -1,339 +1,418 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 弹幕设置页·素白（B 稿 09）：顶栏亮面＋XcPageTitle；九件全平铺，透明度为全页唯一滑杆。磨砂走 activity_danmaku_settings_old.xml，两布局 id/类型逐个全等。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:fitsSystemWindows="true">
-    <LinearLayout
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="16dp">
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="弹幕设置"
-            android:textColor="#0C0E12"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="16dp" />
-        <!-- 弹幕加载 -->
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
+        app:title="弹幕设置"
+        app:titleTextAppearance="@style/XcPageTitle" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="弹幕加载"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="播放时自动加载弹幕"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
-            </LinearLayout>
-            <Switch android:id="@+id/switch_danmu_load" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:thumb="@drawable/xc_switch_thumb"/>
-        </LinearLayout>
-        <!-- 搜索接口 -->
-        <LinearLayout
-            android:id="@+id/card_danmu_api"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
-            android:clickable="true"
-            android:focusable="true">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="搜索接口"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tv_danmu_api_desc"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="默认：弹弹play · 共 1 个源"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
-            </LinearLayout>
-            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chev_v2" />
-        </LinearLayout>
-        <!-- 自动搜索 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="自动搜索"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="播放时自动搜索匹配的弹幕"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
-            </LinearLayout>
-            <Switch android:id="@+id/switch_danmu_autosearch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:thumb="@drawable/xc_switch_thumb"/>
-        </LinearLayout>
-        <!-- 爬虫优先 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="爬虫优先"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="优先使用爬虫源搜索弹幕"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
-            </LinearLayout>
-            <Switch android:id="@+id/switch_danmu_spider_first" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="false" android:thumb="@drawable/xc_switch_thumb"/>
-        </LinearLayout>
-        <!-- 弹幕开关 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="弹幕开关"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="播放时在画面上滚动显示弹幕"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
-            </LinearLayout>
-            <Switch android:id="@+id/switch_danmu_enable" android:layout_width="wrap_content" android:layout_height="wrap_content" android:checked="true" android:thumb="@drawable/xc_switch_thumb"/>
-        </LinearLayout>
-        <!-- 弹幕透明度 -->
-        <LinearLayout
-            android:id="@+id/card_danmu_alpha"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="弹幕透明度"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="数值越低弹幕越淡"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
-            </LinearLayout>
-            <SeekBar
-                android:id="@+id/seek_danmu_alpha"
-                android:layout_width="120dp"
-                android:layout_height="wrap_content"
-                android:max="100"
-                android:progress="70" />
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
             <TextView
-                android:id="@+id/tv_danmu_alpha"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="70%"
-                android:textColor="#0C0E12"
-                android:textSize="14sp"
-                android:layout_marginLeft="8dp" />
-        </LinearLayout>
-        <!-- 弹幕速度 -->
-        <LinearLayout
-            android:id="@+id/card_danmu_speed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
+                android:layout_marginTop="12dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="弹幕来源"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="弹幕速度"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="弹幕滚过屏幕的快慢"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:background="@drawable/xc_seg_container" android:padding="4dp">
-                <TextView android:id="@+id/speed_slow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="慢" android:textSize="14sp" />
-                <TextView android:id="@+id/speed_normal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="标准" android:textSize="14sp" android:background="@drawable/xc_seg_selected" />
-                <TextView android:id="@+id/speed_fast" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="快" android:textSize="14sp" />
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="弹幕加载"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switch_danmu_load"
+                    android:layout_width="47dp"
+                    android:layout_height="28dp"
+                    android:showText="false"
+                    android:switchMinWidth="47dp"
+                    android:thumb="@drawable/xc_ui_switch_thumb"
+                    android:track="@drawable/xc_ui_switch_track" />
             </LinearLayout>
-        </LinearLayout>
-        <!-- 弹幕字号 -->
-        <LinearLayout
-            android:id="@+id/card_danmu_size"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/card_danmu_api"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="弹幕字号"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="弹幕文字的大小"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="搜索接口"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_danmu_api_desc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="默认：弹弹play · 共 1 个源"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
             </LinearLayout>
             <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="自动搜索"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switch_danmu_autosearch"
+                    android:layout_width="47dp"
+                    android:layout_height="28dp"
+                    android:showText="false"
+                    android:switchMinWidth="47dp"
+                    android:thumb="@drawable/xc_ui_switch_thumb"
+                    android:track="@drawable/xc_ui_switch_track" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="爬虫优先"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switch_danmu_spider_first"
+                    android:layout_width="47dp"
+                    android:layout_height="28dp"
+                    android:showText="false"
+                    android:switchMinWidth="47dp"
+                    android:thumb="@drawable/xc_ui_switch_thumb"
+                    android:track="@drawable/xc_ui_switch_track" />
+            </LinearLayout>
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:background="@drawable/xc_seg_container" android:padding="4dp">
-                <TextView android:id="@+id/size_small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="小" android:textSize="14sp" />
-                <TextView android:id="@+id/size_medium" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="中" android:textSize="14sp" android:background="@drawable/xc_seg_selected" />
-                <TextView android:id="@+id/size_large" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="大" android:textSize="14sp" />
-            </LinearLayout>
-        </LinearLayout>
-        <!-- 弹幕显示区域 -->
-        <LinearLayout
-            android:id="@+id/card_danmu_area"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical">
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="弹幕显示"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="弹幕开关"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switch_danmu_enable"
+                    android:layout_width="47dp"
+                    android:layout_height="28dp"
+                    android:showText="false"
+                    android:switchMinWidth="47dp"
+                    android:thumb="@drawable/xc_ui_switch_thumb"
+                    android:track="@drawable/xc_ui_switch_track" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/card_danmu_alpha"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
                 android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="弹幕显示区域"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="20dp"
+                    android:paddingTop="13dp"
+                    android:paddingEnd="20dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="弹幕透明度"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="弹幕可以出现的画面范围"
-                    android:textColor="#101216"
-                    android:textSize="12sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="20dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="16dp">
+
+                    <SeekBar
+                        android:id="@+id/seek_danmu_alpha"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:max="100"
+                        android:maxHeight="4dp"
+                        android:minHeight="4dp"
+                        android:progress="70"
+                        android:progressDrawable="@drawable/xc_seek_track_subai"
+                        android:thumb="@drawable/xc_seek_thumb_subai" />
+
+                    <TextView
+                        android:id="@+id/tv_danmu_alpha"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:minWidth="42dp"
+                        android:text="70%"
+                        android:textAlignment="textEnd"
+                        android:textColor="#191A1D"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <LinearLayout android:id="@+id/card_danmu_speed"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:background="@drawable/xc_seg_container" android:padding="4dp">
-                <TextView android:id="@+id/area_top" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="上半屏" android:textSize="13sp" android:background="@drawable/xc_seg_selected" />
-                <TextView android:id="@+id/area_full" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="全屏" android:textSize="13sp" />
-                <TextView android:id="@+id/area_bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:text="下半屏" android:textSize="13sp" />
+                android:background="@drawable/xc_row_hairline_b"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="20dp"
+                    android:paddingTop="13dp"
+                    android:paddingEnd="20dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="弹幕速度"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="20dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="14dp">
+
+                        <TextView android:id="@+id/speed_slow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="慢" android:textColor="#5F6267" android:textSize="12.5sp" />
+                        <TextView android:id="@+id/speed_normal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="标准" android:textColor="#5F6267" android:textSize="12.5sp" />
+                        <TextView android:id="@+id/speed_fast" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="快" android:textColor="#5F6267" android:textSize="12.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/card_danmu_size"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="20dp"
+                    android:paddingTop="13dp"
+                    android:paddingEnd="20dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="弹幕字号"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="20dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="14dp">
+
+                        <TextView android:id="@+id/size_small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="小" android:textColor="#5F6267" android:textSize="12.5sp" />
+                        <TextView android:id="@+id/size_medium" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="中" android:textColor="#5F6267" android:textSize="12.5sp" />
+                        <TextView android:id="@+id/size_large" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="大" android:textColor="#5F6267" android:textSize="12.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/card_danmu_area"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="20dp"
+                    android:paddingTop="13dp"
+                    android:paddingEnd="20dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="弹幕显示区域"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="20dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="14dp">
+
+                        <TextView android:id="@+id/area_top" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="上半屏" android:textColor="#5F6267" android:textSize="12.5sp" />
+                        <TextView android:id="@+id/area_full" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="全屏" android:textColor="#5F6267" android:textSize="12.5sp" />
+                        <TextView android:id="@+id/area_bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/xc_chip_twin_off" android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="7dp" android:paddingBottom="7dp" android:text="下半屏" android:textColor="#5F6267" android:textSize="12.5sp" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

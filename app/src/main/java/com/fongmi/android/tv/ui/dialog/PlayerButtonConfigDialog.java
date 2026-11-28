@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.graphics.drawable.ColorDrawable;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -77,8 +78,11 @@ public class PlayerButtonConfigDialog extends BaseAlertDialog {
         WindowManager.LayoutParams params = window.getAttributes();
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        params.width = (int) (screenWidth * (land ? 0.56f : 0.92f));
+        // 宽写死 331dp（C1 钉死批：原公式 屏宽×(横0.56/竖0.92)，360dp 竖屏 =331.2→331；高 屏高×0.72 百分比无 dp 基线、停下登记）
+        params.width = ResUtil.dp2px(331);
         params.height = (int) (screenHeight * (land ? 0.9f : 0.72f));
+        // 显式居中（第五轮修复件 6）：原靠窗默认居中、位置不错，只补显式性，尺寸形态不动
+        params.gravity = Gravity.CENTER;
         window.setAttributes(params);
         window.setLayout(params.width, params.height);
     }
@@ -93,6 +97,8 @@ public class PlayerButtonConfigDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         adapter = new ButtonAdapter();
         binding.recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recycler.setItemAnimator(null);

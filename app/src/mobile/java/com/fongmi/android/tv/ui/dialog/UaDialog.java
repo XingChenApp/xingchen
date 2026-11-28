@@ -31,6 +31,9 @@ public class UaDialog extends BaseAlertDialog {
     @NonNull
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Dialog dialog = LightDialog.create(requireContext(), getString(R.string.player_ua), getBinding().getRoot(), getString(R.string.dialog_positive), view -> onPositive(null, 0), getString(R.string.dialog_negative), view -> dismiss());
+        // 素白面：本框框体由 LightDialog 供（shape_shell_proxy_dialog 浅面板＋墨字），素白只把其框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；内容 dialog_ua 与 DanmakuApiDialog 共用、墨字两皮自洽，不另翻色。
+        android.view.ViewGroup content = dialog.findViewById(android.R.id.content);
+        if (content != null && content.getChildCount() > 0) com.xingchen.tv.theme.SkinSwap.dialogFrame(content.getChildAt(0));
         initView();
         initEvent();
         return dialog;

@@ -86,7 +86,7 @@ public class ConfigDialog extends BaseAlertDialog {
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogConfigBinding.inflate(getLayoutInflater());
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogConfigBinding.inflate(getLayoutInflater()) : DialogConfigBinding.bind(getLayoutInflater().inflate(R.layout.dialog_config_old, null, false));
     }
 
     @Override
@@ -96,6 +96,8 @@ public class ConfigDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：素白盖 SkinSwap 新框；磨砂空转，老框由 onCreateDialog 的 dialog_glass 供。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         Config config = target != null ? target : getConfig();
         binding.title.setText(getDialogTitle());
         binding.positive.setText(edit ? R.string.dialog_edit : R.string.dialog_positive);
@@ -133,17 +135,24 @@ public class ConfigDialog extends BaseAlertDialog {
         Dialog dialog = super.onCreateDialog(savedInstanceState);
         // 摆位在 show 之前落定（原 onStart 里 configureWindow 是出框后改宽，会动一下）
         configureWindow(dialog);
+        // 根皮也在 show 之前落定（原 onStart 里出框后才铺，会闪一下）：super 内部已建
+        // binding 并跑完 initView，此处对根视图落皮。注意两皮不同源：磨砂是老框
+        // dialog_glass（原形），素白是 SkinSwap 新框——不是与原 onStart 逐值同。
+        if (binding != null && binding.getRoot() != null) {
+            try {
+                // 磨砂＝老框 dialog_glass（原形）；素白＝SkinSwap 新框，不许被老框盖回去。
+                if (com.xingchen.tv.theme.SkinSwap.isSubai()) com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+                else binding.getRoot().setBackground(requireActivity().getDrawable(R.drawable.dialog_glass));
+            } catch (Exception e) {
+                android.util.Log.e("ConfigDialog", "ConfigDialog.onCreateDialog failed", e);
+            }
+        }
         return dialog;
     }
 
     public void onStart() {
         super.onStart();
         binding.url.requestFocus();
-        if (binding != null && binding.getRoot() != null) {
-            try {
-                binding.getRoot().setBackground(requireActivity().getDrawable(R.drawable.dialog_glass));
-            } catch (Exception e) {}
-        }
     }
 
     @Override
@@ -152,7 +161,9 @@ public class ConfigDialog extends BaseAlertDialog {
         // Notify host (e.g. line-management dialog) to refresh its list
         try {
             getParentFragmentManager().setFragmentResult("xsg_config_changed", new Bundle());
-        } catch (Exception e) {}
+        } catch (Exception e) {
+            android.util.Log.e("ConfigDialog", "ConfigDialog.onDismiss failed", e);
+        }
     }
 
     private Config getConfig() {
@@ -286,12 +297,16 @@ public class ConfigDialog extends BaseAlertDialog {
         boolean land = ResUtil.isLand(requireContext());
         int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * (land ? 0.58f : 0.92f)), ResUtil.dp2px(560));
         params.width = Math.max(width, ResUtil.dp2px(320));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 高写死（2026-11-24 C2 批，宽按工单不动）：274dp＝全显形态内容实测——素白
+        // 垫12＋标题18＋组题行26＋输入行62＋组题行26＋输入行62＋钮行54＋垫14
+        // （输入行＝组题距6＋TextInputLayout 填充式标准高56；磨砂形态 242dp），
+        // 两皮同钉；内容区已改 NestedScrollView 承接（两布局同改），超高时区内滚、不裁切。
+        params.height = ResUtil.dp2px(274);
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.setAttributes(params);
-        window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setLayout(params.width, params.height);
     }
 
     private final ActivityResultLauncher<Intent> launcher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -320,8 +335,11 @@ public class ConfigDialog extends BaseAlertDialog {
                     progress.setMessage("正在加载配置…");
                     progress.setCancelable(false);
                     progress.show();
+                    // 素白换自家框形（金线双框＋金圈＋墨字，SkinSwap.progressFrame 定式；磨砂空转）
+                    com.xingchen.tv.theme.SkinSwap.progressFrame(progress);
                     loadingDialog = progress;
                 } catch (Exception ignored) {
+                    android.util.Log.e("ConfigDialog", "ConfigDialog.start failed", ignored);
                 }
             }
 
@@ -353,6 +371,7 @@ public class ConfigDialog extends BaseAlertDialog {
         try {
             loadingDialog.dismiss();
         } catch (Exception ignored) {
+            android.util.Log.e("ConfigDialog", "ConfigDialog.dismissLoading failed", ignored);
         }
         loadingDialog = null;
     }

@@ -59,7 +59,12 @@ public final class ReadingManual {
     public static List<String> realImages(String raw) {
         List<String> out = new ArrayList<>();
         if (TextUtils.isEmpty(raw)) return out;
-        for (String seg : ReadingGate.splitImages(raw)) {
+        // 字面 pics:// 串（海阔协议头）：splitImages 不剥前缀、不按 && 拆，
+        // 整串只拆出一段、判不中——改走自动层同口径的 pics 拆分再过同一过滤；
+        // 非 pics 串仍走 splitImages 原路，一字不变。
+        List<String> segs = ReadingGate.isPicsLiteral(raw)
+                ? ReadingGate.splitPicsImages(raw) : ReadingGate.splitImages(raw);
+        for (String seg : segs) {
             if (ReadingGate.isImageUrl(seg)) out.add(seg);
         }
         return out;

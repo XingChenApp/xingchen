@@ -200,10 +200,11 @@ class Runtime:
         return self.load_module(self._name(reference))
 
     def seed(self, reference, payload):
-        # 并行路适配（上游无此件）：咱家 base/spider.py 被老基类占位，新基类
-        # 随桥以 runtime/base_spider.py 内置，由 app2 在 create() 前以
-        # seed("base/spider.py", 字节) 预置进本运行时，之后模块内
-        # from base.spider import Spider 经 _import 命中本运行时的文件表，
+        # 并行路适配（上游无此件）：base.spider 这个名字在进程级被老路
+        # base/spider.py（老基类）占位，新基类本体是 runtime.base_spider
+        # （正常 import）。由 app2 在 create() 前以 seed("base/spider.py",
+        # 别名模块字节) 预置进本运行时，之后模块内 from base.spider import
+        # Spider 经 _import 命中本运行时的文件表、别名再引到新基类本体，
         # 与上游「base.spider 是唯一基类」的形态等价、且不惊动老路。
         name = self._name(reference)
         with self._lock:
@@ -404,8 +405,9 @@ class Runtime:
                 self.load_module(child)
 
     def spider(self, name=None):
-        # 并行路适配：基类不走进程级 import（那会拿到老基类），改从本运行时
-        # 文件表加载 seed 进来的新基类，与蜘蛛模块 import 到的是同一份。
+        # 并行路适配：基类不按 base.spider 之名走进程级 import（那会拿到老
+        # 基类），改从本运行时文件表加载 seed 进来的别名模块（别名引向
+        # runtime.base_spider 本体），与蜘蛛模块 import 到的是同一份。
         Spider = self.load_module("base.spider").Spider
 
         name = self.entry if name is None else self._name(name)

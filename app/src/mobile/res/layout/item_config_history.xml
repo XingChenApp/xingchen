@@ -2,9 +2,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/xc_row_hairline_b"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingVertical="12dp"
+    android:paddingVertical="8dp"
     android:paddingHorizontal="4dp">
 
     <LinearLayout
@@ -19,8 +20,8 @@
             android:layout_height="wrap_content"
             android:singleLine="true"
             android:ellipsize="end"
-            android:textColor="#0C0E12"
-            android:textSize="15sp"
+            android:textColor="#191A1D"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
@@ -30,8 +31,8 @@
             android:layout_marginTop="4dp"
             android:singleLine="true"
             android:ellipsize="end"
-            android:textColor="#101216"
-            android:textSize="12sp" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <TextView
@@ -39,11 +40,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
-        android:background="@drawable/dialog_glass"
+        android:background="@drawable/xc_dlg_btn_gold"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp"
         android:text="使用"
-        android:textColor="#F0A400"
+        android:textColor="#FFFFFF"
         android:textSize="13sp" />
 
     <TextView
@@ -51,11 +52,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:background="@drawable/dialog_glass"
+        android:background="@drawable/xc_dlg_btn_idle"
         android:paddingHorizontal="14dp"
         android:paddingVertical="8dp"
         android:text="编辑"
-        android:textColor="#3A3F45"
+        android:textColor="#191A1D"
         android:textSize="13sp"
         android:visibility="gone" />
 
@@ -64,11 +65,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:background="@drawable/dialog_glass"
+        android:background="@drawable/xc_dlg_btn_idle"
         android:paddingHorizontal="14dp"
         android:paddingVertical="8dp"
         android:text="删除"
-        android:textColor="#E5484D"
-        android:textSize="13sp"
+        android:textColor="#C0392B"
+        android:textSize="12.5sp"
         android:visibility="gone" />
 </LinearLayout>

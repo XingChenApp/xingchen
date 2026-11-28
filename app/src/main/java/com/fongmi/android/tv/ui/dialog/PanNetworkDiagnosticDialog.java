@@ -113,6 +113,8 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         root = vertical(0);
         root.setPadding(dp(Util.isLeanback() ? 24 : 18), dp(Util.isLeanback() ? 20 : 16), dp(Util.isLeanback() ? 24 : 18), dp(Util.isLeanback() ? 18 : 14));
         root.setBackground(round(Color.WHITE, 18, 0, Color.TRANSPARENT));
+        // 素白面（W5 项18）：白面板在素白换 xc_dlg_frame_subai 定式框；磨砂空转、白面原样（内体全浅面墨字，两皮自洽）。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
         addHeader();
         contentScroll = new ScrollView(requireContext());
         contentScroll.setFillViewport(false);
@@ -135,21 +137,24 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         Dialog dialog = new MaterialAlertDialogBuilder(requireActivity(), R.style.ThemeOverlay_WebHTV_LightDialog).setView(root).create();
         if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
         dialog.setCanceledOnTouchOutside(false);
+        // 摆位在 show 之前落定（原 onStart 里整段改窗是出框后再定尺寸，会动一下）
+        applyWindow(dialog);
         return dialog;
     }
 
-    @Override
-    public void onStart() {
-        super.onStart();
-        Window window = getDialog() == null ? null : getDialog().getWindow();
+    private void applyWindow(Dialog dialog) {
+        Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         int screen = ResUtil.getScreenWidth(requireContext());
+        // 宽写死 338dp（C1 钉死批，只钉尺寸值、时机/框面不动：手机支原公式 竖 屏宽×0.94、横 min(屏宽×0.68, 780dp)，360dp 竖屏 =338.4→338；TV 支公式保留；高 WRAP＋内容滚动区既有定式、不动）
         int width = Util.isLeanback()
                 ? Math.min(dp(1320), Math.round(screen * 0.84f))
-                : ResUtil.isLand(requireContext()) ? Math.min(dp(780), Math.round(screen * 0.68f)) : Math.round(screen * 0.94f);
+                : ResUtil.dp2px(338);
         WindowManager.LayoutParams params = window.getAttributes();
         params.width = width;
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 居中显式落：原先只设宽高与暗度、居中靠窗默认重力——明写 CENTER，位置不变。
+        params.gravity = Gravity.CENTER;
         params.dimAmount = 0.62f;
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -443,15 +448,29 @@ public final class PanNetworkDiagnosticDialog extends DialogFragment implements 
         long bytes = PanBenchmarkPlan.estimateTotalBytes(required, threads, mode, 0)
                 + PanBenchmarkPlan.roundBudgetBytes(required, 1, mode)
                 + PanBenchmarkPlan.roundBudgetBytes(required, maxThreads, mode);
-        new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_WebHTV_LightDialog)
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_WebHTV_LightDialog)
                 .setTitle("确认高线程诊断")
                 .setMessage("将测试到 " + maxThreads + " 线程，预计流量上限约 " + PanNetworkDiagnosticRunner.formatBytes(bytes) + "。高线程可能增加耗电、内存占用，并触发源站或网盘限流、风控。")
                 .setNegativeButton("返回调整", null)
-                .setPositiveButton("继续诊断", (dialog, which) -> {
+                .setPositiveButton("继续诊断", (d, which) -> {
                     highThreadConfirmed = true;
                     startTest();
                 })
-                .show();
+                .create();
+        // 摆位与框面在 show 之前落定（照同文件主框定式补齐：宽 338 钉死（手机支，
+        // 与主框 applyWindow 同值）＋显式居中＋淡入淡出；框面按皮分流——素白窗底
+        // 换定式实底框，磨砂不设窗底、保持本框 Material 原面逐值不动）
+        if (dialog.getWindow() != null) {
+            Window window = dialog.getWindow();
+            window.setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = ResUtil.dp2px(338);
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity = Gravity.CENTER;
+            window.setAttributes(params);
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) window.setBackgroundDrawableResource(R.drawable.xc_dlg_frame_subai);
+        }
+        dialog.show();
     }
 
     private void startConfirmedTest(List<Integer> threads) {

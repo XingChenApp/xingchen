@@ -2,8 +2,6 @@
 # 泛型参数只存在于 Signature 属性里，R8 剥掉它则 TypeToken 退化为裸类型读回；
 # 显式 TypeToken 定型（榜单／歌单）只有签保留才生效，故两混淆文件都要补齐。
 -keepattributes Signature
-# TV
--keep class androidx.leanback.widget.** { *; }
 -keep class com.fongmi.quickjs.method.** { *; }
 # PY 蜘蛛以完整类名反射调 WebActivity 的静态面（open/openWeb/getUserAgent），类名方法名不许改
 -keep class com.fongmi.android.tv.ui.activity.WebActivity { *; }
@@ -262,6 +260,12 @@
 # 此处保名作双保险（与 HkRule 同口径：Gson 按字段名序列化，字段名不能改）。
 -keep class com.fongmi.android.tv.api.hk.HkItem { *; }
 -keep class com.fongmi.android.tv.ui.hk.HkAutoCacheUtil$PageCache { *; }
+# 海阔文章列表适配器与条目 extra 豆子（2026-11-20 风影案）：规则 JS 经视图/条目
+# 直调其方法（hikerPop 找文章列表后读 adapter.getList()、item.getBaseExtra()
+# .getId()），官方不混淆、方法名全原样。此前适配器未保名，161 成品 dex 实测
+# getList/getPolyList 已被 R8 改名——就算视图找对，JS 也调不到。
+-keep class com.fongmi.android.tv.ui.hk.HkArticleAdapter { *; }
+-keep class com.fongmi.android.tv.api.hk.HkBaseExtra { *; }
 
 # 实验室自启触发（同族第 3 步口径）：App 在 main 源集按类名 Class.forName
 # 调 LabBoot.kick（main 不能直引 mobile 源集的实验室类），此前漏了保名——

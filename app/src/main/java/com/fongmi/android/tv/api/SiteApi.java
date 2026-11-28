@@ -43,6 +43,7 @@ import com.github.catvod.utils.Trans;
 import com.github.catvod.utils.Util;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -418,15 +419,45 @@ public class SiteApi {
      * 不再进脚本（修 3）；非 py 源（js 等）走原路径，不受代次影响。
      */
     private static String pyHomeContent(Spider spider, int gen) throws Exception {
-        if (spider instanceof com.fongmi.chaquo.Spider)
-            return ((com.fongmi.chaquo.Spider) spider).homeContent(true, gen);
-        return spider.homeContent(true);
+        long callStart = System.currentTimeMillis();
+        SpiderDebug.log("home", "spider call begin kind=home key=%s gen=%d", spider.siteKey, gen);
+        try {
+            String r;
+            if (spider instanceof com.fongmi.chaquo.Spider)
+                r = ((com.fongmi.chaquo.Spider) spider).homeContent(true, gen);
+            else
+                r = spider.homeContent(true);
+            SpiderDebug.log("home", "spider call end kind=home key=%s gen=%d cost=%dms form=%s",
+                    spider.siteKey, gen, System.currentTimeMillis() - callStart,
+                    r == null || r.isEmpty() ? "empty" : "data");
+            return r;
+        } catch (Throwable t) {
+            SpiderDebug.log("home", "spider call end kind=home key=%s gen=%d cost=%dms form=error:%s",
+                    spider.siteKey, gen, System.currentTimeMillis() - callStart,
+                    t.getClass().getSimpleName());
+            throw t;
+        }
     }
 
     private static String pyHomeVideoContent(Spider spider, int gen) throws Exception {
-        if (spider instanceof com.fongmi.chaquo.Spider)
-            return ((com.fongmi.chaquo.Spider) spider).homeVideoContent(gen);
-        return spider.homeVideoContent();
+        long callStart = System.currentTimeMillis();
+        SpiderDebug.log("home", "spider call begin kind=video key=%s gen=%d", spider.siteKey, gen);
+        try {
+            String r;
+            if (spider instanceof com.fongmi.chaquo.Spider)
+                r = ((com.fongmi.chaquo.Spider) spider).homeVideoContent(gen);
+            else
+                r = spider.homeVideoContent();
+            SpiderDebug.log("home", "spider call end kind=video key=%s gen=%d cost=%dms form=%s",
+                    spider.siteKey, gen, System.currentTimeMillis() - callStart,
+                    r == null || r.isEmpty() ? "empty" : "data");
+            return r;
+        } catch (Throwable t) {
+            SpiderDebug.log("home", "spider call end kind=video key=%s gen=%d cost=%dms form=error:%s",
+                    spider.siteKey, gen, System.currentTimeMillis() - callStart,
+                    t.getClass().getSimpleName());
+            throw t;
+        }
     }
 
     /** 异常链里有没有 InterruptedException：有＝这一发是被中断掐掉的，按取消论，不按失败论。 */
@@ -439,22 +470,17 @@ public class SiteApi {
     }
 
     /**
-     * 等蜘蛛就绪：loader 给空蜘蛛（SpiderNull）＝蜘蛛没就绪——创建被顶替/取消
-     * 打断，或创建失败。被打断的创建不记失败账，静默重试能把蜘蛛真正建起来。
-     * 重试走 spiderQuietAwait（不吃退避）：第一发前台真试若真失败会当场记
-     * 退避账，那是本序列自己的失败——旧口径走 spiderQuiet 恰被这笔账挡死，
-     * 两发重试瞬间回空、同一次点击必抛「蜘蛛未就绪」（退避自锁）；退避对
-     * 预热/检测等其他静默路径的作用不变。重试前吃掉残留中断旗（那是冲着
-     * 上一发等待去的，不许毒到重试的等待）。
-     * @return 真蜘蛛；两发静默重试后仍没就绪返回 null，调用方按空出门且不写缓存。
+     * 判蜘蛛没就绪：loader 给空蜘蛛（SpiderNull）＝蜘蛛没就绪——创建被顶替/
+     * 取消打断，或创建失败。空蜘蛛回的空串不是源真没数据，调用方据此走
+     * 没就绪出口（首页回空不写缓存、详情/播放抛分因错），不许把空当结果。
+     * 此前这里在判没就绪之外还挂两发 spiderQuietAwait 静默重取——输入无
+     * 变化地原地重打，是咱家自加的重试形态（上游 SiteApi 无此物），
+     * 2026-11-21 对上游判定后摘除：只判一次，创建的再试由 loader 自身的
+     * 失效面（驱逐/配置变更/预建）与下一次正路进入承担。
+     * @return 真蜘蛛；没就绪返回 null，调用方按没就绪出门。
      */
-    private static Spider awaitReadySpider(Site site, Spider spider) {
-        Spider ready = spider;
-        for (int i = 0; i < 2 && ready instanceof com.github.catvod.crawler.SpiderNull; i++) {
-            Thread.interrupted();
-            ready = site.recent().spiderQuietAwait();
-        }
-        return ready instanceof com.github.catvod.crawler.SpiderNull ? null : ready;
+    private static Spider readyOrNull(Spider spider) {
+        return spider instanceof com.github.catvod.crawler.SpiderNull ? null : spider;
     }
 
     /**
@@ -504,9 +530,9 @@ public class SiteApi {
             // 首次打开恰恰最慢），于是「第一次打开必空、刷新（绕缓存强拉）才有」；
             // 被顶替那一发的结果即使被代次丢弃，毒缓存也已写下，后面的非强制
             // 打开在 TTL 内继续吃空。口径：没就绪就等就绪再取，不许拿空当结果、
-            // 更不许把空缓存住（见 awaitReadySpider）。放在缓存命中返回之后：
+            // 更不许把空缓存住（见 readyOrNull）。放在缓存命中返回之后：
             // 缓存里有现成真数据时不被蜘蛛没就绪连累。
-            Spider spider = awaitReadySpider(site, rawSpider);
+            Spider spider = readyOrNull(rawSpider);
             if (spider == null) {
                 SpiderDebug.log("home", "spider not ready, empty result NOT cached key=%s", site.getKey());
                 return Result.empty();
@@ -784,10 +810,10 @@ public class SiteApi {
             long beforeSpider = System.currentTimeMillis();
             // 蜘蛛没就绪（被驱逐／脚本失效后重建被顶替打断）：空蜘蛛回的空串不是详情为空——
             // 不许计次、不许驱逐、不许写缓存（旧口径会把没就绪攒成 3 次空详情反手把蜘蛛
-            // 再驱逐，越治越死）。与 homeContent 同口径等就绪：等不到就抛错，调用方按
+            // 再驱逐，越治越死）。与 homeContent 同口径判没就绪：没就绪就抛错，调用方按
             // 暂时失败处理——音乐队列里的 py 歌靠这一口在队列活着期间按源 key 把蜘蛛
             // 重建起来再取详情，不许因为蜘蛛被回收就整队判死。
-            Spider detailSpider = awaitReadySpider(site, site.recent().spider());
+            Spider detailSpider = readyOrNull(site.recent().spider());
             if (detailSpider == null) {
                 SpiderDebug.log("detail", "spider not ready key=%s id=%s", key, id);
                 throw new com.fongmi.android.tv.exception.ExtractException(spiderNotReadyMessage());
@@ -1016,9 +1042,9 @@ public class SiteApi {
         }
         if (isSpider(key, site)) {
             long spiderStart = System.currentTimeMillis();
-            // 同 detailContent 口径：蜘蛛没就绪先等就绪（按源 key 重建），等不到抛错，
-            // 不许拿空蜘蛛的空串当解析结果（还会把空结果递给 Source.fetch 判死刑）。
-            Spider playerSpider = awaitReadySpider(site, site.recent().spider());
+            // 同 detailContent 口径：蜘蛛没就绪即抛错（按源 key 的重建走 loader
+            // 失效面），不许拿空蜘蛛的空串当解析结果（还会把空递给 Source.fetch 判死刑）。
+            Spider playerSpider = readyOrNull(site.recent().spider());
             if (playerSpider == null) {
                 SpiderDebug.log("player", "spider not ready key=%s flag=%s id=%s", key, flag, id);
                 throw new com.fongmi.android.tv.exception.ExtractException(spiderNotReadyMessage());
@@ -1070,7 +1096,7 @@ public class SiteApi {
         } else if (site.isEmpty() && "push_agent".equals(key)) {
             Result result = new Result();
             result.setUrl(id);
-            result.setParse(0);
+            result.setParse(pushParse(id));
             result.setFlag(flag);
             result.setUrl(Source.get().fetch(result, playerType));
             SpiderDebug.log("player", result.toString());
@@ -1085,6 +1111,45 @@ public class SiteApi {
             result.setUrl(Source.get().fetch(result, playerType));
             SpiderDebug.log("player", result.toString());
             return cachePlayerResult(playerCacheKey, result, PLAYER_CACHE_TTL);
+        }
+    }
+
+    /**
+     * 推送支的 parse 分流（照同函数普通站点支的 Sniffer.isVideoFormat 口径补）：
+     * http(s) 且非媒体形态＝网页链接 → parse=1，宿主起 ParseJob 对页面真嗅探；
+     * 媒体形态维持 parse=0 直连。非 http(s) 形态（magnet/ed2k/thunder/ftp/
+     * file/content/video 等）与本机回环地址（网盘已解析的本机代理链、本地
+     * 服务地址）不是网页、恒直连，与补分流前一致。回环口径与树内
+     * {@link CatAction#isLocal} 同：127/8 整段、0.0.0.0、localhost 大小写
+     * 不敏感、::1（含展开拼写，见 isLoopbackHost）。
+     */
+    private static int pushParse(String id) {
+        if (TextUtils.isEmpty(id)) return 0;
+        String lower = id.toLowerCase(java.util.Locale.ROOT);
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return 0;
+        if (isLoopbackHost(Uri.parse(id).getHost())) return 0;
+        return Sniffer.isVideoFormat(id) ? 0 : 1;
+    }
+
+    /**
+     * 本机回环 host 判：主体复用 {@link CatAction#isLocal} 的树内口径。
+     * 它表达不了的只有 ::1 的展开/异拼写（0:0:0:0:0:0:0:1 等）——同一
+     * 回环地址的另一种写法：host 含 ':' 只可能来自 URL 里的 IPv6 字面量，
+     * 字符集限定在 IPv6 字面量字符内后用平台解析判回环，不会走 DNS。
+     * getHost() 可为 null（畸形 authority），先挡空。
+     */
+    private static boolean isLoopbackHost(String host) {
+        if (host == null) return false;
+        if (CatAction.isLocal(host)) return true;
+        if (host.indexOf(':') < 0) return false;
+        for (int i = 0; i < host.length(); i++) {
+            char c = host.charAt(i);
+            if (c != ':' && c != '.' && Character.digit(c, 16) < 0) return false;
+        }
+        try {
+            return InetAddress.getByName(host).isLoopbackAddress();
+        } catch (Exception e) {
+            return false;
         }
     }
 

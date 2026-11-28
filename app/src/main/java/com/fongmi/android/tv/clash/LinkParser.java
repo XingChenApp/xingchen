@@ -104,6 +104,7 @@ public final class LinkParser {
             try {
                 r.port = Integer.parseInt(hostport.substring(ci + 1));
             } catch (NumberFormatException ignored) {
+                // 静默可忽略：端口字段非数字即置 -1（无端口），是该字段的既定缺省语义，host 解析不受影响
                 r.port = -1;
             }
         } else {

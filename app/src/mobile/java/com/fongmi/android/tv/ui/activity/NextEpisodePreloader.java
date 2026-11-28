@@ -114,7 +114,8 @@ public class NextEpisodePreloader {
                 }
                 if (stored) armDataPrefetch(spec, result);
             } catch (Throwable ignored) {
-            } finally {
+                android.util.Log.e("NextEpisodePreloader", "NextEpisodePreloader.preload failed", ignored);
+} finally {
                 HkIWebViewParser.setBackgroundSniff(false);
             }
         });
@@ -297,6 +298,7 @@ public class NextEpisodePreloader {
         try {
             return probe.positionMs();
         } catch (Throwable e) {
+            android.util.Log.e("NextEpisodePreloader", "NextEpisodePreloader.safePosition failed", e);
             return -1;
         }
     }
@@ -305,6 +307,7 @@ public class NextEpisodePreloader {
         try {
             return probe.durationMs();
         } catch (Throwable e) {
+            android.util.Log.e("NextEpisodePreloader", "NextEpisodePreloader.safeDuration failed", e);
             return -1;
         }
     }
@@ -313,6 +316,7 @@ public class NextEpisodePreloader {
         try {
             return probe.bufferedPercent();
         } catch (Throwable e) {
+            android.util.Log.e("NextEpisodePreloader", "NextEpisodePreloader.safeBuffered failed", e);
             return -1;
         }
     }
@@ -321,6 +325,7 @@ public class NextEpisodePreloader {
         try {
             return probe.loading();
         } catch (Throwable e) {
+            android.util.Log.e("NextEpisodePreloader", "NextEpisodePreloader.safeLoading failed", e);
             return false;
         }
     }

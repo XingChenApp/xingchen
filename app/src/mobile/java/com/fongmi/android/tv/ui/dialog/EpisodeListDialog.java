@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import com.fongmi.android.tv.R;
+
 import android.app.Dialog;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -109,16 +111,12 @@ public class EpisodeListDialog extends AppCompatDialogFragment implements FlagAd
         return dialog;
     }
 
-    @Override
-    public void onStart() {
-        super.onStart();
-        configureWindow(getDialog());
-    }
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        binding = DialogEpisodeListBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogEpisodeListBinding.inflate(inflater, container, false) : DialogEpisodeListBinding.bind(inflater.inflate(R.layout.dialog_episode_list_old, container, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         FrameLayout overlay = new FrameLayout(requireContext());
         overlay.setBackgroundColor(Color.TRANSPARENT);
         overlay.setOnClickListener(view -> dismiss());
@@ -185,6 +183,7 @@ public class EpisodeListDialog extends AppCompatDialogFragment implements FlagAd
                     try {
                         super.dismiss();
                     } catch (Throwable ignored) {
+                        android.util.Log.e("EpisodeListDialog", "EpisodeListDialog.dismiss failed", ignored);
                     }
                 });
         if (ResUtil.isLand(requireContext())) animator.translationX(panel.getWidth());

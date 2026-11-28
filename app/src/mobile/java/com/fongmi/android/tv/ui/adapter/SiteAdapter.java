@@ -155,7 +155,7 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterSiteBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterSiteBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterSiteBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_site_old, parent, false)));
     }
 
     @Override
@@ -169,6 +169,7 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
         holder.binding.text.setEnabled(on);
         holder.binding.text.setFocusable(on);
         holder.binding.text.setSelected(block ? blocked : on && item.isSelected());
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && (block ? blocked : on && item.isSelected()) ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.text.setAlpha(block && blocked ? 0.55f : 1.0f);
         holder.binding.health.setAlpha(block && blocked ? 0.55f : 1.0f);
         holder.binding.search.setImageResource(getSearchIcon(item));

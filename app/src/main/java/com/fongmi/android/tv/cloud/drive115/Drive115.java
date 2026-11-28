@@ -32,6 +32,30 @@ public class Drive115 implements CloudDrive {
 
     public static final String ID = "115";
 
+    /**
+     * 服务端判登录失效（会话已死）的专用异常：cookie 格式检查（PanAuth
+     * is115LoggedIn 只认 UID/CID/SEID 齐全）过得了、服务端会话却已被 115
+     * 判死时，接口回 state=false＋「登录超时，请重新登录。」类文案。此前
+     * searchByType 与业务错误同抛普通 Exception，消费方（音乐搜索页）只能
+     * 按普通失败呈现，用户无从知道是登录死了、更不会去重登。定型后消费方
+     * 可单独明示。密码不落盘、扫码须本人——会话死了代码替不了用户续，
+     * 把死因递到眼前是这条链能做的全部，不许拿普通失败糊弄。
+     */
+    public static class SessionExpiredException extends Exception {
+        public SessionExpiredException(String message) {
+            super(message);
+        }
+    }
+
+    /** 服务端错误文案是否登录类（会话失效）：与 AutoLogin115.hasLoginMarker 同口径——
+     * 业务错误（不存在/参数/不允许）不含这些词，不许误判成登录失效。 */
+    private static boolean isAuthError(String msg) {
+        if (msg == null || msg.isEmpty()) return false;
+        String m = msg.toLowerCase(java.util.Locale.ROOT);
+        return m.contains("登录") || m.contains("登陆") || m.contains("login")
+                || m.contains("unauthorized") || m.contains("会话") || m.contains("cookie");
+    }
+
     private static final String UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
     private static final String UA_115 = "Mozilla/5.0 115Browser/27.0.5.7";
@@ -101,6 +125,7 @@ public class Drive115 implements CloudDrive {
                 try {
                     return Long.parseLong(v);
                 } catch (NumberFormatException ignored) {
+                    // 静默可忽略：数值字段非数字即 0，是该字段的既定缺省语义
                     return 0;
                 }
             }
@@ -272,6 +297,7 @@ public class Drive115 implements CloudDrive {
                 vipText = parseVip(data);
             }
         } catch (Exception ignored) {
+            com.github.catvod.crawler.SpiderDebug.log("panacct", "115 space/vip parse failed error=%s", String.valueOf(ignored));
         }
         boolean infoOk = false;
         try {
@@ -290,9 +316,11 @@ public class Drive115 implements CloudDrive {
                             String.valueOf(data.opt("vip")),
                             String.valueOf(data.opt("expire_date")));
                 } catch (Throwable ignored) {
+                    // 静默可忽略：日志写出失败无后果：账号信息结果已由 infoOk 返回值表达
                 }
             }
         } catch (Exception ignored) {
+            com.github.catvod.crawler.SpiderDebug.log("panacct", "115 base info fetch/parse failed error=%s", String.valueOf(ignored));
         }
         return infoOk;
     }
@@ -464,6 +492,7 @@ public class Drive115 implements CloudDrive {
                     long n = Long.parseLong(s);
                     if (n > 0) return formatDate(n < 100000000000L ? n * 1000 : n);
                 } catch (Exception ignored) {
+                    // 静默可忽略：日期字段非数字即返回空串（无日期），与字段缺失同义
                 }
             }
         }
@@ -581,11 +610,15 @@ public class Drive115 implements CloudDrive {
     /**
      * 全盘搜索文件（115 网页端搜索口径：webapi/files/search + search_value，
      * 参数集与 listDir 同构）。type 是服务端的类型过滤（0 全部／1 文件夹／
-     * 2 文档／3 图片／4 视频／5 音频／6 压缩包，胖5 内置 115 工具表实证）：
-     * 不传 type 时服务端只回文件夹、文件永远搜不到，必须显式传 0。
-     * 本口径（type=0 全类型＋show_dir=1）是音乐搜 115 音频（CloudMusicSource
-     * 靠全类型回包自己筛音频）的地基，口径不许变；网盘页内搜只出视频走
-     * searchVideoFiles，别在这里改 type 连坐音乐链。
+     * 2 文档／3 图片／4 视频／5 音频／6 压缩包，胖5 内置 115 工具表与
+     * 115driver 源码注释双证）：不传 type 时服务端只回文件夹、文件永远
+     * 搜不到，必须显式传。
+     * 本方法保持 type=0 全类型＋show_dir=1 的通用口径（接口通用面，
+     * 本方法自身不变）；音乐搜 115 音频走 searchAudioFiles：本口径在他
+     * 账号上 count 有数、data 全空之谜未解；type=5 类目口径 2026-11-20
+     * 163 真机实证 count=0（他的歌没被服务端归进音频类）；现行音乐
+     * 口径＝与视频逐字段同形、只把 type 换成 0 不带类目过滤，条目回
+     * 本地挑音频，沿革详见 searchAudioFiles。
      */
     @Override
     public List<CloudFile> searchFiles(String keyword, int offset, int limit) throws Exception {
@@ -610,16 +643,42 @@ public class Drive115 implements CloudDrive {
             com.github.catvod.crawler.SpiderDebug.log("pan115search",
                     "videoOnly kw=%s parsed=%s kept=%s", keyword, all.size(), videos.size());
         } catch (Throwable ignored) {
+            // 静默可忽略：日志写出失败无后果：搜索结果已由返回值 videos 表达
         }
         return videos;
     }
 
     /**
-     * 搜索请求与解析主体（searchFiles/searchVideoFiles 共用，差别只在
-     * type 与 show_dir 两个参数）。搜索结果的文件项里 cid 是其所在目录、
+     * 搜音频原料（音乐搜索 115 一段专用）：请求与 searchVideoFiles 逐字段
+     * 同形（同一 searchByType 主体组参），只差 type——视频带类目 4，音乐
+     * 带 0＝不带类目过滤；show_dir 同为 0。条目不分类目全拿回，音频由
+     * 消费方 CloudMusicSource 用 isAudio 本地挑（目录由其 isDir 跳过），
+     * 本方法不做本地过滤：消费方的末页信号认服务端原始包条数。
+     * 口径沿革（均为他账号真机实证）：旧口径 type=0＋show_dir=1 回
+     * count 有数、data 全空（谭咏麟 count=120／李玉刚 count=4，谜未解）；
+     * 上一版 type=5＋show_dir=0 回 count=0（李玉刚 2026-11-20 23:45／
+     * 23:56 两次）——type=5 语义没错（类目表双证），是他盘里的歌没被
+     * 服务端归进音频类，按类目搜永远空。唯一在他账号上实证能出条目的
+     * 形态是视频口径（type=4＋show_dir=0，data 带条目、解析正常），故
+     * 音乐一次对齐到该形态、只放开类目，不再一版试一个变量。
+     * 网页端全参集与咱家另有五件空串参数之差（date/pick_code/source/
+     * star/suffix），视频没发也出货，音乐与视频保持一致、不另加
+     * （2026-11-20 裁定）。
+     * offset/limit 与 searchVideoFiles 同为服务端原始分页空间、1:1 透传。
+     */
+    public List<CloudFile> searchAudioFiles(String keyword, int offset, int limit) throws Exception {
+        return searchByType(keyword, offset, limit, "0", "0");
+    }
+
+    /**
+     * 搜索请求与解析主体（searchFiles/searchVideoFiles/searchAudioFiles
+     * 共用，差别只在 type 与 show_dir 两个参数，本主体不做任何类型过滤）。
+     * 搜索结果的文件项里 cid 是其所在目录、
      * 目录项里 pid 是其上级目录，parentCid 按此回填（供从结果直达所在目录）。
      * 缩略图按 PY 活口径取 u（备选 thumb）；顶层键、首条目键名与缩略图有无
-     * 随调试日志打出，真机一跑即可对死。
+     * 随调试日志打出，并加打 data 数组长度与 folder 键长度——「count 有数、
+     * 条目没取到」时靠这两件分清条目到底在哪个键下、还是真空（arr 取不到
+     * 时也照打，不许静默返回）。真机一跑即可对死。
      */
     private List<CloudFile> searchByType(String keyword, int offset, int limit, String type, String showDir) throws Exception {
         Map<String, String> p = new HashMap<>();
@@ -635,7 +694,11 @@ public class Drive115 implements CloudDrive {
         p.put("format", "json");
         JSONObject d = reqJson(API_SEARCH, p, null, null, null);
         if (!d.optBoolean("state", false) && d.has("error")) {
-            throw new Exception(d.optString("error"));
+            String err = d.optString("error");
+            // 登录类错误单独定型：格式检查过、服务端会话已死（真机日志实证
+            // 「登录超时，请重新登录。」），与业务错误分开，消费方据此明示重登
+            if (isAuthError(err)) throw new SessionExpiredException(err);
+            throw new Exception(err);
         }
         List<CloudFile> files = new ArrayList<>();
         JSONArray arr = d.optJSONArray("data");
@@ -647,30 +710,44 @@ public class Drive115 implements CloudDrive {
                 if (arr == null) arr = dataObj.optJSONArray("list");
             }
         }
-        if (arr == null) return files;
-        for (int i = 0; i < arr.length(); i++) {
-            JSONObject o = arr.optJSONObject(i);
-            if (o == null) continue;
-            CloudFile f = parseEntry(o);
-            // 结果不在当前目录下，parentCid 只能取结果项自带的归属，别沿用 listDir 的请求 cid
-            f.setParentCid(f.isDir() ? o.optString("pid") : o.optString("cid"));
-            files.add(f);
+        if (arr != null) {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                CloudFile f = parseEntry(o);
+                // 结果不在当前目录下，parentCid 只能取结果项自带的归属，别沿用 listDir 的请求 cid
+                f.setParentCid(f.isDir() ? o.optString("pid") : o.optString("cid"));
+                files.add(f);
+            }
         }
         try {
             String itemKeys = "";
             boolean itemThumb = false;
-            if (arr.length() > 0) {
+            if (arr != null && arr.length() > 0) {
                 JSONObject first = arr.optJSONObject(0);
                 if (first != null) {
                     itemKeys = String.valueOf(first.names());
                     itemThumb = !thumbOf(first).isEmpty();
                 }
             }
+            // dataLen＝顶层 data 是数组时的长度（data 是对象/缺失记 -1）；
+            // folderLen＝顶层 folder 键的条目数（数组取长度、对象取键数、缺失记 -1）
+            JSONArray topData = d.optJSONArray("data");
+            int dataLen = topData != null ? topData.length() : -1;
+            int folderLen = -1;
+            JSONArray folderArr = d.optJSONArray("folder");
+            if (folderArr != null) {
+                folderLen = folderArr.length();
+            } else {
+                JSONObject folderObj = d.optJSONObject("folder");
+                if (folderObj != null) folderLen = folderObj.length();
+            }
             com.github.catvod.crawler.SpiderDebug.log("pan115search",
-                    "kw=%s keys=%s count=%s got=%s itemKeys=%s itemThumb=%s",
+                    "kw=%s keys=%s count=%s got=%s dataLen=%s folderLen=%s itemKeys=%s itemThumb=%s",
                     keyword, String.valueOf(d.names()),
-                    String.valueOf(d.opt("count")), files.size(), itemKeys, itemThumb);
+                    String.valueOf(d.opt("count")), files.size(), dataLen, folderLen, itemKeys, itemThumb);
         } catch (Throwable ignored) {
+            // 静默可忽略：日志写出失败无后果：搜索结果已由返回值 files 表达
         }
         return files;
     }
@@ -834,6 +911,19 @@ public class Drive115 implements CloudDrive {
     /** m3u8 地址（对照 PY Api.m3u8_url） */
     public String m3u8Url(String pickcode) {
         return String.format(API_M3U8, q(pickcode));
+    }
+
+    /**
+     * 冷启预热（音乐断点恢复调）：提前把本机代理拉起来，取链那一趟不再现付
+     * 代理启动成本。幂等（startProxy 自带存活判断）；失败静默——真取链时
+     * getPlayUrl 会再启一次并按原口径报错。
+     */
+    public void prewarmProxy() {
+        try {
+            Proxy115.getInstance(client, cookieJar).startProxy();
+        } catch (Throwable ignored) {
+            com.github.catvod.crawler.SpiderDebug.log("pan115", "proxy prewarm failed error=%s", String.valueOf(ignored));
+        }
     }
 
     @Override

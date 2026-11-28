@@ -6,9 +6,11 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Epg;
 import com.fongmi.android.tv.databinding.AdapterLiveProgramDateBinding;
 import com.fongmi.android.tv.utils.Formatters;
+import com.xingchen.tv.theme.SkinSwap;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -54,7 +56,9 @@ public class LiveProgramDateAdapter extends RecyclerView.Adapter<LiveProgramDate
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterLiveProgramDateBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题分离（W4b）：素白＝现行布局；磨砂＝b2fbac5e5 老布局 adapter_live_program_date_old（id／类型全等，W4 已核）。
+        if (SkinSwap.isSubai()) return new ViewHolder(AdapterLiveProgramDateBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(AdapterLiveProgramDateBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_live_program_date_old, parent, false)));
     }
 
     @Override
@@ -62,6 +66,7 @@ public class LiveProgramDateAdapter extends RecyclerView.Adapter<LiveProgramDate
         Epg item = items.get(position);
         holder.binding.text.setText(label(item.getDate()));
         holder.binding.text.setSelected(position == selected);
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && position == selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.text.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();
             if (pos == RecyclerView.NO_POSITION || pos >= items.size()) return;
@@ -82,6 +87,8 @@ public class LiveProgramDateAdapter extends RecyclerView.Adapter<LiveProgramDate
             if (target.equals(today.plusDays(1))) return "明天";
             return target.getMonthValue() + "/" + target.getDayOfMonth();
         } catch (Exception e) {
+            // 静默可忽略：数值/日期解析失败按既定默认值回退，调用方以默认值继续、无数据丢失（批G处置）
+
             return date;
         }
     }

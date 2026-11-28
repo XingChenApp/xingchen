@@ -66,12 +66,31 @@ public class PikPakWebLoginActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityPikpakWebLoginBinding.inflate(getLayoutInflater());
+        // 双布局：素白＝现行 activity_pikpak_web_login（页头亮面＋叉/标题/状态行，整页 WebView 不套普通页模板）；
+        // 磨砂＝activity_pikpak_web_login_old（改前形态，页头同 id 同类型），两布局 id/类型全等。
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? ActivityPikpakWebLoginBinding.inflate(getLayoutInflater())
+                : ActivityPikpakWebLoginBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_pikpak_web_login_old, null, false));
         return binding;
+    }
+
+    private boolean subai() {
+        return com.xingchen.tv.theme.SkinSwap.isSubai();
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／磨砂清底）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        applySkin();
+        // 页头配套只限素白：根顶垫摘掉、页头亮面吃状态栏区（叉＋标题＋状态行随面顶到屏幕上沿）；磨砂不动。
+        if (subai()) {
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.pikpakTopBar);
+        }
         web = binding.webPikpak;
         binding.btnPikpakWebClose.setOnClickListener(v -> finish());
         initWebView();
@@ -93,7 +112,9 @@ public class PikPakWebLoginActivity extends BaseActivity {
         cm.setAcceptCookie(true);
         try {
             cm.setAcceptThirdPartyCookies(web, true);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            android.util.Log.e("PikPakWebLoginActivity", "PikPakWebLoginActivity.initWebView failed", ignored);
+        }
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void onScanResult(String json) {
@@ -119,7 +140,9 @@ public class PikPakWebLoginActivity extends BaseActivity {
             if (done || web == null) return;
             try {
                 web.evaluateJavascript(SCAN_JS, null);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+                // 静默可忽略：轮询回调每轮失败只等下一轮重试，登录成功与否由 token 导入判定，逐轮打日志会刷屏（批G处置）
+            }
             handler.postDelayed(this, POLL_INTERVAL_MS);
         }
     };
@@ -153,7 +176,9 @@ public class PikPakWebLoginActivity extends BaseActivity {
                         userId = c.optString("user_id",
                                 c.optString("userId", c.optString("sub", "")));
                         break;
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                        // 静默可忽略：单条 cookie 解析失败只跳过该条继续找 token，其余 cookie 照常（批G处置）
+                    }
                 }
             }
             if (TextUtils.isEmpty(refreshToken)) return; // 还没登录，继续轮询
@@ -219,12 +244,42 @@ public class PikPakWebLoginActivity extends BaseActivity {
     private void showSuccessTip() {
         if (isFinishing() || isDestroyed()) return;
         setResult(RESULT_OK);
-        new MaterialAlertDialogBuilder(this, com.fongmi.android.tv.R.style.ThemeOverlay_WebHTV_LightDialog)
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this, com.fongmi.android.tv.R.style.ThemeOverlay_WebHTV_LightDialog)
                 .setTitle("PikPak 登录成功")
                 .setMessage("已通过网页登录导入 PikPak 会话。\n\n注意：App 与网页共用同一登录凭证，刷新后旧凭证会作废。请尽量不要同时在网页端操作 PikPak，否则 App 会提示重新登录。")
                 .setPositiveButton("知道了", (d, w) -> finish())
                 .setCancelable(false)
-                .show();
+                .create();
+        if (subai() && dialog.getWindow() != null) {
+            // 稿 22 成功框·素白：居中框宽写死 320dp＋居中（全 App 居中框口径）、窗底换素白框、主钮墨底白字（稿 .dbtns .pri）
+            // 定版时机与高（W6 补漏 2026-11-24 口径）：原先 .show() 之后才钉宽、
+            // 高留 WRAP_CONTENT——现改 create 后、show 之前一次落定：宽 320dp 写死；
+            // 高按终宽实测窗面后写死为该实测值（文案恒定＝短框定高）。主钮落皮
+            // 须等钮生成，挪进 OnShowListener（只落皮、不动几何）。
+            android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+            lp.width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
+            android.view.View decor = dialog.getWindow().getDecorView();
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            lp.height = decor.getMeasuredHeight();
+            lp.gravity = android.view.Gravity.CENTER;
+            dialog.getWindow().setAttributes(lp);
+            dialog.getWindow().setBackgroundDrawableResource(com.fongmi.android.tv.R.drawable.xc_dlg_frame_subai);
+            dialog.setOnShowListener(d -> {
+                android.widget.Button ok = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
+                if (ok != null) {
+                    ok.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_primary);
+                    ok.setTextColor(0xFFFFFFFF);
+                }
+            });
+        }
+        dialog.show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySkin();
     }
 
     @Override
@@ -236,7 +291,9 @@ public class PikPakWebLoginActivity extends BaseActivity {
                 ViewGroup parent = (ViewGroup) web.getParent();
                 if (parent != null) parent.removeView(web);
                 web.destroy();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+                // 静默可忽略：销毁时 WebView 摘除/销毁收尾，失败时页面已在销毁路上、无后续状态可恢复（批G处置）
+            }
             web = null;
         }
         super.onDestroy();

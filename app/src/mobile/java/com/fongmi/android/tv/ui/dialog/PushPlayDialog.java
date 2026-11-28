@@ -49,11 +49,13 @@ public class PushPlayDialog extends BaseBottomSheetDialog implements SyncDeviceA
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogDeviceBinding.inflate(inflater, container, false);
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogDeviceBinding.inflate(inflater, container, false) : DialogDeviceBinding.bind(inflater.inflate(R.layout.dialog_device_old, container, false));
     }
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         Server.get().start();
         binding.title.setText(R.string.push_play_select_device);
         binding.scan.setVisibility(View.GONE);

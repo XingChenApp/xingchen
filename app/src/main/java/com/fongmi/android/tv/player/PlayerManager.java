@@ -271,13 +271,11 @@ public class PlayerManager implements ParseCallback {
     private boolean playbackForeground;
     private boolean exoDecoderResourceRecoveryInProgress;
     private int playerType;
-    private int retry;
     private int localProxyRetry;
     private int prepareSeq;
     private int lutApplySeq;
     private int lutWarmupRecoveredErrors;
     private int lutWarmupRefreshAttempts;
-    private boolean autoKernelSwitchTried;
     private int mpvOutputEvaluationSeq;
     private int mpvAutoOutputProbeAttempts;
     private float userPlaybackSpeed = 1f;
@@ -1424,7 +1422,6 @@ public class PlayerManager implements ParseCallback {
                 && player.getPlayWhenReady();
         if (activePlayback) scheduleNetworkProtection(0);
         else resetNetworkProtectionSession("reset");
-        retry = 0;
         localProxyRetry = 0;
         hardDecodeSwitchRetryArmed = false;
         clearPendingSwitchRestore();
@@ -1703,6 +1700,7 @@ public class PlayerManager implements ParseCallback {
         try {
             if (lastSecondarySubtitleTrack != null) engine.setSecondarySubtitleTrack(lastSecondarySubtitleTrack);
         } catch (Throwable ignored) {
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "secondary subtitle restore after rebuild failed error=%s", String.valueOf(ignored.getMessage()));
         }
     }
 
@@ -2933,6 +2931,7 @@ public class PlayerManager implements ParseCallback {
             timeline.getWindow(index, window);
             return window.isSeekable;
         } catch (Throwable ignored) {
+            // 可忽略：播放器状态查询失败按 false 处理（播放器已释放/无此能力），调用方据此走默认路，不挡主链。
             return false;
         }
     }
@@ -2942,6 +2941,7 @@ public class PlayerManager implements ParseCallback {
         try {
             return player.isCurrentMediaItemLive();
         } catch (Throwable ignored) {
+            // 可忽略：播放器状态查询失败按 false 处理（播放器已释放/无此能力），调用方据此走默认路，不挡主链。
             return false;
         }
     }
@@ -3017,6 +3017,7 @@ public class PlayerManager implements ParseCallback {
         try {
             return Math.max(0, Long.parseLong(option.trim()));
         } catch (NumberFormatException ignored) {
+            // 可忽略：选项值非数字按 0（未设置）处理，是本助手的定义回落。
             return 0;
         }
     }
@@ -3094,6 +3095,7 @@ public class PlayerManager implements ParseCallback {
         if (wasPlayWhenReady) {
             try {
             } catch (Throwable ignored) {
+                // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
             }
         }
         if (spec != null) setDanmakus(spec.getDanmakus());
@@ -3141,6 +3143,7 @@ public class PlayerManager implements ParseCallback {
         if (wasPlayWhenReady) {
             try {
             } catch (Throwable ignored) {
+                // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
             }
         }
         if (spec != null) setDanmakus(spec.getDanmakus());
@@ -3630,7 +3633,6 @@ public class PlayerManager implements ParseCallback {
 
     public void start(PlaySpec spec, long timeout, boolean playWhenReady, long positionMs) {
         lutWarmupRefreshAttempts = 0;
-        autoKernelSwitchTried = false;
         if (engine instanceof ExoPlayerEngine exo) exo.resetTunnelingFallbackForNewItem();
         endPlaybackTelemetrySession("replace-start");
         clearPendingSwitchRestore();
@@ -3641,7 +3643,6 @@ public class PlayerManager implements ParseCallback {
         prepareMpvOutputForNewItem();
         beginPlaybackTrace("start", false);
         this.playWhenReady = playWhenReady;
-        retry = 0;
         localProxyRetry = 0;
         hardDecodeSwitchRetryArmed = false;
         setMediaItem(timeout);
@@ -3667,10 +3668,8 @@ public class PlayerManager implements ParseCallback {
         prepareMpvOutputForNewItem();
         beginPlaybackTrace("parse", false);
         this.playWhenReady = playWhenReady;
-        retry = 0;
         localProxyRetry = 0;
         lutWarmupRefreshAttempts = 0;
-        autoKernelSwitchTried = false;
         if (engine instanceof ExoPlayerEngine exo) exo.resetTunnelingFallbackForNewItem();
         hardDecodeSwitchRetryArmed = false;
         parseJob = ParseJob.create(this).start(result, useParse);
@@ -3837,6 +3836,7 @@ public class PlayerManager implements ParseCallback {
                 String converted = UrlUtil.convert(url);
                 if (converted != null && !converted.isEmpty() && !converted.equals(url)) spec.setUrl(converted);
             } catch (Throwable ignored) {
+                if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "convert proxy/assets url failed error=%s", String.valueOf(ignored.getMessage()));
             }
             return false;
         }
@@ -3847,6 +3847,7 @@ public class PlayerManager implements ParseCallback {
                 try {
                     base = VodConfig.getUrl();
                 } catch (Throwable ignored) {
+                    if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "read config url for relative resolve failed error=%s", String.valueOf(ignored.getMessage()));
                     base = "";
                 }
             }
@@ -3855,6 +3856,7 @@ public class PlayerManager implements ParseCallback {
                     String resolved = UrlUtil.resolve(base, url);
                     if (resolved != null && !resolved.isEmpty() && !UrlUtil.scheme(resolved).isEmpty()) spec.setUrl(resolved);
                 } catch (Throwable ignored) {
+                    if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "resolve relative play url failed error=%s", String.valueOf(ignored.getMessage()));
                 }
             }
             return false;
@@ -3896,6 +3898,7 @@ public class PlayerManager implements ParseCallback {
         if (playWhenReady) {
             try {
             } catch (Throwable ignored) {
+                // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
             }
         }
         long initialPositionMs = pendingInitialStartPositionMs;
@@ -4382,6 +4385,7 @@ public class PlayerManager implements ParseCallback {
         if (playWhenReady) {
             try {
             } catch (Throwable ignored) {
+                // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
             }
         }
         engine.restart(spec.checkUa(), position, playWhenReady);
@@ -4393,6 +4397,7 @@ public class PlayerManager implements ParseCallback {
         try {
             if (lastSecondarySubtitleTrack != null) engine.setSecondarySubtitleTrack(lastSecondarySubtitleTrack);
         } catch (Throwable ignored) {
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "secondary subtitle restore after restart failed error=%s", String.valueOf(ignored.getMessage()));
         }
         lutPipelinePrepareInProgress = false;
         return false;
@@ -5256,6 +5261,7 @@ public class PlayerManager implements ParseCallback {
                         || player.getPlaybackState()
                         == Player.STATE_BUFFERING);
             } catch (Throwable ignored) {
+                // 可忽略：播放状态取值失败保持默认未播态，仅影响遥测观察，不挡播放；此路随遥测周期反复走，逐次留痕会刷屏。
             }
         }
         boolean frameSchedulingExperimentActive = false;
@@ -5267,6 +5273,7 @@ public class PlayerManager implements ParseCallback {
                         && playbackTrace.current().equals(
                         frameScheduling.traceId());
             } catch (Throwable ignored) {
+                // 可忽略：实验快照取值失败保持默认未激活，不挡播放；此路随遥测周期反复走，逐次留痕会刷屏。
             }
         }
         playbackProfileAbCoordinator.observe(
@@ -5648,6 +5655,7 @@ public class PlayerManager implements ParseCallback {
             if (wasPlayWhenReady) {
                 try {
                 } catch (Throwable ignored) {
+                    // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
                 }
             }
             engine.restart(spec.checkUa(), position, wasPlayWhenReady);
@@ -5686,6 +5694,7 @@ public class PlayerManager implements ParseCallback {
                 App.post(runnable, Constant.TIMEOUT_PLAY);
                 return true;
             } catch (Throwable ignored) {
+                PlaybackTrace.log("mpv-hls-variant", playbackTrace.current(), "action=%s fallbackStart=failed errorType=%s", decision.action().label(), ignored.getClass().getSimpleName());
                 return false;
             }
         }
@@ -5732,24 +5741,28 @@ public class PlayerManager implements ParseCallback {
                 loading = PlaybackTelemetry.Metric.of(player.isLoading(), PlaybackAutoContext.ValueSource.PLAYER_CALLBACK,
                         PlaybackAutoContext.Confidence.HIGH);
             } catch (Throwable ignored) {
+                // 可忽略：单个遥测取值失败该项保持 unknown，不挡播放；遥测每 5 秒一轮，逐次留痕会刷屏。
             }
             try {
                 long value = player.getCurrentPosition();
                 if (value >= 0) position = PlaybackTelemetry.Metric.of(value, PlaybackAutoContext.ValueSource.PLAYER_CALLBACK,
                         PlaybackAutoContext.Confidence.HIGH);
             } catch (Throwable ignored) {
+                // 可忽略：单个遥测取值失败该项保持 unknown，不挡播放；遥测每 5 秒一轮，逐次留痕会刷屏。
             }
             try {
                 long value = player.getDuration();
                 if (value >= 0 && value != C.TIME_UNSET) duration = PlaybackTelemetry.Metric.of(value,
                         PlaybackAutoContext.ValueSource.PLAYER_CALLBACK, PlaybackAutoContext.Confidence.HIGH);
             } catch (Throwable ignored) {
+                // 可忽略：单个遥测取值失败该项保持 unknown，不挡播放；遥测每 5 秒一轮，逐次留痕会刷屏。
             }
             try {
                 long value = player.getTotalBufferedDuration();
                 if (value >= 0) buffered = PlaybackTelemetry.Metric.of(value, PlaybackAutoContext.ValueSource.PLAYER_CALLBACK,
                         PlaybackAutoContext.Confidence.HIGH);
             } catch (Throwable ignored) {
+                // 可忽略：单个遥测取值失败该项保持 unknown，不挡播放；遥测每 5 秒一轮，逐次留痕会刷屏。
             }
         }
         if (isExo() && playbackTrace.current().equals(PlaybackAnalyticsListener.getPlaybackTraceId())) {
@@ -5782,6 +5795,7 @@ public class PlayerManager implements ParseCallback {
                             PlaybackAutoContext.Confidence.HIGH);
                 }
             } catch (Throwable ignored) {
+                // 可忽略：单个遥测取值失败该项保持 unknown，不挡播放；遥测每 5 秒一轮，逐次留痕会刷屏。
             }
         } else if (engine != null) {
             try {
@@ -5865,6 +5879,7 @@ public class PlayerManager implements ParseCallback {
             try {
                 mediaItemLive = player.isCurrentMediaItemLive();
             } catch (Throwable ignored) {
+                // 可忽略：状态快照取值失败保持默认 false，不挡播放；快照路高频调用，逐次留痕会刷屏。
             }
             try {
                 int state = player.getPlaybackState();
@@ -5873,15 +5888,18 @@ public class PlayerManager implements ParseCallback {
                         || state == Player.STATE_READY
                         || state == Player.STATE_BUFFERING);
             } catch (Throwable ignored) {
+                // 可忽略：状态快照取值失败保持默认 false，不挡播放；快照路高频调用，逐次留痕会刷屏。
             }
             try {
                 loading = player.isLoading();
             } catch (Throwable ignored) {
+                // 可忽略：状态快照取值失败保持默认 false，不挡播放；快照路高频调用，逐次留痕会刷屏。
             }
             try {
                 seekAvailable = player.isCommandAvailable(
                         Player.COMMAND_SEEK_TO_DEFAULT_POSITION);
             } catch (Throwable ignored) {
+                // 可忽略：状态快照取值失败保持默认 false，不挡播放；快照路高频调用，逐次留痕会刷屏。
             }
         }
         boolean live = classifiedLive && mediaItemLive;
@@ -5995,6 +6013,7 @@ public class PlayerManager implements ParseCallback {
         if (wasPlayWhenReady) {
             try {
             } catch (Throwable ignored) {
+                // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
             }
         }
         engine.restart(spec.checkUa(), C.TIME_UNSET, wasPlayWhenReady);
@@ -6006,6 +6025,7 @@ public class PlayerManager implements ParseCallback {
         try {
             if (lastSecondarySubtitleTrack != null) engine.setSecondarySubtitleTrack(lastSecondarySubtitleTrack);
         } catch (Throwable ignored) {
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "secondary subtitle restore after rtsp rebuild failed error=%s", String.valueOf(ignored.getMessage()));
         }
         App.post(runnable, Constant.TIMEOUT_PLAY);
         callback.onPrepare();
@@ -6027,6 +6047,7 @@ public class PlayerManager implements ParseCallback {
             Timeline.Window window = timeline.getWindow(index, new Timeline.Window());
             return window.isLive() && window.isDynamic;
         } catch (Throwable ignored) {
+            // 可忽略：播放器状态查询失败按 false 处理（播放器已释放/无此能力），调用方据此走默认路，不挡主链。
             return false;
         }
     }
@@ -6276,6 +6297,7 @@ public class PlayerManager implements ParseCallback {
         try {
             return Math.max(0, player.getCurrentPosition());
         } catch (Throwable ignored) {
+            // 可忽略：快照取值失败按 0/false 处理，仅影响诊断记录，不挡播放；高频调用不逐次留痕。
             return 0;
         }
     }
@@ -6284,6 +6306,7 @@ public class PlayerManager implements ParseCallback {
         try {
             return Math.max(0, player.getTotalBufferedDuration());
         } catch (Throwable ignored) {
+            // 可忽略：快照取值失败按 0/false 处理，仅影响诊断记录，不挡播放；高频调用不逐次留痕。
             return 0;
         }
     }
@@ -6292,6 +6315,7 @@ public class PlayerManager implements ParseCallback {
         try {
             return player.isLoading();
         } catch (Throwable ignored) {
+            // 可忽略：快照取值失败按 0/false 处理，仅影响诊断记录，不挡播放；高频调用不逐次留痕。
             return false;
         }
     }
@@ -6617,7 +6641,7 @@ public class PlayerManager implements ParseCallback {
             PlaybackErrorClassifier.Failure failure = PlaybackErrorClassifier.classify(e, getEffectivePlaybackRoute());
             PlayerEngine.ErrorAction action = engine.handleError(e);
             PlaybackTrace.log("playback-error", playbackTrace.current(), "%s action=%s player=%d decode=%d", failure.logSummary(), action, playerType, engine.getDecode());
-            if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "error code=%d errorType=%s action=%s retry=%d causeTypes=%s", e.errorCode, e.getClass().getSimpleName(), action, retry, causeChain(e));
+            if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "error code=%d errorType=%s action=%s causeTypes=%s", e.errorCode, e.getClass().getSimpleName(), action, causeChain(e));
             LocalProxyDebug.dumpIfLocalFailure(spec == null ? null : spec.getUrl(), e);
             if (retryLutFailure(e)) return;
             if (retryLutWarmupByRefresh(action, e)) return;
@@ -6641,9 +6665,6 @@ public class PlayerManager implements ParseCallback {
                 App.post(runnable, Constant.TIMEOUT_PLAY);
                 return;
             }
-            // 自救分支已返回，切核判断放自救之后：自救成功的错不再被抢去换核，
-            // 一次性切核旗不被耗掉。
-            if (retryAutoKernelSwitch(failure)) return;
             finishPlaybackProfileAbSession(
                     "player-error", SystemClock.elapsedRealtime());
             callback.onError(getPlaybackErrorMessage(failure));
@@ -6837,6 +6858,7 @@ public class PlayerManager implements ParseCallback {
                 if (recovery.playWhenReady()) {
                     try {
                     } catch (Throwable ignored) {
+                        // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
                     }
                 }
                 engine.start(
@@ -6910,6 +6932,7 @@ public class PlayerManager implements ParseCallback {
             if (wasPlayWhenReady) {
                 try {
                 } catch (Throwable ignored) {
+                    // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
                 }
             }
             engine.start(target.checkUa(), position, wasPlayWhenReady);
@@ -6970,6 +6993,7 @@ public class PlayerManager implements ParseCallback {
             if (wasPlayWhenReady) {
                 try {
                 } catch (Throwable ignored) {
+                    // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
                 }
             }
             engine.start(target.checkUa(), position, wasPlayWhenReady);
@@ -7036,6 +7060,7 @@ public class PlayerManager implements ParseCallback {
             if (wasPlayWhenReady) {
                 try {
                 } catch (Throwable ignored) {
+                    // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
                 }
             }
             engine.start(target.checkUa(), position, wasPlayWhenReady);
@@ -7085,6 +7110,7 @@ public class PlayerManager implements ParseCallback {
             if (wasPlayWhenReady) {
                 try {
                 } catch (Throwable ignored) {
+                    // 可忽略：pauseMusicForVideo 内部已自带 catch 并留痕，外层失败也不挡起播主链。
                 }
             }
             engine.start(target.checkUa(), position, wasPlayWhenReady);
@@ -7117,28 +7143,6 @@ public class PlayerManager implements ParseCallback {
         Notify.show(R.string.lut_apply_failed);
         if (SpiderDebug.isEnabled()) SpiderDebug.log("lut", "disable and retry after frame processing error code=%d spec=%s cause=%s", e.errorCode, debugSpec(), causeChain(e));
         if (spec != null) setMediaItem();
-        return true;
-    }
-
-    /**
-     * 报错后自动切核（双向）：Exo 报错切 MPV、MPV 报错切 Exo，同集只试一次，
-     * 不持久化用户偏好（private switchPlayer persist=false），切后仍失败则
-     * 落可见错。DRM 与网络/本地端点错误不切核：DRM 改道是另一批活，网络错
-     * 换核也救不了，只会多一次无效尝试。
-     */
-    private boolean retryAutoKernelSwitch(PlaybackErrorClassifier.Failure failure) {
-        if (autoKernelSwitchTried || spec == null || spec.getUrl() == null || engine == null || player == null) return false;
-        switch (failure.stage()) {
-            case DECODER, OUTPUT, MEDIA_PARSING -> {
-            }
-            default -> {
-                return false;
-            }
-        }
-        autoKernelSwitchTried = true;
-        int other = playerType == PlayerSetting.MPV ? PlayerSetting.EXO : PlayerSetting.MPV;
-        if (SpiderDebug.isEnabled()) SpiderDebug.log("player", "auto kernel switch from=%d to=%d stage=%s spec=%s", playerType, other, failure.stage(), debugSpec());
-        switchPlayer(other, false);
         return true;
     }
 

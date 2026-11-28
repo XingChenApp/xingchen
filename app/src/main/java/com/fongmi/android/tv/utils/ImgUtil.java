@@ -363,6 +363,7 @@ public class ImgUtil {
             ICON_FAIL_MEM.put(url, now);
             App.get().getSharedPreferences(ICON_FAIL_PREFS, Context.MODE_PRIVATE).edit().putLong(iconFailKey(url), now).apply();
         } catch (Throwable ignored) {
+            // 静默可忽略：图标失败标记落盘失败只丢跨进程记忆：内存标记已先行写入，本进程内防重复请求不受影响
         }
     }
 
@@ -372,6 +373,7 @@ public class ImgUtil {
                 App.get().getSharedPreferences(ICON_FAIL_PREFS, Context.MODE_PRIVATE).edit().remove(iconFailKey(url)).apply();
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：图标失败标记清除失败无后果：残留标记按其时间戳口径自然过期
         }
     }
 
@@ -770,6 +772,7 @@ public class ImgUtil {
         try {
             Glide.with(view).clear(view);
         } catch (Throwable ignored) {
+            // 静默可忽略：Glide 请求清除失败无后续依赖：该 ImageView 紧接着会被赋新图或占位图覆盖
         }
     }
 

@@ -7,11 +7,16 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import androidx.core.content.ContextCompat;
+
 import com.bumptech.glide.Glide;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.AdapterSearchBinding;
 import com.fongmi.android.tv.databinding.AdapterVodRectBinding;
 import com.fongmi.android.tv.utils.ImgUtil;
+import com.fongmi.android.tv.utils.ResUtil;
+import com.xingchen.tv.theme.SkinSwap;
 
 public class SearchAdapter extends BaseDiffAdapter<Vod, RecyclerView.ViewHolder> {
 
@@ -46,7 +51,7 @@ public class SearchAdapter extends BaseDiffAdapter<Vod, RecyclerView.ViewHolder>
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return viewType == VIEW_TYPE_GRID ? new GridHolder(AdapterVodRectBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)) : new ListHolder(AdapterSearchBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return viewType == VIEW_TYPE_GRID ? new GridHolder(AdapterVodRectBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)) : new ListHolder(SkinSwap.isSubai() ? AdapterSearchBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterSearchBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_search_old, parent, false)));
     }
 
     @Override
@@ -121,6 +126,16 @@ public class SearchAdapter extends BaseDiffAdapter<Vod, RecyclerView.ViewHolder>
 
         private void initView(Vod item) {
             applySize();
+            // 封面框按态落（W1，与 VodRectHolder.applyFrameSkin 同口径：本 Holder 与
+            // VodRectHolder 共用 adapter_vod_rect 单布局，框不随布局写死、绑时按态落）。
+            android.view.View root = binding.getRoot();
+            if (SkinSwap.isSubai()) {
+                root.setForeground(ContextCompat.getDrawable(root.getContext(), R.drawable.xc_home_twin_frame));
+                root.setElevation(ResUtil.dp2px(4));
+            } else {
+                root.setForeground(ContextCompat.getDrawable(root.getContext(), R.drawable.shape_vod));
+                root.setElevation(0f);
+            }
             binding.name.setText(item.getName());
             setMarquee(binding.getRoot().hasFocus());
             binding.site.setText(item.getSiteName());

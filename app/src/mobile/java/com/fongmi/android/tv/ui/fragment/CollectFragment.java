@@ -11,6 +11,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -39,6 +40,7 @@ import com.fongmi.android.tv.model.SearchProgress;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.setting.SiteHealthStore;
+import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.activity.CloudDriveActivity;
 import com.fongmi.android.tv.ui.activity.FolderActivity;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
@@ -114,7 +116,7 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return mBinding = FragmentCollectBinding.inflate(getLayoutInflater());
+        return mBinding = com.xingchen.tv.theme.SkinSwap.isSubai() ? FragmentCollectBinding.inflate(getLayoutInflater()) : FragmentCollectBinding.bind(inflater.inflate(R.layout.fragment_collect_old, container, false));
     }
 
     @Override
@@ -122,7 +124,6 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
         if (isHidden()) return;
         AppCompatActivity activity = (AppCompatActivity) requireActivity();
         activity.setSupportActionBar(mBinding.toolbar);
-        activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         activity.addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         activity.setTitle(getKeyword());
     }
@@ -135,6 +136,30 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
         setRecyclerView();
         setViewModel();
         search();
+        applySkin();
+        // 宿主 activity_search 已摘 fits（片段铺满整窗）：素白下本态顶栏
+        // 挂亮面（fragment_collect 的 xc_bar_face_top，稿通则「顶栏亮面盖住
+        // 状态栏区连成一片」）并自己吃掉顶部占用，亮面随之铺满状态栏区
+        // （同 SearchFragment 顶行口径）。磨砂下宿主顶垫由 SearchActivity
+        // 恢复（177 本形：带透壁纸），本栏不吃占用（他
+        // 2026-11-23 10:08 亲裁：只撤磨砂侧）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(mBinding.toolbar);
+        // 空态副文案（只素白件有此槽；磨砂件无此视图、本支不进）：零结果时主文案下的一句。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            View sub = mBinding.empty.getRoot().findViewWithTag(ProgressLayout.TAG_EMPTY_SUB);
+            if (sub instanceof TextView) ((TextView) sub).setText(R.string.empty_sub_search);
+        }
+    }
+
+    /** 本页皮面按当前皮（磨砂／素白）重绘：页面底（SkinSwap 统一口径，触发点照 VodFragment：initView／onResume／切回可见）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(mBinding.getRoot());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        applySkin();
     }
 
     @Override
@@ -350,8 +375,9 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
                 Drive115 drive = new Drive115();
                 // 只搜视频（他 2026-10-28 亲点，2026-10-29 收口）：与网盘页内搜同款
                 // searchVideoFiles（服务端 type=4＋结果层兜底过滤，文件夹/文档/音频
-                // 一律不出）；不许回退 searchFiles 全类型——那是音乐搜音频的地基，
-                // 给人看的搜索混进文件夹就是没收口。连翻三页（30×3）凑满视频结果；
+                // 一律不出）；不许回退 searchFiles 全类型——给人看的搜索混进文件夹
+                // 就是没收口（音乐搜音频已另走 searchAudioFiles 的 type=0＋show_dir=0 口径）。
+                // 连翻三页（30×3）凑满视频结果；
                 // 尾页判定沿用返回值条数（过滤后）<30，与网盘页同款口径；
                 // 某一页失败就停在已拿到的，后面页的失败不丢已得结果。
                 List<CloudFile> found = new ArrayList<>();
@@ -386,7 +412,8 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
                 if (items.isEmpty()) return;
                 App.post(() -> addPan115Collect(site, items));
             } catch (Exception ignored) {
-                // 网盘这一路失败静默：站点搜索结果照常
+                // 静默可忽略：115 网盘是聚合搜索的附加一路，失败只少这一路结果，
+                // 站点搜索结果照常展示、无用户动作与数据丢失（批G处置）
             }
         }).start();
     }
@@ -490,7 +517,8 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     private void setResultLayout(boolean scrollTop) {
         setWidth();
         int span = getSpanCount();
-        ((GridLayoutManager) (mBinding.recycler.getLayoutManager())).setSpanCount(span);
+        // 强转改 instanceof 判定：布局管理器换型时旧形直接 ClassCast 崩。
+        if (mBinding.recycler.getLayoutManager() instanceof GridLayoutManager grid) grid.setSpanCount(span);
         setResultPadding();
         mSearchAdapter.setGrid(isGrid(), getGridSize());
         if (scrollTop) mBinding.recycler.scrollToPosition(0);
@@ -616,7 +644,6 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     @Override
     public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
-        if (menuItem.getItemId() == android.R.id.home) requireActivity().getOnBackPressedDispatcher().onBackPressed();
         if (menuItem.getItemId() == R.id.action_column) onColumnToggle();
         return true;
     }
@@ -624,7 +651,10 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     @Override
     public void onHiddenChanged(boolean hidden) {
         if (hidden) requireActivity().removeMenuProvider(this);
-        else initMenu();
+        else {
+            initMenu();
+            applySkin();
+        }
     }
 
     @Override

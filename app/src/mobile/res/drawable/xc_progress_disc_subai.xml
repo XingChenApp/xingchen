@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 加载圈衬底圆·素白（2026-11-24 稿已认：浅面圆底＋金线＋金圈）：浅面 #FEFDFB
+     圆底、外圈 1dp 浅灰边 #B9BDC4、衬 2dp 白隙、内贴 1dp 金线 #C6A15B，与弹窗
+     金线双框同族。只供 view_progress_subai 引用；磨砂仍用 shape_scrim_circle
+     黑60圆底逐值不动。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#FEFDFB" />
+            <stroke android:width="1dp" android:color="#B9BDC4" />
+        </shape>
+    </item>
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#C6A15B" />
+        </shape>
+    </item>
+</layer-list>

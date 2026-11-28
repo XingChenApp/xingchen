@@ -6,7 +6,7 @@
     android:layout_height="128dp"
     android:layout_margin="8dp"
     android:background="@drawable/shape_vod_list"
-    android:foreground="@drawable/shape_vod">
+    android:foreground="@drawable/xc_home_twin_frame">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/image"
@@ -19,15 +19,43 @@
         android:id="@+id/site"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/shape_vod_site"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentTop="true"
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="27dp"
+        android:background="@drawable/xc_badge_dark"
         android:ellipsize="end"
         android:maxWidth="90dp"
+        android:paddingStart="5dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="2dp"
         android:singleLine="true"
-        android:textColor="@color/text_site"
-        android:textSize="12sp"
+        android:textColor="#FFFFFF"
+        android:textSize="10sp"
         android:visibility="gone"
         tools:text="泥巴"
         tools:visibility="visible" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/remark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentBottom="true"
+        android:layout_marginStart="6dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/xc_badge_dark"
+        android:ellipsize="end"
+        android:maxWidth="90dp"
+        android:paddingStart="5dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="2dp"
+        android:singleLine="true"
+        android:textColor="#FFFFFF"
+        android:textSize="10sp"
+        tools:text="1080p" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -46,16 +74,6 @@
             android:textColor="@color/white"
             android:textSize="14sp"
             tools:text="蜘蛛人" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/remark"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:singleLine="true"
-            android:textColor="@color/white"
-            android:textSize="12sp"
-            tools:text="1080p" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 </RelativeLayout>

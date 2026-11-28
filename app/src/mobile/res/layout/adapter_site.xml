@@ -20,12 +20,11 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:background="@drawable/xc_chip_twin_bg"
         android:ellipsize="marquee"
         android:singleLine="true"
-        android:textColor="@color/dialog_outlined_button_text"
-        android:textSize="14sp"
-        app:backgroundTint="@color/dialog_outlined_button_bg"
-        app:strokeColor="@color/dialog_outlined_button_stroke"
+        android:textColor="@color/xc_chip_twin_text"
+        android:textSize="12.5sp"
         tools:text="泥巴" />
 
     <androidx.appcompat.widget.AppCompatImageView
@@ -35,7 +34,7 @@
         android:layout_marginStart="16dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_site_search"
-        app:tint="@color/dialog_outlined_button_text" />
+        app:tint="#191A1D" />
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/change"
@@ -44,7 +43,7 @@
         android:layout_marginStart="16dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_site_change"
-        app:tint="@color/dialog_outlined_button_text" />
+        app:tint="#191A1D" />
 
     <FrameLayout
         android:id="@+id/short_drama_dot_wrap"

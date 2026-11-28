@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
 import android.view.LayoutInflater;
+import com.fongmi.android.tv.R;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -57,7 +58,7 @@ public class CheckableAdapter extends RecyclerView.Adapter<CheckableAdapter.View
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterCheckableBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterCheckableBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterCheckableBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_checkable_old, parent, false)));
     }
 
     @Override

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗页签字色（统一落码规格 §3 dtabs）：选中 ink #191A1D、闲置 ink2 #5F6267。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#191A1D" android:state_selected="true" />
+    <item android:color="#5F6267" />
+</selector>

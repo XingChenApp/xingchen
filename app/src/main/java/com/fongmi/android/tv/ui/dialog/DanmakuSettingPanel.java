@@ -37,7 +37,9 @@ final class DanmakuSettingPanel {
         bindAppearance();
         bindTiming();
         bindTabs();
-        applySheetColors();
+        // 磨砂（老样子）档恢复基线 applySheetColors（b2fbac5e5 原文）：老布局 view_danmaku_*_old
+        // 的字色/滑杆色靠这段运行时染色承接；素白档由新布局自带墨色/金轨，不染。
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) applySheetColors();
         showTab(0);
         binding.tabAppearance.requestFocus();
         binding.reset.setOnClickListener(this::onReset);
@@ -144,7 +146,11 @@ final class DanmakuSettingPanel {
         View[] roots = {binding.appearance.getRoot(), binding.timing.getRoot()};
         TextView[] tabs = {binding.tabAppearance, binding.tabTiming};
         for (int i = 0; i < roots.length; i++) roots[i].setVisibility(visibleIf(index == i));
-        for (int i = 0; i < tabs.length; i++) tabs[i].setSelected(index == i);
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setSelected(index == i);
+            // dtabs 选中加粗（统一落码规格 §3，七面工单 B-23）：与 DanmakuSearchInputDialog 页签同口径
+            tabs[i].setTypeface(android.graphics.Typeface.DEFAULT, com.xingchen.tv.theme.SkinSwap.isSubai() && index == i ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL); // 加粗属素白新口径，磨砂基线只有 setSelected
+        }
         binding.reset.setNextFocusDownId(tabs[currentTab = index].getId());
     }
 
@@ -258,6 +264,7 @@ final class DanmakuSettingPanel {
 
     private void setChoiceSelected(TextView choice, boolean selected) {
         choice.setSelected(selected);
+        choice.setTypeface(android.graphics.Typeface.DEFAULT, com.xingchen.tv.theme.SkinSwap.isSubai() && selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         if (choice instanceof CompoundButton button) button.setChecked(selected);
     }
 

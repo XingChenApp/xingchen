@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「在用」标·素白（B 稿 05 .badge）：填充 rgba(184,134,46,.14)、圆角 4dp；只供素白布局引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="4dp" />
+    <solid android:color="#24B8862E" />
+</shape>

@@ -168,6 +168,7 @@ final class HlsPlaylistRewriter {
         try {
             return new int[]{Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim())};
         } catch (NumberFormatException ignored) {
+            // Silent by design: a malformed RESOLUTION attribute is treated as unknown (0x0).
             return new int[]{0, 0};
         }
     }
@@ -178,6 +179,7 @@ final class HlsPlaylistRewriter {
         try {
             return Math.max(0, Long.parseLong(value));
         } catch (NumberFormatException ignored) {
+            // Silent by design: a malformed numeric attribute is treated as 0.
             return 0;
         }
     }
@@ -189,6 +191,7 @@ final class HlsPlaylistRewriter {
             double parsed = Double.parseDouble(value);
             return Double.isFinite(parsed) ? Math.max(0, parsed) : 0;
         } catch (NumberFormatException ignored) {
+            // Silent by design: a malformed numeric attribute is treated as 0.
             return 0;
         }
     }
@@ -215,6 +218,7 @@ final class HlsPlaylistRewriter {
             String value = comma >= 0 ? line.substring(colon + 1, comma) : line.substring(colon + 1);
             return Math.max(0, Double.parseDouble(value.trim()));
         } catch (RuntimeException ignored) {
+            // Silent by design: a malformed duration value is treated as 0.
             return 0;
         }
     }

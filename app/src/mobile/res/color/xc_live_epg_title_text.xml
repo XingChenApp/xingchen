@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播 EPG 条目标题字色（统一落码·直播页）：选中 ink #191A1D、默认 ink2 #5F6267。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#191A1D" android:state_selected="true" />
+    <item android:color="#5F6267" />
+</selector>

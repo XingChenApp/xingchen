@@ -185,6 +185,7 @@ final class HlsProxyLiveLagTracker {
             }
             return output.toString();
         } catch (Exception ignored) {
+            // Silent by design: SHA-256 is guaranteed on Android; if unavailable the digest is empty and callers treat the entry as unkeyed.
             return "";
         }
     }

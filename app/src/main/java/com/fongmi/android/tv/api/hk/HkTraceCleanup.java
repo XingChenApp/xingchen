@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
-import com.fongmi.android.tv.music.MusicLibrary;
 import com.fongmi.android.tv.read.ReadingBookmarkStore;
 import com.fongmi.android.tv.read.ReadingStore;
 
@@ -63,12 +62,6 @@ public final class HkTraceCleanup {
     /** @return 两段是否全跑完；任一段抛错回 false（调用方据此不落完成标记）。 */
     private static boolean runOnce() {
         boolean ok = true;
-        // —— 音乐侧 ——
-        try {
-            MusicLibrary.purgeHkTracks();
-        } catch (Throwable ignored) {
-            ok = false;
-        }
         // —— 阅读侧 ——
         try {
             for (ReadingStore.Record r : ReadingStore.list()) {

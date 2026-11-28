@@ -17,6 +17,8 @@ import android.widget.TextView;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.fongmi.android.tv.ui.base.BaseActivity;
+
 /**
  * 阅读模块换皮共用：深色毛玻璃＋金 #F2B33D 点缀（与精修稿 v2 同语言）。
  * 只出样式（颜色/背景/圆角/边线），不碰行为。
@@ -105,6 +107,7 @@ public final class ReadingSkin {
                 decor.setSystemUiVisibility(darkPage ? (f & ~bits) : (f | bits));
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingSkin", "ReadingSkin.enableEdgeToEdge failed", ignored);
         }
     }
 
@@ -131,6 +134,7 @@ public final class ReadingSkin {
                 decor.setSystemUiVisibility(darkPage ? (f & ~bits) : (f | bits));
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingSkin", "ReadingSkin.enableEdgeToEdge failed", ignored);
         }
     }
 
@@ -168,6 +172,7 @@ public final class ReadingSkin {
                 decor.setSystemUiVisibility(darkPage ? (f & ~bits) : (f | bits));
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingSkin", "ReadingSkin.enableEdgeToEdge failed", ignored);
         }
     }
 
@@ -295,12 +300,12 @@ public final class ReadingSkin {
         v.setClipToOutline(true);
     }
 
-    /** 顶部栏吃状态栏 insets（防接缝）：保留原有上 padding 再叠加。 */
+    /** 顶部栏吃顶部真实占用 insets（防接缝）：保留原有上 padding 再叠加。
+     *  占用口径走 BaseActivity.topBarInset（状态栏与小窗窗框取大者），小窗下不塌零。 */
     public static void applyTopInset(View v, Context c, int baseDp) {
         final int base = dp(c, baseDp);
         ViewCompat.setOnApplyWindowInsetsListener(v, (view, insets) -> {
-            int top = insets.getInsets(
-                    WindowInsetsCompat.Type.statusBars()).top;
+            int top = BaseActivity.topBarInset(insets);
             view.setPadding(view.getPaddingLeft(), base + top,
                     view.getPaddingRight(), view.getPaddingBottom());
             return insets;

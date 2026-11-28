@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗 chips 字色（统一落码规格 §3）：选中白字、闲置 ink2 #5F6267。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#FFFFFF" android:state_selected="true" />
+    <item android:color="#5F6267" />
+</selector>

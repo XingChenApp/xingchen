@@ -68,18 +68,24 @@ public class LabSettingActivity extends AppCompatActivity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
 
         // 标题行：只留标题
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(18), dp(9) + LabSkin.statusBarHeight(this), dp(18), dp(20));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(9), dp(18), dp(20));
+            LabSkin.barTop(nav);
+        }
         TextView h1 = new TextView(this);
         h1.setText("实验室设置");
         h1.setTextSize(24);
         h1.setTextColor(LabSkin.WALL_TITLE);
         h1.getPaint().setFakeBoldText(true);
         LabSkin.halo(h1);
+        LabSkin.titleStyle(h1);
         h1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         nav.addView(h1);
         root.addView(nav);
@@ -115,6 +121,7 @@ public class LabSettingActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(18), 0, dp(18), dp(12));
         card.setLayoutParams(lp);
+        if (LabSkin.subai()) flatRow(card, lp);
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
@@ -140,14 +147,14 @@ public class LabSettingActivity extends AppCompatActivity {
         row.setPadding(0, dp(14), 0, 0);
         TextView n = new TextView(this);
         n.setText(name);
-        n.setTextSize(14);
-        n.setTextColor(LabSkin.HINT_ON_DARK);
+        n.setTextSize(LabSkin.subai() ? 15.5f : 14);
+        n.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.HINT_ON_DARK);
         n.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         row.addView(n);
         TextView v = new TextView(this);
         v.setText(value == null || value.isEmpty() ? "未填" : value);
-        v.setTextSize(14);
-        v.setTextColor(LabSkin.TEXT_ON_DARK);
+        v.setTextSize(LabSkin.subai() ? 13 : 14);
+        v.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK);
         row.addView(v);
         row.setOnClickListener(view -> onClick.run());
         return row;
@@ -226,7 +233,9 @@ public class LabSettingActivity extends AppCompatActivity {
         if (batteryState == null) return;
         boolean ignored = ManageService.isIgnoringBatteryOptimizations(this);
         batteryState.setText(ignored ? "已忽略" : "未忽略");
-        batteryState.setTextColor(ignored ? LabSkin.GREEN_ON_DARK : LabSkin.COUNT_YELLOW);
+        batteryState.setTextColor(LabSkin.subai()
+                ? (ignored ? LabSkin.OK_GREEN : LabSkin.GOLD)
+                : (ignored ? LabSkin.GREEN_ON_DARK : LabSkin.COUNT_YELLOW));
     }
 
     private LinearLayout cardBox() {
@@ -239,14 +248,23 @@ public class LabSettingActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(18), 0, dp(18), dp(12));
         card.setLayoutParams(lp);
+        if (LabSkin.subai()) flatRow(card, lp);
         return card;
+    }
+
+    /** 素白平铺行：摘玻璃面与左右浮距，内边距照稿 .srow（上下 13／左右 20） */
+    private void flatRow(LinearLayout card, LinearLayout.LayoutParams lp) {
+        card.setBackground(null);
+        card.setPadding(dp(20), dp(13), dp(20), dp(13));
+        lp.setMargins(0, 0, 0, 0);
+        card.setLayoutParams(lp);
     }
 
     private TextView rowLabel(String text) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextSize(16);
-        t.setTextColor(LabSkin.TEXT_ON_DARK);
+        t.setTextSize(LabSkin.subai() ? 15.5f : 16);
+        t.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         return t;
     }
 }

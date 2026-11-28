@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播频道条目台标衬底（统一落码·直播页）：填充 #ECEAE4、圆角 5dp。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#ECEAE4" />
+    <corners android:radius="5dp" />
+</shape>

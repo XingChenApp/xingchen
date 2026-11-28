@@ -922,6 +922,7 @@ public class PlayerOsdController {
             }
             return builder.toString();
         } catch (Throwable ignored) {
+            // 可忽略：OSD 刷新率文本探针，失败回空串只是该行不显示，无功能影响。
             return "";
         }
     }
@@ -993,6 +994,8 @@ public class PlayerOsdController {
                 android.util.Range<Integer> range = caps.getBitrateRange();
                 if (range != null && range.getUpper() > 0) bitrate = "bitrate<=" + formatBitrate(range.getUpper());
             } catch (Throwable ignored) {
+                // 可忽略：码率上限是 OSD 附带信息，探针失败只是不带这一项，
+                // 解码器摘要其余字段照常生成。
             }
             String text = join(" / ",
                     "decoder " + info.getName(),
@@ -1003,6 +1006,8 @@ public class PlayerOsdController {
                     TextUtils.isEmpty(bitrate) ? "" : bitrate.replace("bitrate<=", "码率上限 "));
             return new HevcDecoderSummary(score, text);
         } catch (Throwable ignored) {
+            // 可忽略：逐解码器探针，单个解码器查不动就跳过它（return null 即
+            // 处理结果），其余解码器照常汇总。
             return null;
         }
     }
@@ -1036,6 +1041,8 @@ public class PlayerOsdController {
             String ext = extension(path);
             return join(" ", type, TextUtils.isEmpty(host) ? emptyDash(scheme) : scheme + "://" + host, ext);
         } catch (Throwable ignored) {
+            // 可忽略：来源摘要的 URL 解析探针，失败已回退短文本展示，return 的
+            // 就是处理结果。
             return shortText(url, 80);
         }
     }

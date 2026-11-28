@@ -44,6 +44,7 @@ public record DLNACast(CastVideo video, Runnable runnable) {
             content.addItem(item);
             return new DIDLParser().generate(content);
         } catch (Exception e) {
+            android.util.Log.e("DLNACast", "DLNACast.buildMetaData failed", e);
             return "";
         }
     }

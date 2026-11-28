@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗格钮字色（统一落码规格 §3）：选中墨 #191A1D（2026-11-23 他令黄字改黑字，原金 #B8862E 废）、闲置 ink #191A1D。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#191A1D" android:state_selected="true" />
+    <item android:color="#191A1D" />
+</selector>

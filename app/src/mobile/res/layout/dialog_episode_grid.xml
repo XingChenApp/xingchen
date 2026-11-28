@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/shape_dialog_glass_white_sheet"
+    android:background="@drawable/xc_dialog_light"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.LinearLayoutCompat
@@ -11,17 +11,18 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="16dp">
+        android:paddingHorizontal="14dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
 
         <com.google.android.material.textview.MaterialTextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/detail_episode"
-            android:textColor="#121417"
-            android:textSize="16sp" />
+            android:textColor="#191A1D"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/column"
@@ -31,9 +32,14 @@
             android:padding="8dp"
             android:scaleType="center"
             android:src="@drawable/ic_site_single_column"
-            app:tint="#121417" />
+            app:tint="#191A1D" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#17191A1D" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabs"
@@ -42,12 +48,12 @@
         android:background="@color/transparent"
         app:tabContentStart="20dp"
         app:tabIndicatorAnimationMode="elastic"
-        app:tabIndicatorColor="#174EA6"
+        app:tabIndicatorColor="#B8862E"
         app:tabIndicatorFullWidth="false"
         app:tabIndicatorHeight="2dp"
         app:tabMode="scrollable"
-        app:tabSelectedTextColor="#174EA6"
-        app:tabTextColor="#5F6368" />
+        app:tabSelectedTextColor="#191A1D"
+        app:tabTextColor="#5F6267" />
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager"

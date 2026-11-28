@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 扫码页·素白（B 稿 14 节，稿定深色面）：相机面打底，取景框金角覆盖与
+     透明顶栏（标题＋关闭叉）压在画面上。顶栏透明、无亮面、无底线/投影（稿
+     .screen.dark .scr-top 口径）；标题字号/字重随协调裁定 20sp/bold，字色用稿
+     14 节深色面值 #F2F1EC（XcPageTitle 的墨 #191A1D 在相机暗面上不可读，
+     差异记 b8 对照表）。取景框覆盖 218dp 见方居中，与 view_scanner 里
+     zxing_framing_rect 定的实际扫描框同尺寸同居中，四角金标即压在扫描框四角。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -9,5 +15,70 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:zxing_scanner_layout="@layout/view_scanner" />
+
+    <FrameLayout
+        android:id="@+id/scan_frame"
+        android:layout_width="218dp"
+        android:layout_height="218dp"
+        android:layout_gravity="center">
+
+        <View
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="top|start"
+            android:background="@drawable/xc_scan_corner_tl" />
+
+        <View
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/xc_scan_corner_tr" />
+
+        <View
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="bottom|start"
+            android:background="@drawable/xc_scan_corner_bl" />
+
+        <View
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/xc_scan_corner_br" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/scan_topbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="9dp">
+
+        <TextView
+            android:id="@+id/scan_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="扫码"
+            android:textColor="#F2F1EC"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/scan_close"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="关闭扫码"
+            android:src="@drawable/xc_scan_close" />
+    </LinearLayout>
 
 </FrameLayout>

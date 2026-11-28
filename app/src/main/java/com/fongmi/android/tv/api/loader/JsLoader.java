@@ -53,11 +53,14 @@ public class JsLoader {
         try {
             SiteApi.clearPlayerCache(key);
         } catch (Throwable ignored) {
+            SpiderDebug.log("jsloader", "remove clearPlayerCache failed key=%s error=%s", key, ignored.getMessage());
         }
         if (spider != null) {
             try {
                 spider.destroy();
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+                // 可忽略：蜘蛛已摘表、recent 已清，destroy 失败不影响后续按 key 重建，无状态依赖此步成功。
+            }
         }
     }
 
@@ -104,10 +107,12 @@ public class JsLoader {
             try {
                 SiteApi.clearHomeCache(key);
             } catch (Throwable ignored) {
+                SpiderDebug.log("jsloader", "invalidate clearHomeCache failed key=%s error=%s", key, ignored.getMessage());
             }
             try {
                 SiteApi.clearPlayerCache(key);
             } catch (Throwable ignored) {
+                SpiderDebug.log("jsloader", "invalidate clearPlayerCache failed key=%s error=%s", key, ignored.getMessage());
             }
             remove(key);
         }
@@ -177,6 +182,7 @@ public class JsLoader {
             String content = Module.get().fetch(api);
             if (content != null && !content.isEmpty()) return WvSpider.isWvSource(content);
         } catch (Throwable ignored) {
+            SpiderDebug.log("jsloader", "isWv fetch failed api=%s error=%s", api, ignored.getMessage());
         }
         return api != null && api.contains(".wv");
     }
@@ -226,6 +232,7 @@ public class JsLoader {
                         try {
                             spider.destroy();
                         } catch (Throwable ignored) {
+                            // 可忽略：init 失败本身已在上方记日志＋堆栈，destroy 是收尾清理，失败不改变失败收口（SpiderNull＋下次重试）。
                         }
                     }
                     throw new SpiderLoadFailed(e);

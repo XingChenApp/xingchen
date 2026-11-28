@@ -63,7 +63,7 @@ public class InfoDialog extends BaseAlertDialog {
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogInfoBinding.inflate(getLayoutInflater());
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogInfoBinding.inflate(getLayoutInflater()) : DialogInfoBinding.bind(getLayoutInflater().inflate(R.layout.dialog_info_old, null, false));
     }
 
     @Override
@@ -76,7 +76,16 @@ public class InfoDialog extends BaseAlertDialog {
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Dialog dialog = super.onCreateDialog(savedInstanceState);
         // 摆位在 show 之前落定（原 onStart 里 setWidth 是出框后改宽，会动一下）
-        setWidth(dialog, ResUtil.isLand(requireContext()) ? 0.62f : 0.92f);
+        // 居中框宽写死（2026-11-24 C2 批）：宽＝原公式（横 0.62f／竖 0.92f）竖屏值
+        // 0.92×360＝331dp（横屏参考＝0.62×屏宽）。高不钉：正文（header/url）是无上限
+        // 多行动态文本、无既有封顶值可换算，根已是 NestedScrollView 自带内滚——
+        // 高度钉值量不出，已停下报回交卷，不许自创数值。
+        if (dialog.getWindow() != null) {
+            android.view.WindowManager.LayoutParams params = dialog.getWindow().getAttributes();
+            params.width = ResUtil.dp2px(331);
+            params.gravity = android.view.Gravity.CENTER;
+            dialog.getWindow().setAttributes(params);
+        }
         return dialog;
     }
 
@@ -86,6 +95,8 @@ public class InfoDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         android.os.Bundle args = getArguments();
         if (args != null) {
             header = args.getString("header", header);

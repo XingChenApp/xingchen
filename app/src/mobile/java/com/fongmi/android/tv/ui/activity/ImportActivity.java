@@ -4,10 +4,12 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.bean.Site;
@@ -31,9 +33,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
- * .py/.js「打开方式」总门（清单三份申报的落点）：
+ * .py/.js「打开方式」总门（外部认领在分发器，本页是其显式转交的落点）：
  * 外部点开脚本文件 → 静默登记进插件管理 → 直接打开这个脚本的内容。
- * 成功全程零打扰（不弹页、不出提示），用户感知就是「点开文件→脚本开了」；
+ * py 导入期间出一张进行中呈现（浅面毛玻璃居中框，见 activity_import_progress），
+ * 让等待有脸可看；其余成功路径仍零打扰（不弹页、不出提示），
  * 只有真失败（读不到／定不了型／没存进去）才 Toast 一句原因。
  *
  * 登记口径与插件管理手工导入完全一致（同一套存储，不另起炉灶）：
@@ -70,6 +73,8 @@ public class ImportActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 透明门上只挂一张默认隐藏的进行中卡（py 导入时才亮，见 showImporting）
+        setContentView(R.layout.activity_import_progress);
         Uri uri = resolveUri(getIntent());
         if (uri == null) {
             finish();
@@ -139,6 +144,8 @@ public class ImportActivity extends AppCompatActivity {
             return;
         }
         boolean py = verdict.kind == PluginFileJudge.Kind.PY;
+        // 定型为 py 起出进行中呈现：落盘/失效/打开全程亮着，结束随 finish 撤
+        if (py) runOnUiThread(() -> showImporting(displayName));
         String targetName = verdict.targetName != null ? verdict.targetName
                 : fallbackScriptName(bytes, py);
         File dir = new File(getFilesDir(), py ? "plugins/py" : "plugins/js");
@@ -164,7 +171,14 @@ public class ImportActivity extends AppCompatActivity {
                 if (py) BaseLoader.get().invalidatePyScript(variant);
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ImportActivity", "ImportActivity.doImportScript failed", ignored);
         }
+        // 落盘后只预建刚导入的这一只（后台静默建、不等结果）：前台首开时
+        // PyLoader 的 spiders 表同 key 已建好即命中复用、在建则同等这一次
+        // 创建（computeIfAbsent 既有语义），不另设接合机制。预建失败静默
+        // ——它只是把首建成本提前，失败了前台打开时照常真建。不复活全量
+        // HomePrewarm（1.4.19 关停口径不动）。
+        if (py) prebuildImportedSpider(dest);
         RefreshEvent.home();
         runOnUiThread(() -> openImported(dest, py, bytes));
     }
@@ -183,8 +197,65 @@ public class ImportActivity extends AppCompatActivity {
             for (int i = 0; i < 5; i++) sb.append(String.format("%02x", digest[i] & 0xff));
             return sb.append(suffix).toString();
         } catch (Exception e) {
+            android.util.Log.e("ImportActivity", "ImportActivity.fallbackScriptName failed", e);
             return "import_" + System.currentTimeMillis() + suffix;
         }
+    }
+
+    /**
+     * py 导入进行中呈现：浅面毛玻璃居中框（宽高写死在布局里），只主线程调。
+     * 素白支（B 稿 20 节）：卡面换亮面 xc_import_card_subai、宽改写死 308dp
+     * （稿卡宽＝屏宽－左右 26dp×2，代入 360dp 基准屏直算）、标题字重
+     * 加粗到稿值 800（近似 bold）、亮出文件名行（文件名＋「导入完成后自动
+     * 打开这个源」，稿 .ic-s 原文）；磨砂支一字不改（原卡面/原宽/文件名行不亮）。
+     */
+    private void showImporting(String displayName) {
+        View card = findViewById(R.id.import_progress_card);
+        if (card == null) return;
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            card.setBackgroundResource(R.drawable.xc_import_card_subai);
+            android.view.ViewGroup.LayoutParams lp = card.getLayoutParams();
+            lp.width = com.fongmi.android.tv.utils.ResUtil.dp2px(308);
+            // 全修批 16：高同步加高。原高 128dp 是无文件名行时的定版，新增文件名行
+            // （12.5sp×2 行＝文件名＋「导入完成后自动打开这个源」）后纵向账：
+            // 进度圈 48＋标题上距 14＋标题行（15sp）约 20＋文件名行上距 5＋文件名
+            // 2 行约 34＝121dp，128 只余 7dp；长文件名在 308dp 宽内再折一行
+            // （＋约 17dp）即 138dp 必挤出。故素白高写死 160dp：常态余 39dp、
+            // 折行态余 22dp，不挤。磨砂支不进本支、维持布局原高 128dp 一字不动。
+            lp.height = com.fongmi.android.tv.utils.ResUtil.dp2px(160);
+            card.setLayoutParams(lp);
+            android.widget.TextView file = findViewById(R.id.import_progress_file);
+            if (file != null && displayName != null && !displayName.isEmpty()) {
+                file.setText(displayName + "\n导入完成后自动打开这个源");
+                file.setVisibility(View.VISIBLE);
+            }
+            if (card instanceof android.widget.LinearLayout) {
+                android.widget.LinearLayout box = (android.widget.LinearLayout) card;
+                for (int i = 0; i < box.getChildCount(); i++) {
+                    View child = box.getChildAt(i);
+                    if (child instanceof android.widget.TextView
+                            && ((android.widget.TextView) child).getText() != null
+                            && "正在导入".contentEquals(((android.widget.TextView) child).getText())) {
+                        android.widget.TextView title = (android.widget.TextView) child;
+                        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+                        // 标题改稿值（2026-11-24 第四轮修复批项10）：稿 .ic-t＝
+                        // 15.5sp/800/#191A1D；800 照树内通例落 bold（与设置页
+                        // 29sp/800 同法），字号与字色在此补齐。磨砂支不进本支、
+                        // 布局原值（15sp/#121417）一字不动。
+                        title.setTextSize(15.5f);
+                        title.setTextColor(0xFF191A1D);
+                    }
+                }
+                // 素白支进度圈补金 tint（金框批：圈色与搜索框/加载圈统一金 #B8862E；磨砂不进本支）
+                for (int i = 0; i < box.getChildCount(); i++) {
+                    View child = box.getChildAt(i);
+                    if (child instanceof android.widget.ProgressBar bar) {
+                        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFFB8862E));
+                    }
+                }
+            }
+        }
+        card.setVisibility(View.VISIBLE);
     }
 
     /** 先写临时文件再改名（同名覆盖原子换，不留半截文件）；改名不成退回直写 */
@@ -337,6 +408,7 @@ public class ImportActivity extends AppCompatActivity {
             // 没填满样本上限就是流已到尾（样本即全文）；填满则不下整本结论
             return new HeadSample(buf.toByteArray(), buf.size() < HEAD_BYTES);
         } catch (Exception e) {
+            android.util.Log.e("ImportActivity", "ImportActivity.readHead failed", e);
             return null;
         }
     }
@@ -367,9 +439,32 @@ public class ImportActivity extends AppCompatActivity {
                     if (idx >= 0 && !cursor.isNull(idx)) return cursor.getLong(idx);
                 }
             } catch (Exception ignored) {
+                android.util.Log.e("ImportActivity", "ImportActivity.querySize failed", ignored);
             }
         }
         return -1;
+    }
+
+    /**
+     * 只预建刚导入的这一只 py 蜘蛛：Site 拼法与 openImported 的打开凭据
+     * 完全同口径（key py_+基名、api 文件绝对路径、ext 走 PyExtConfig），
+     * 走静默创建路（失败不弹 Toast）；结果不回读，成败都不影响导入收尾，
+     * 更不弹错——导入结果以 openImported 的打开为准。
+     */
+    private void prebuildImportedSpider(File dest) {
+        String fileName = dest.getName();
+        String base = fileName.contains(".") ? fileName.substring(0, fileName.lastIndexOf('.')) : fileName;
+        String key = "py_" + base;
+        String savedExt = PyExtConfig.load(this, key);
+        String ext = savedExt == null || savedExt.isEmpty() ? "{}" : savedExt;
+        String api = dest.getAbsolutePath();
+        Task.execute(() -> {
+            try {
+                BaseLoader.get().getSpiderQuiet(key, api, ext, null);
+            } catch (Throwable ignored) {
+                // 预建只是提前量：失败静默，前台首开照常真建并按原口径出面
+            }
+        });
     }
 
     private void openImported(File dest, boolean py, byte[] bytes) {
@@ -394,6 +489,7 @@ public class ImportActivity extends AppCompatActivity {
                 VodConfig.get().markImportedHome(site.getKey());
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ImportActivity", "ImportActivity.openImported failed", ignored);
             // 文件已进插件管理，但没能设为首页打开：给明确结果，不许照常跳首页装作导入成功。
             fail("文件已导入，但没能直接打开，请到插件管理里手动打开");
             return;
@@ -438,6 +534,7 @@ public class ImportActivity extends AppCompatActivity {
                     if (idx >= 0) result = cursor.getString(idx);
                 }
             } catch (Exception ignored) {
+                android.util.Log.e("ImportActivity", "ImportActivity.queryDisplayName failed", ignored);
             }
         }
         if (result == null) result = uri.getLastPathSegment();

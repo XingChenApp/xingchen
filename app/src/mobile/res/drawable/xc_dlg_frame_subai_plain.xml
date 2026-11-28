@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗框·素白（无金线留底）：xc_dlg_frame_subai 换金线双框前的原形逐值留底
+     （填充 #FEFDFB、描边 1dp rgba(25,26,29,.13)、圆角 16dp）。只供二维码类弹窗
+     在素白档引用——2026-11-24 他定：二维码框不套金框，框面维持此原形。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="16dp" />
+    <solid android:color="#FEFDFB" />
+    <stroke android:width="1dp" android:color="#21191A1D" />
+</shape>

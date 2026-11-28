@@ -3,10 +3,13 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
-    android:background="@drawable/xc_capsule_light"
+    android:background="@drawable/xc_chip_twin_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp">
 
     <androidx.appcompat.widget.AppCompatTextView
         android:gravity="center"
@@ -16,20 +19,20 @@
         android:layout_weight="1"
         android:singleLine="true"
         android:ellipsize="end"
-        android:textColor="#121417"
-        android:textSize="14sp" />
+        android:textColor="@color/xc_chip_twin_text"
+        android:textSize="11.5sp" />
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/badge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/xc_capsule_glass"
+        android:background="@drawable/xc_chip_gold_on"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:paddingTop="4dp"
         android:paddingBottom="4dp"
         android:text="当前"
-        android:textColor="#FF9800"
+        android:textColor="#191A1D"
         android:textSize="11sp"
         android:visibility="gone" />
 

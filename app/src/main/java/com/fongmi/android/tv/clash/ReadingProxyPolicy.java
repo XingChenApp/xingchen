@@ -22,6 +22,7 @@ public final class ReadingProxyPolicy {
                 try {
                     return MihomoManager.get().isRunning();
                 } catch (Throwable ignored) {
+                    com.github.catvod.crawler.SpiderDebug.log("clash", "reading proxy policy read failed, treat as off error=%s", String.valueOf(ignored));
                     return false;
                 }
             }
@@ -31,6 +32,7 @@ public final class ReadingProxyPolicy {
                 try {
                     return ClashSettings.isEnabled(app);
                 } catch (Throwable ignored) {
+                    com.github.catvod.crawler.SpiderDebug.log("clash", "reading proxy policy read failed, treat as off error=%s", String.valueOf(ignored));
                     return false;
                 }
             }
@@ -40,6 +42,7 @@ public final class ReadingProxyPolicy {
                 try {
                     return ClashSettings.isGlobalMode(app);
                 } catch (Throwable ignored) {
+                    com.github.catvod.crawler.SpiderDebug.log("clash", "reading proxy policy read failed, treat as off error=%s", String.valueOf(ignored));
                     return false;
                 }
             }
@@ -49,6 +52,7 @@ public final class ReadingProxyPolicy {
                 try {
                     return SourceProxyPolicy.isEnabled(app, kind, id);
                 } catch (Throwable ignored) {
+                    com.github.catvod.crawler.SpiderDebug.log("clash", "reading proxy policy read failed, treat as off error=%s", String.valueOf(ignored));
                     return false;
                 }
             }
@@ -58,6 +62,7 @@ public final class ReadingProxyPolicy {
                 try {
                     return ClashSettings.getMixedPort(app);
                 } catch (Throwable ignored) {
+                    com.github.catvod.crawler.SpiderDebug.log("clash", "reading proxy policy port read failed, treat as 0 error=%s", String.valueOf(ignored));
                     return 0;
                 }
             }

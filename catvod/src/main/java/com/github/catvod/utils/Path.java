@@ -185,7 +185,7 @@ public class Path {
         try {
             Os.chmod(file.getAbsolutePath(), 0777);
         } catch (ErrnoException e) {
-            e.printStackTrace();
+            Logger.t(TAG).e("chmod failed for %s: %s", file.getAbsolutePath(), e.getMessage());
         }
         return file;
     }

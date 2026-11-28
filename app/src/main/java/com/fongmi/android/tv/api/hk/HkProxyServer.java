@@ -167,7 +167,7 @@ public class HkProxyServer extends NanoHTTPD {
     }
 
     public String getServerUrl() {
-        // 红果诊断：127.0.0.1 是本机通信唯一永远可靠的地址。
+        // 诊断：127.0.0.1 是本机通信唯一永远可靠的地址。
         // 以前取第一个非回环 IPv4（getLocalIp），他走手机流量回连不可靠，代理连上无响应。
         // 最小修法：直接回环，不再调 getLocalIp。
         return "http://127.0.0.1:" + boundPort;
@@ -271,7 +271,7 @@ public class HkProxyServer extends NanoHTTPD {
                 }
             }
             String paramsJson = GSON.toJson(shaped);
-            // 红果诊断：每次代理请求留下"第几集"的铁证（现有 maskedPath 把查询值脱敏成 rg=*，看不出集数）。
+            // 诊断：每次代理请求留下"第几集"的铁证（现有 maskedPath 把查询值脱敏成 rg=*，看不出集数）。
             java.util.List<String> _rg = shaped.get("rg"), _pp = shaped.get("p");
             com.github.catvod.crawler.SpiderDebug.log("hkproxy", "serve rg=%s p=%s",
                     (_rg == null || _rg.isEmpty()) ? "?" : _rg.get(0),
@@ -281,7 +281,7 @@ public class HkProxyServer extends NanoHTTPD {
             Object result = rt.evalJSForObj(script, path);
             return buildProxyResponse(result);
         } catch (Throwable t) {
-            // 之前静默吞异常回空包，播放器只看到 200 空响应、无从排查（红果实证）。
+            // 之前静默吞异常回空包，播放器只看到 200 空响应、无从排查（实证）。
             com.github.catvod.crawler.SpiderDebug.log("hkproxy", "eval failed: %s: %s",
                     t.getClass().getSimpleName(), String.valueOf(t.getMessage()));
             return newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, "");
@@ -355,7 +355,7 @@ public class HkProxyServer extends NanoHTTPD {
      * 照 8.83 DlanWebController.proxy 的 JSONObject 分支重写：
      * headers 里 Location 以 file:// 开头 → 回整文件（FileBody）；
      * body 是 InputStream → StreamBody（chunked 原样透传，绝不能 String.valueOf，
-     * 红果短剧的解密流就是这样被写成一行 toString 文本、播放器解不开）；
+     * 短剧的解密流就是这样被写成一行 toString 文本、播放器解不开）；
      * body 是 byte[] → 包成流同 StreamBody；其余（String 等）按文本回。
      * 响应类型以 headers 的 Content-Type 为准。
      */

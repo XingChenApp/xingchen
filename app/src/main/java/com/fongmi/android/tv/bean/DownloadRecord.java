@@ -41,6 +41,9 @@ public class DownloadRecord {
     private String storageUri;
     /** m3u8 列表内变体带宽（件 5），0＝自动最高 */
     private long variantBandwidth;
+    /** 下载域标记（DownloadTask.owner 的落盘镜像）：空＝本体点播，music＝音乐。
+     * 无此列时音乐借道入队的任务与本体任务无从区分、本体下载列表全量串显。 */
+    private String owner;
 
     @NonNull
     public String getId() {
@@ -177,5 +180,13 @@ public class DownloadRecord {
 
     public void setVariantBandwidth(long variantBandwidth) {
         this.variantBandwidth = variantBandwidth;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
+    public void setOwner(String owner) {
+        this.owner = owner;
     }
 }

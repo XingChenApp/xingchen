@@ -143,6 +143,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     @Override
     protected void initView() {
+        mBinding.progressLayout.setEmptySubText(getString(com.fongmi.android.tv.R.string.empty_sub_type));
         mBinding.progressLayout.showProgress();
         mScroller = new CustomScroller(this);
         mExtends = getExtend();
@@ -205,13 +206,46 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         mBinding.progressLayout.showContent(first, size);
         mBinding.swipeLayout.setRefreshing(false);
         mScroller.endLoading(result);
-        if (size > 0) addVideo(result);
+        // 到达侧断代（2026-11-21 抠账第二轮第六节形态甲）：第一面结果到达
+        // 即整表替换，空结果也替换——旧形「有数据才 addVideo」让空结果不碰
+        // 适配器，清表只在发请求侧，旧源数据因此能赖在新源页里。续页仍走
+        // addVideo 追加（翻页语义不变）。整表替换同时让 LiveData 重投递
+        // 幂等：同一发第一面结果重投只会替换，不再追加出重复行。
+        if (first) setFirstPage(result);
+        else if (size > 0) addVideo(result);
+    }
+
+    public boolean isHomePage() {
+        return isHome();
+    }
+
+    // 父级首页取数（VodFragment.homeContent）的完成点递交：新一发首页结果
+    // 落到本页签收口——下拉圈是本页签自己开的，只能由本页签在收到结果时
+    // 收（setAdapter 内含 setRefreshing(false) 与第一面整表替换）。旧形
+    // onRefresh 委托父级取数后寄望「本页随 pager 重建被替换、圈随旧页一
+    // 同结束」，2026-11-13 适配器改终身一个、同源同分类页又按身份保页
+    // （切源断代 POSITION_UNCHANGED），页不再死、结果也不回本页签，圈
+    // 就永远挂着。滚动状态先 reset 与 getVideo 发起侧同口径：本页签
+    // onLoadMore 恒 false、页码恒 1，结果恒走第一面整表替换。
+    public void onHomeResult(Result result) {
+        mScroller.reset();
+        setAdapter(result);
     }
 
     private void addVideo(Result result) {
         Style style = result.getVod().getStyle(getStyle());
         if (!style.equals(mAdapter.getStyle())) setStyle(style);
         mAdapter.addAll(result.getList(), this::checkMore);
+    }
+
+    // 第一面整表替换：样式跟随只在有数据时做（空表时 getVod 是占位对象，
+    // 不拿它的样式改适配器），名单本体无论空不空都换成这一发的结果。
+    private void setFirstPage(Result result) {
+        if (!result.getList().isEmpty()) {
+            Style style = result.getVod().getStyle(getStyle());
+            if (!style.equals(mAdapter.getStyle())) setStyle(style);
+        }
+        mAdapter.setItems(result.getList(), this::checkMore);
     }
 
     // 动作回的整页（协议 E2：原样呈现）：整页替换本页条目。与分类页分工——
@@ -260,8 +294,8 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     @Override
     public void onRefresh() {
-        // 「首页」页签不自己拉首页：回列表页那一发统一刷新（页签栏与列表同源更新），
-        // 本页随列表页重建pager被替换，刷新转圈随旧页一同结束。
+        // 「首页」页签不自己拉首页：回列表页那一发统一刷新（页签栏与列表同源更新）；
+        // 结果由父级在完成点经 onHomeResult 递回本页签收口（名单与下拉圈都在本页签）。
         if (isHome()) getParent().refreshHome();
         else getVideo();
     }

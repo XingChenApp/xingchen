@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.databinding.AdapterTypeDialogBinding;
 
@@ -29,7 +30,7 @@ public class TypeDialogAdapter extends RecyclerView.Adapter<TypeDialogAdapter.Vi
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterTypeDialogBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterTypeDialogBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterTypeDialogBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_type_dialog_old, parent, false)));
     }
 
     @Override
@@ -37,6 +38,7 @@ public class TypeDialogAdapter extends RecyclerView.Adapter<TypeDialogAdapter.Vi
         Class item = mItems.get(position);
         holder.binding.text.setText(item.getTypeName());
         holder.binding.text.setSelected(item.isSelected());
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.text.setOnClickListener(v -> listener.onItemClick(position, item));
     }
 

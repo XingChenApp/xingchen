@@ -26,6 +26,7 @@ import com.fongmi.android.tv.utils.DanmakuSearchListFocusFixer;
 import com.fongmi.android.tv.utils.NsdDeviceDiscovery;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PreviousProcessExitLogger;
+import com.fongmi.android.tv.utils.PreviousCrashTrace;
 import com.fongmi.android.tv.receiver.RuntimeReceiver;
 import com.fongmi.android.tv.utils.RuntimeInstaller;
 import com.fongmi.android.tv.utils.Task;
@@ -139,6 +140,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
                     .getMethod("kick", Context.class)
                     .invoke(null, this);
         } catch (Throwable ignored) {
+            // 可忽略：类不在场是变体常态（leanback 无实验室类），在场时拉不拉由
+            // LabBoot 按各服务自启标记自决；缺类不影响其余启动链，无后果可留痕。
         }
         try { com.xingchen.tv.theme.ThemeManager.init(this); } catch (Exception e) { SpiderDebug.log("startup", "ThemeManager init failed error=%s", e.getMessage()); SpiderDebug.log("startup", e); android.util.Log.e("App", "ThemeManager init failed, theme features unavailable this session", e); }
         try { com.fongmi.android.tv.ai.AiActivityTracker.init(this); } catch (Exception e) { SpiderDebug.log("startup", "AiActivityTracker init failed error=%s", e.getMessage()); SpiderDebug.log("startup", e); android.util.Log.e("App", "AiActivityTracker init failed, AI activity tracking unavailable this session", e); }
@@ -151,6 +154,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
             Setting.logDebugEnvironment("restore");
             PreviousProcessExitLogger.log(this);
         }
+        // 上次崩溃真栈取证（诊断件）：与上面的退出原因日志同点启动，件内自守、
+        // 不受调试开关门控——切皮闪退取证不能跟着开关走丢。
+        PreviousCrashTrace.capture(this);
         Notify.createChannel();
         ProxySetting.apply();
         AdBlock.refresh(this);
@@ -170,7 +176,10 @@ public class App extends Application implements Application.ActivityLifecycleCal
         RuntimeReceiver.register(this);
         // 海阔图片毒缓存一次性清理：跨版本首次启动清 hiker files 根的 cache/，
         // 内部自吞异常＋后台执行，不影响启动（见 HkCachePurge 类头定案说明）。
-        try { com.fongmi.android.tv.api.hk.HkCachePurge.onStartup(); } catch (Throwable ignored) {}
+        try { com.fongmi.android.tv.api.hk.HkCachePurge.onStartup(); } catch (Throwable ignored) {
+            // 可忽略：HkCachePurge 内部自吞异常＋后台执行（见其类头定案），此处只是
+            // 启动隔离；失败仅是本次不清毒缓存，下次启动再试，不影响启动链。
+        }
         try {
             com.fongmi.android.tv.api.loader.BaseLoader.get()
                     .watchPyPlugins(new java.io.File(getFilesDir(), "plugins/py"));
@@ -194,6 +203,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
         try {
             SpiderDebug.log("app", "%s", msg);
         } catch (Throwable ignored) {
+            // 可忽略：此处就是日志通道本身，失败无处再留痕；同一条已先写
+            // android.util.Log（见 appLog 首行），记录不丢。
         }
     }
 
@@ -264,7 +275,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Task.execute(() -> {
             try {
                 com.fongmi.chaquo.Loader.warmUp();
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+                android.util.Log.e("App", "Chaquopy warmUp failed, python sources will cold-start on first use", ignored);
+            }
         });
         // 节点开关是长期设置：开着退出再进，后台自动把内核拉起来；
         // 拉起失败静默降级为直连并把开关置回关，不卡启动。
@@ -295,6 +308,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
             com.fongmi.android.tv.ui.minibar.ListenMiniBar.get(this)
                     .onActivityResumed(activity);
         } catch (Throwable ignored) {
+            // 可忽略：迷你条刷新是外观件，失败保留旧条状态、下一次页面恢复自然
+            // 重试；本回调每页恢复都走，逐次留痕会刷屏。
         }
     }
 
@@ -304,6 +319,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
             com.fongmi.android.tv.ui.minibar.ListenMiniBar.get(this)
                     .onActivityPaused(activity);
         } catch (Throwable ignored) {
+            // 可忽略：同 onActivityResumed，迷你条暂停刷新是外观件，失败保留旧条
+            // 状态、下一次恢复时重刷；高频生命周期回调，逐次留痕会刷屏。
         }
     }
 
@@ -312,7 +329,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
         try {
             android.view.View v = activity.findViewById(android.R.id.content);
             if (v != null) v.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        } catch (Exception e) {}
+        } catch (Exception e) {
+            // 可忽略：内容区透明底是外观件，失败保留系统默认底，不影响页面功能。
+        }
     }
 
     @Override
@@ -373,6 +392,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
                 try {
                     listener.run();
                 } catch (Throwable ignored) {
+                    android.util.Log.e("App", "app background listener failed", ignored);
                 }
             }
         }
@@ -393,6 +413,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
                     try {
                         listener.run();
                     } catch (Throwable ignored) {
+                        android.util.Log.e("App", "app foreground listener failed", ignored);
                     }
                 }
             }

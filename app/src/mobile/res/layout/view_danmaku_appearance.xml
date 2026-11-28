@@ -18,14 +18,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_display_rows"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/lineCountValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -37,7 +40,10 @@
         android:stepSize="1"
         android:valueFrom="1"
         android:valueTo="5"
-        app:tickVisible="true" />
+        app:tickVisible="true"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -52,14 +58,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_scroll_gap_ratio"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/scrollGapValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -71,7 +80,10 @@
         android:stepSize="0.1"
         android:valueFrom="0"
         android:valueTo="5.0"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -86,14 +98,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_line_spacing"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/lineSpacingValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -105,7 +120,10 @@
         android:stepSize="0.1"
         android:valueFrom="1.0"
         android:valueTo="2.0"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -120,12 +138,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_text_bold"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/textBoldSwitch"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            app:thumbTint="#B8862E" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -142,14 +163,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_text_size"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/textSizeValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -161,7 +185,10 @@
         android:stepSize="0.1"
         android:valueFrom="0.5"
         android:valueTo="3.0"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -176,14 +203,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_transparency"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/alphaValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -195,7 +225,10 @@
         android:stepSize="0.05"
         android:valueFrom="0"
         android:valueTo="0.9"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <com.google.android.material.textview.MaterialTextView
         android:layout_width="match_parent"
@@ -203,7 +236,11 @@
         android:paddingHorizontal="24dp"
         android:paddingTop="4dp"
         android:text="@string/danmaku_style_mode"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:letterSpacing="0.08"
+        android:textColor="#8B8E94"
+        android:textSize="11sp"
+        android:textStyle="bold" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/styleChipGroup"
@@ -219,11 +256,11 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/selector_control_sheet_button"
+            android:background="@drawable/xc_chip_twin_bg"
             android:gravity="center"
             android:text="@string/danmaku_style_none"
-            android:textColor="@color/selector_control_sheet_text_dark"
-            android:textSize="14sp" />
+            android:textColor="@color/xc_chip_twin_text"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/styleShadow"
@@ -231,11 +268,11 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/selector_control_sheet_button"
+            android:background="@drawable/xc_chip_twin_bg"
             android:gravity="center"
             android:text="@string/danmaku_style_shadow"
-            android:textColor="@color/selector_control_sheet_text_dark"
-            android:textSize="14sp" />
+            android:textColor="@color/xc_chip_twin_text"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/styleStroke"
@@ -243,22 +280,22 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/selector_control_sheet_button"
+            android:background="@drawable/xc_chip_twin_bg"
             android:gravity="center"
             android:text="@string/danmaku_style_stroke"
-            android:textColor="@color/selector_control_sheet_text_dark"
-            android:textSize="14sp" />
+            android:textColor="@color/xc_chip_twin_text"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/styleProjection"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/selector_control_sheet_button"
+            android:background="@drawable/xc_chip_twin_bg"
             android:gravity="center"
             android:text="@string/danmaku_style_projection"
-            android:textColor="@color/selector_control_sheet_text_dark"
-            android:textSize="14sp" />
+            android:textColor="@color/xc_chip_twin_text"
+            android:textSize="12.5sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -277,14 +314,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_shadow_transparency"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/shadowAlphaValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -297,7 +337,10 @@
         android:valueFrom="0"
         android:valueTo="0.9"
         android:visibility="gone"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/strokeWidthRow"
@@ -314,14 +357,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_stroke_width"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/strokeWidthValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -334,7 +380,10 @@
         android:valueFrom="0.05"
         android:valueTo="0.3"
         android:visibility="gone"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/projectionOffsetXRow"
@@ -351,14 +400,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_projection_offset_x"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/projectionOffsetXValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -371,7 +423,10 @@
         android:valueFrom="0.02"
         android:valueTo="0.15"
         android:visibility="gone"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/projectionOffsetYRow"
@@ -388,14 +443,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_projection_offset_y"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/projectionOffsetYValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -408,7 +466,10 @@
         android:valueFrom="0.02"
         android:valueTo="0.15"
         android:visibility="gone"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/projectionAlphaRow"
@@ -425,14 +486,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_projection_transparency"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/projectionAlphaValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -445,7 +509,10 @@
         android:valueFrom="0"
         android:valueTo="0.9"
         android:visibility="gone"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <com.google.android.material.textview.MaterialTextView
         android:layout_width="match_parent"
@@ -453,7 +520,11 @@
         android:paddingHorizontal="24dp"
         android:paddingTop="4dp"
         android:text="@string/danmaku_color_mode"
-        android:textAppearance="?attr/textAppearanceBodyLarge" />
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:letterSpacing="0.08"
+        android:textColor="#8B8E94"
+        android:textSize="11sp"
+        android:textStyle="bold" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/colorChipGroup"
@@ -469,11 +540,11 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/selector_control_sheet_button"
+            android:background="@drawable/xc_chip_twin_bg"
             android:gravity="center"
             android:text="@string/danmaku_color_default"
-            android:textColor="@color/selector_control_sheet_text_dark"
-            android:textSize="14sp" />
+            android:textColor="@color/xc_chip_twin_text"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/colorColorful"
@@ -481,22 +552,22 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/selector_control_sheet_button"
+            android:background="@drawable/xc_chip_twin_bg"
             android:gravity="center"
             android:text="@string/danmaku_color_colorful"
-            android:textColor="@color/selector_control_sheet_text_dark"
-            android:textSize="14sp" />
+            android:textColor="@color/xc_chip_twin_text"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/colorGradient"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/selector_control_sheet_button"
+            android:background="@drawable/xc_chip_twin_bg"
             android:gravity="center"
             android:text="@string/danmaku_color_gradient"
-            android:textColor="@color/selector_control_sheet_text_dark"
-            android:textSize="14sp" />
+            android:textColor="@color/xc_chip_twin_text"
+            android:textSize="12.5sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

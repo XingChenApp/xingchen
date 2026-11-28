@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 字幕颜色点·素白选中（B 稿 .cdot.on）：外金圈 #B8862E 2dp＋稿底色间隙 2dp＋内点 #E5484D；只供素白支引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#B8862E" />
+        </shape>
+    </item>
+    <item android:bottom="2dp" android:left="2dp" android:right="2dp" android:top="2dp">
+        <shape android:shape="oval">
+            <solid android:color="#F5F3EE" />
+        </shape>
+    </item>
+    <item android:bottom="4dp" android:left="4dp" android:right="4dp" android:top="4dp">
+        <shape android:shape="oval">
+            <solid android:color="#E5484D" />
+        </shape>
+    </item>
+</layer-list>

@@ -6,6 +6,7 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.text.TextUtils;
 import android.util.AtomicFile;
+import android.util.Log;
 import android.util.Base64;
 
 import com.fongmi.android.tv.App;
@@ -79,6 +80,7 @@ public final class GitCloudTokenStore {
                 String token = decrypt(App.get(), (String) entry.getValue());
                 if (!TextUtils.isEmpty(token)) object.addProperty(entry.getKey(), token);
             } catch (Throwable ignored) {
+                Log.w("GitCloudTokenStore", "export token decrypt skipped key=" + entry.getKey(), ignored);
             }
         }
         return object;
@@ -95,6 +97,7 @@ public final class GitCloudTokenStore {
                 put(entry.getKey(), token);
                 count++;
             } catch (Throwable ignored) {
+                Log.w("GitCloudTokenStore", "import token skipped key=" + entry.getKey(), ignored);
             }
         }
         return count;

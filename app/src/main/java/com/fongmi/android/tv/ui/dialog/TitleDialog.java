@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,7 +45,10 @@ public final class TitleDialog extends BaseBottomSheetDialog implements TitleAda
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogTitleBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogTitleBinding.inflate(inflater, container, false) : DialogTitleBinding.bind(inflater.inflate(R.layout.dialog_title_old, container, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
+        return binding;
     }
 
     @Override

@@ -18,11 +18,18 @@ public class PlayerSettingsActivity extends BaseActivity {
     }
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityPlayerSettingsBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityPlayerSettingsBinding.inflate(getLayoutInflater()) : ActivityPlayerSettingsBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_player_settings_old, null, false));
         return binding;
     }
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         updateKernelUI();
         updateDecodeUI();
         binding.kernelExo.setOnClickListener(v -> { setKernel("exo"); updateKernelUI(); });
@@ -71,29 +78,46 @@ public class PlayerSettingsActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         binding.tvDanmuStatus.setText(DanmakuSetting.isShow() ? "已开启" : "已关闭");
         binding.tvSubtitleStatus.setText(SubtitleSetting.isEnabled() ? "已开启" : "已关闭");
     }
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    /** 选项 chip 按态落形：素白＝金线双框签（xc_chip_twin_on/off＋选中深金字加粗）；磨砂＝现行 xc_seg_selected 口径一字不改。 */
+    private void setChip(android.widget.TextView v, boolean selected) {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            v.setBackgroundResource(selected ? com.fongmi.android.tv.R.drawable.xc_chip_twin_on : com.fongmi.android.tv.R.drawable.xc_chip_twin_off);
+            v.setTextColor(selected ? 0xFF7A5410 : 0xFF191A1D);
+            v.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        } else {
+            v.setBackgroundResource(selected ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
+        }
+    }
+
     private void updateSpeedUI() {
         float s = PlayerSetting.getDefaultSpeed();
-        binding.speed075.setBackgroundResource(s == 0.75f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.speed100.setBackgroundResource(s == 1.0f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.speed125.setBackgroundResource(s == 1.25f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.speed150.setBackgroundResource(s == 1.5f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.speed200.setBackgroundResource(s == 2.0f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
+        setChip(binding.speed075, s == 0.75f);
+        setChip(binding.speed100, s == 1.0f);
+        setChip(binding.speed125, s == 1.25f);
+        setChip(binding.speed150, s == 1.5f);
+        setChip(binding.speed200, s == 2.0f);
     }
     private void setSpeed(float s) {
         PlayerSetting.putDefaultSpeed(s);
     }
     private void updateKernelUI() {
         String k = PlayerSetting.getPlayer() == PlayerSetting.MPV ? "mpv" : "exo";
-        binding.kernelExo.setBackgroundResource("exo".equals(k) ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.kernelMpv.setBackgroundResource("mpv".equals(k) ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
+        setChip(binding.kernelExo, "exo".equals(k));
+        setChip(binding.kernelMpv, "mpv".equals(k));
     }
     private void updateDecodeUI() {
         String d = getSharedPreferences("xingchen", MODE_PRIVATE).getString("player_decode", "hard");
-        binding.decodeHard.setBackgroundResource("hard".equals(d) ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.decodeSoft.setBackgroundResource("soft".equals(d) ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
+        setChip(binding.decodeHard, "hard".equals(d));
+        setChip(binding.decodeSoft, "soft".equals(d));
     }
     private void setKernel(String k) {
         int p = "mpv".equals(k) ? PlayerSetting.MPV : PlayerSetting.EXO;
@@ -105,24 +129,24 @@ public class PlayerSettingsActivity extends BaseActivity {
     }
     private void updateRenderUI() {
         int r = PlayerSetting.getRender();
-        binding.renderSurface.setBackgroundResource(r == PlayerSetting.RENDER_SURFACE ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.renderTexture.setBackgroundResource(r == PlayerSetting.RENDER_TEXTURE ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
+        setChip(binding.renderSurface, r == PlayerSetting.RENDER_SURFACE);
+        setChip(binding.renderTexture, r == PlayerSetting.RENDER_TEXTURE);
     }
 
     private void updateLongPressUI() {
         float s = getSharedPreferences("xingchen", MODE_PRIVATE).getFloat("longpress_speed", 0f);
-        binding.lpOff.setBackgroundResource(s == 0f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.lp2x.setBackgroundResource(s == 2f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.lp4x.setBackgroundResource(s == 4f ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
+        setChip(binding.lpOff, s == 0f);
+        setChip(binding.lp2x, s == 2f);
+        setChip(binding.lp4x, s == 4f);
     }
     private void setLongPress(float s) {
         getSharedPreferences("xingchen", MODE_PRIVATE).edit().putFloat("longpress_speed", s).apply();
     }
     private void updateBgPipUI() {
         String m = getSharedPreferences("xingchen", MODE_PRIVATE).getString("bg_pip_mode", "off");
-        binding.bpOff.setBackgroundResource("off".equals(m) ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.bpBg.setBackgroundResource("bg".equals(m) ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
-        binding.bpPip.setBackgroundResource("pip".equals(m) ? com.fongmi.android.tv.R.drawable.xc_seg_selected : 0);
+        setChip(binding.bpOff, "off".equals(m));
+        setChip(binding.bpBg, "bg".equals(m));
+        setChip(binding.bpPip, "pip".equals(m));
         int want = "off".equals(m) ? BackgroundPlaybackPolicy.OFF : BackgroundPlaybackPolicy.ON;
         if (PlayerSetting.getBackground() != want) PlayerSetting.putBackground(want);
     }

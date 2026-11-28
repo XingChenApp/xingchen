@@ -33,8 +33,8 @@ public final class LabRunningDialog {
         if (entries.isEmpty()) {
             TextView t = new TextView(activity);
             t.setText("现在没有在跑的东西");
-            t.setTextSize(15);
-            t.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+            t.setTextSize(LabSkin.subai() ? 10 : 15); // 素白值：fix3 映射表无 14/15，按同表比例均值 0.68 推定（15→10、14→9.5）
+            t.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp16, 0, dp16);
             box.addView(t);
@@ -48,15 +48,17 @@ public final class LabRunningDialog {
             row.setPadding(0, dp8, 0, dp8);
             TextView name = new TextView(activity);
             name.setText(e[1]);
-            name.setTextSize(15);
-            name.setTextColor(LabSkin.TEXT_ON_DARK);
+            name.setTextSize(LabSkin.subai() ? 12.5f : 15); // 素白值＝新稿运行中弹窗 .dlg-b 字号 12.5 实效值（稿面真值）；磨砂 15 不动
+            name.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
             name.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             row.addView(name);
             TextView stop = new TextView(activity);
             stop.setText("停止");
-            stop.setTextSize(14);
-            stop.setTextColor(LabSkin.TEXT_ON_DARK);
-            stop.setBackground(LabSkin.dialogNeutral(activity));
+            stop.setTextSize(LabSkin.subai() ? 12 : 14); // 素白值＝新稿运行中弹窗停止钮字号 12（稿面真值，代原推定 9.5）；磨砂 14 不动
+            // 素白支照稿：字色换 danger 红 #C0392B（稿 --danger）、字重 700；磨砂支字色保持现行浅色 TEXT_ON_DARK（#F7F4EE）、字重不动
+            stop.setTextColor(LabSkin.subai() ? 0xFFC0392B : LabSkin.TEXT_ON_DARK);
+            if (LabSkin.subai()) stop.setTypeface(stop.getTypeface(), android.graphics.Typeface.BOLD);
+            stop.setBackground(LabSkin.subai() ? LabSkin.flatBtnSubai(activity) : LabSkin.dialogNeutral(activity));
             stop.setPadding(dp16, dp8, dp16, dp8);
             stop.setClickable(true);
             stop.setFocusable(true);

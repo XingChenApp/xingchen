@@ -214,6 +214,7 @@ public class AllNovelsActivity extends AppCompatActivity {
         try {
             item.setElevation(dp(4));
         } catch (Throwable ignored) {
+            android.util.Log.e("AllNovelsActivity", "AllNovelsActivity.bookCard failed", ignored);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

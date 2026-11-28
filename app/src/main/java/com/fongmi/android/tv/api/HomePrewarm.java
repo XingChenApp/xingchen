@@ -124,13 +124,6 @@ public final class HomePrewarm {
     private static final ConcurrentHashMap<String, CompletableFuture<String>> inflight = new ConcurrentHashMap<>();
     /** 本次启动已处理过的源：坏源只跳过一次，不重试打站点。 */
     private static final Set<String> doneThisBoot = ConcurrentHashMap.newKeySet();
-    /**
-     * 等节点补跑队列：内核没就绪时碰到的走节点源不算失败、不记 doneThisBoot，
-     * 挪到这里稍后补跑一次；驱动单线程消费，随 kick 只进一次。
-     * 两个 slot 会并发往里加：必须用并发 deque（原来单线程驱动时 ArrayDeque 够用）。
-     */
-    private static final Deque<Site> deferredProxy = new ConcurrentLinkedDeque<>();
-
     /** 预热缓存 key：末段均为 ext 哈希（与 SiteApi 首页缓存键同口径，可直接晋升）。
      * py：key|脚本戳|md5(ext)，与 SiteApi 首页缓存键逐字同式——登录改 ext 时旧预热
      * 键自然失效，晋升路不再把旧预热 JSON 写进新首页缓存键、绕过自动失效。
@@ -400,23 +393,9 @@ public final class HomePrewarm {
                 if (!noop.isEmpty()) skipped.addAndGet(noop.size()); // 保险：真有漏网也只计跳过，不循环
                 if (aborted.get()) return;
             }
-            // 补跑一轮：只此一轮，不无限循环。
-            Site retry;
-            while ((retry = deferredProxy.poll()) != null) {
-                try {
-                    if (!wantSite(retry, home)) continue; // 中途前台已暖或状态变化就跳过
-                    if (!waitPlayback()) return;
-                    if (proxyNotReady(retry)) {
-                        // 补跑时内核仍没就绪：放弃本次启动，不算失败，记 done 防止再被拾起。
-                        doneThisBoot.add(retry.getKey());
-                        com.github.catvod.crawler.SpiderDebug.log("prewarm", "giveup (kernel not ready): " + safeKey(retry));
-                        continue;
-                    }
-                    if (prewarmOne(retry, timeoutFor(retry.getKey()), 0) == WARMED) warmed.incrementAndGet(); else skipped.incrementAndGet(); // 内核已就绪：正常一趟；就绪时进的主循环那一趟没被推迟，不会跑第二趟
-                } catch (Throwable t) {
-                    com.github.catvod.crawler.SpiderDebug.log("prewarm", "retry item failed: " + safeKey(retry));
-                }
-            }
+            // 走节点源在内核没就绪时已在 drivePass 内当场跳过（见彼处注释），
+            // 本轮没有补跑队列：旧形把它们攒进 deferredProxy、两遍后「延后
+            // 重跑一次」是咱家自加的延后重试形态，2026-11-21 判定后整摘。
         } finally {
             // 跑过一轮（正常结束或中途被播放让路打断都算）：门闩落下，进程级机会消耗。
             state.set(STATE_DONE);
@@ -481,7 +460,7 @@ public final class HomePrewarm {
 
     /**
      * 一遍内多源并行推进：K=2 个 slot 从同一个并发队列取源并行跑，两个 slot 都收工才返回。
-     * 逐源语义与旧串行版一字不变：wantSite 门控、播放让路、节点 defer、pass1 超时→retryOut、
+     * 逐源语义与旧串行版一字不变：wantSite 门控、播放让路、节点未就绪跳过、pass1 超时→retryOut、
      * pass1 固定 25 秒 / pass2 自适应耐心、坏源只跳过不连累。进度日志每完成 5 个源打一行。
      */
     private static void drivePass(Deque<Site> queue, Site home, Deque<Site> retryOut, int pass,
@@ -503,9 +482,12 @@ public final class HomePrewarm {
                             return;
                         }
                         if (proxyNotReady(site)) {
-                            // 走节点但内核没就绪：不算失败、不记 doneThisBoot，挪到补跑队列稍后一次。
-                            deferredProxy.add(site);
-                            com.github.catvod.crawler.SpiderDebug.log("prewarm", passTag + " defer (kernel not ready): " + safeKey(site));
+                            // 走节点但内核没就绪：本轮跳过、不预热——预热是尽力
+                            // 而为的加速，未就绪不是失败，前台真进该源时走正路
+                            // 创建。旧形把这类源攒进 deferredProxy 等两遍后补跑
+                            // 一次（延后重试形态），已整摘，不再攒队列。
+                            skipped.incrementAndGet();
+                            com.github.catvod.crawler.SpiderDebug.log("prewarm", passTag + " skip (kernel not ready): " + safeKey(site));
                             continue;
                         }
                         long timeout = pass == 1 ? PASS1_TIMEOUT_SECONDS : timeoutFor(site.getKey());

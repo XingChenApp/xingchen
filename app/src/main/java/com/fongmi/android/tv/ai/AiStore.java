@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import com.fongmi.android.tv.cloud.SecurePrefs;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
@@ -14,9 +15,9 @@ import java.util.List;
 
 /**
  * AI 服务商本地存储（设计文档 §2.1）。
- * SharedPreferences("xingchen")：
- * - ai_providers：服务商 JSON 数组
- * - ai_provider_default：全局默认服务商 id
+ * - ai_providers：服务商 JSON 数组——含各家 apiKey，准存储在加密轨
+ *   SecurePrefs（键名不变、值级加密），「xingchen」里只留迁移前的旧明文待收口
+ * - ai_provider_default：全局默认服务商 id（SharedPreferences("xingchen")）
  * - ai_provider_<feature>：各功能绑定的服务商 id（空=跟随默认）
  */
 public class AiStore {
@@ -40,8 +41,17 @@ public class AiStore {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    /**
+     * 服务商整表 JSON 的准存储是加密轨（2026-11-22 结构账件4）：整表作值级
+     * 加密落 SecurePrefs、键名 ai_providers 不变、公共读口不变。表内各服务商
+     * 的 apiKey 随表加密，不再明文躺在「xingchen」里；旧明文经迁移形收口。
+     */
+    private static String readProvidersJson(Context context) {
+        return SecurePrefs.readMigrated(context, SecurePrefs.FILE_CREDENTIALS, prefs(context), KEY_PROVIDERS);
+    }
+
     public static List<AiProvider> getProviders(Context context) {
-        List<AiProvider> list = parseProviders(prefs(context).getString(KEY_PROVIDERS, null));
+        List<AiProvider> list = parseProviders(readProvidersJson(context));
         return list == null ? new ArrayList<>() : list;
     }
 
@@ -76,12 +86,12 @@ public class AiStore {
     }
 
     public static void saveProviders(Context context, List<AiProvider> list) {
-        prefs(context).edit().putString(KEY_PROVIDERS, GSON.toJson(list)).apply();
+        SecurePrefs.writeMigrated(context, SecurePrefs.FILE_CREDENTIALS, prefs(context), KEY_PROVIDERS, GSON.toJson(list));
     }
 
     /** @return true=已保存；false=存储已损坏且救不回、未写入（低-05，调用方据此提示） */
     public static boolean addOrUpdate(Context context, AiProvider provider) {
-        List<AiProvider> list = parseProviders(prefs(context).getString(KEY_PROVIDERS, null));
+        List<AiProvider> list = parseProviders(readProvidersJson(context));
         if (list == null) return false; // 存储已损坏且救不回：中止写入，别拿空表覆盖原配置
         boolean found = false;
         for (int i = 0; i < list.size(); i++) {
@@ -103,7 +113,7 @@ public class AiStore {
 
     /** @return true=已删除；false=存储已损坏且救不回、未写入（低-05，调用方据此提示） */
     public static boolean delete(Context context, String id) {
-        List<AiProvider> list = parseProviders(prefs(context).getString(KEY_PROVIDERS, null));
+        List<AiProvider> list = parseProviders(readProvidersJson(context));
         if (list == null) return false; // 同 addOrUpdate：损坏且救不回时不回写，保住原存储
         Iterator<AiProvider> it = list.iterator();
         while (it.hasNext()) {

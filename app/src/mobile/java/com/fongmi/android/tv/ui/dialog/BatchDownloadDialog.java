@@ -63,8 +63,10 @@ public class BatchDownloadDialog extends Dialog {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        binding = DialogBatchDownloadBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogBatchDownloadBinding.inflate(getLayoutInflater()) : DialogBatchDownloadBinding.bind(getLayoutInflater().inflate(R.layout.dialog_batch_download_old, null, false));
         setContentView(binding.getRoot());
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         Window window = getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

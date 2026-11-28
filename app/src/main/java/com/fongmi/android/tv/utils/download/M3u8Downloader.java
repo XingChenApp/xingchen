@@ -248,6 +248,7 @@ public class M3u8Downloader {
                     try {
                         mediaSequence = Long.parseLong(line.substring("#EXT-X-MEDIA-SEQUENCE:".length()).trim());
                     } catch (NumberFormatException ignored) {
+                        // 静默可忽略：MEDIA-SEQUENCE 非数字即保持 0 起始序号，与字段缺失同义
                     }
                     continue;
                 }
@@ -531,6 +532,7 @@ public class M3u8Downloader {
             try {
                 return Long.parseLong(line.substring(start, end));
             } catch (NumberFormatException ignored) {
+                // 静默可忽略：数字段解析失败返回 -1（无此值），调用方按缺失处理
             }
         }
         return -1;
@@ -548,6 +550,7 @@ public class M3u8Downloader {
                 try {
                     expected = Long.parseLong(cl.trim());
                 } catch (NumberFormatException ignored) {
+                    // 静默可忽略：Content-Length 非数字即保持未知长度，分片校验走实际写出字节数
                 }
             }
             long written = 0;

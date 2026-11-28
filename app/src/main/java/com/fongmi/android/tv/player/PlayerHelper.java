@@ -18,6 +18,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.utils.FileUtil;
+import com.fongmi.android.tv.utils.Notify;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +82,9 @@ public class PlayerHelper {
             intent.putExtra("title", title).putExtra("name", title);
             intent.setType("text/plain");
             activity.startActivity(getChooser(intent));
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // 旧形空吞：分享失败点了没反应、没提示。失败必须冒到用户面。
+            Notify.show("分享失败");
         }
     }
 
@@ -101,7 +104,9 @@ public class PlayerHelper {
             intent.putExtra("headers", list.toArray(String[]::new));
             if (isVod) intent.putExtra("position", (int) position);
             activity.startActivityForResult(getChooser(intent), 1001);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            // 旧形空吞：外部播放器打开失败点了没反应、没提示。失败必须冒到用户面。
+            Notify.show("打开外部播放器失败");
         }
     }
 
@@ -113,6 +118,7 @@ public class PlayerHelper {
             if ("playback_completion".equals(endBy)) App.post(onNext);
             if ("user".equals(endBy)) seekTo.accept(position);
         } catch (Exception ignored) {
+            // 可忽略：外部播放器回传数据解析失败按无动作处理（不跳集不 seek），当前播放不受影响。
         }
     }
 

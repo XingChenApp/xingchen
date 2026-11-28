@@ -94,29 +94,35 @@ public class LabTerminalActivity extends AppCompatActivity {
     private void buildUi(String title) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         
         nav.setPadding(dp(18), dp(14) + LabSkin.statusBarHeight(this), dp(18), dp(6));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(14), dp(18), dp(6));
+            LabSkin.barTop(nav);
+        }
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextSize(20);
         t.setTextColor(LabSkin.TEXT_MAIN);
         t.getPaint().setFakeBoldText(true);
+        LabSkin.titleStyle(t);
         nav.addView(t);
         root.addView(nav);
 
         // 输出区
         output = new TextView(this);
-        output.setTextSize(13);
+        output.setTextSize(LabSkin.subai() ? 11.5f : 13);
         output.setTextColor(LabSkin.TEXT_BODY);
         output.setMovementMethod(new ScrollingMovementMethod());
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(LabSkin.cardBackground(this, false));
+        card.setBackground(LabSkin.subai() ? LabSkin.termSubai(this) : LabSkin.cardBackground(this, false));
         card.setPadding(dp(12), dp(12), dp(12), dp(12));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
@@ -134,9 +140,9 @@ public class LabTerminalActivity extends AppCompatActivity {
         for (String k : keys) {
             TextView b = new TextView(this);
             b.setText(k);
-            b.setTextSize(12);
-            b.setTextColor(LabSkin.TEXT_SUB);
-            b.setBackground(LabSkin.buttonGray(this));
+            b.setTextSize(LabSkin.subai() ? 11.5f : 12);
+            b.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_SUB);
+            b.setBackground(LabSkin.subai() ? LabSkin.keySubai(this) : LabSkin.buttonGray(this));
             b.setGravity(Gravity.CENTER);
             b.setPadding(dp(10), dp(6), dp(10), dp(6));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -155,11 +161,12 @@ public class LabTerminalActivity extends AppCompatActivity {
         row.setPadding(dp(18), dp(8), dp(18), dp(18) + LabSkin.navBarHeight(this));
         prompt = new TextView(this);
         prompt.setText("$ ");
-        prompt.setTextSize(16);
-        prompt.setTextColor(LabSkin.GREEN);
+        prompt.setTextSize(LabSkin.subai() ? 15 : 16);
+        prompt.setTextColor(LabSkin.subai() ? LabSkin.OK_GREEN : LabSkin.GREEN);
+        if (LabSkin.subai()) prompt.getPaint().setFakeBoldText(true);
         row.addView(prompt);
         input = new EditText(this);
-        input.setTextSize(15);
+        input.setTextSize(LabSkin.subai() ? 13.5f : 15);
         input.setTextColor(LabSkin.TEXT_MAIN);
         input.setHintTextColor(LabSkin.TEXT_DIM);
         input.setHint("输入命令");
@@ -188,9 +195,9 @@ public class LabTerminalActivity extends AppCompatActivity {
         row.addView(input);
         TextView send = new TextView(this);
         send.setText("发送");
-        send.setTextSize(15);
+        send.setTextSize(LabSkin.subai() ? 13.5f : 15);
         send.setTextColor(LabSkin.ON_YELLOW);
-        send.setBackground(LabSkin.buttonYellow(this));
+        send.setBackground(LabSkin.subai() ? LabSkin.goldBtnSubai(this) : LabSkin.buttonYellow(this));
         send.setPadding(dp(16), dp(10), dp(16), dp(10));
         send.setOnClickListener(v -> runInput());
         row.addView(send);

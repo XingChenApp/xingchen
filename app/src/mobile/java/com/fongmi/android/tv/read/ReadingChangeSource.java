@@ -82,6 +82,7 @@ public final class ReadingChangeSource {
                     }
                 }
             } catch (Throwable ignored) {
+                android.util.Log.e("ReadingChangeSource", "ReadingChangeSource.supported failed", ignored);
             }
             final List<Candidate> fOut = out;
             ui.post(() -> done.onDone(fOut));
@@ -178,6 +179,10 @@ public final class ReadingChangeSource {
                         && (s.sourceName == null ? "" : s.sourceName).equals(oldSource)
                         && (s.bookTitle == null ? "" : s.bookTitle).equals(oldTitle);
                 if (!sameKey) ReadingStore.remove(oldKind, oldSource, oldTitle);
+                // 切源断代：换源已成，旧源在代理认领表里的 host 认领即刻作废，
+                // 不留 10 分钟 TTL 残留把新源同 host 的图片/音频误判给旧源。
+                String[] oldOwn = ReadingProxy.ownership(old);
+                if (oldOwn != null) com.fongmi.android.tv.clash.ReadingProxyGate.invalidate(oldOwn[0], oldOwn[1]);
                 act.runOnUiThread(() -> {
                     ToastUtil.show(act, "已换到「" + c.source.tag() + "」", Toast.LENGTH_SHORT);
                     ReadingRouter.openReading(act, s);

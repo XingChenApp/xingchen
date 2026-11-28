@@ -63,6 +63,7 @@ public class PanAuth {
             }
             return "";
         } catch (Throwable ignored) {
+            SpiderDebug.log("panauth", "secure cookie read failed drive=%s error=%s", driveId, String.valueOf(ignored));
             return "";
         }
     }
@@ -88,6 +89,7 @@ public class PanAuth {
         try {
             com.fongmi.android.tv.cloud.CloudAccountStore.clear(App.get(), driveId);
         } catch (Throwable ignored) {
+            SpiderDebug.log("panauth", "secure cookie clear failed drive=%s error=%s", driveId, String.valueOf(ignored));
         }
     }
 
@@ -281,6 +283,7 @@ public class PanAuth {
             login = d.isLogin();
             if (login) name = d.getUserName();
         } catch (Throwable ignored) {
+            SpiderDebug.log("panauth", "pikpak login check failed error=%s", String.valueOf(ignored));
         }
         sPikPakLoggedIn = login;
         sPikPakUserName = name;
@@ -305,6 +308,7 @@ public class PanAuth {
         try {
             new com.fongmi.android.tv.cloud.drivepikpak.DrivePikPak(App.get()).logout();
         } catch (Throwable ignored) {
+            SpiderDebug.log("panauth", "pikpak logout failed error=%s", String.valueOf(ignored));
         }
         prefs().edit().remove(KEY_PIKPAK_VIP)
                 .remove(KEY_PIKPAK_SPACE).remove(KEY_PIKPAK_INFO_TS).apply();

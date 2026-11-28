@@ -78,6 +78,7 @@ public final class PreviousProcessExitLogger {
             Prefers.put(KEY_DISPLAY_EXIT_IMPORTANCE, latest.getImportance());
             Prefers.put(KEY_DISPLAY_EXIT_RSS, latest.getRss());
         } catch (Throwable ignored) {
+            // 静默可忽略：展示用副本写失败只丢设置页展示字段：退出原因本体已由其后 SpiderDebug 诊断日志留痕
         }
         long watermark = Prefers.getLong(KEY_LAST_EXIT_TIMESTAMP, 0);
         List<ApplicationExitInfo> fresh = new ArrayList<>();

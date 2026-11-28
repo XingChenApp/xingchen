@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播 EPG 条目时间字色（统一落码·直播页）：选中墨 #191A1D（2026-11-23 他令黄字改黑字，原 gold #B8862E 废）、默认 ink3 #8B8E94。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#191A1D" android:state_selected="true" />
+    <item android:color="#8B8E94" />
+</selector>

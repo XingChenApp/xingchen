@@ -50,6 +50,7 @@ public final class LegadoSearchFlow {
                 out.add(new Src(s, e.json));
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：书源表遍历/单条解析失败只少返回已收集的源列表，调用方按空/部分列表走无结果路、无数据写入（批G处置）
         }
         return out;
     }

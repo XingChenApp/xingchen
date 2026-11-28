@@ -234,11 +234,13 @@ public class Proxy115 extends NanoHTTPD {
                     try {
                         return URLDecoder.decode(v, "UTF-8");
                     } catch (Exception ignored) {
+                        // 静默可忽略：URL 解码失败即用未解码原值，是参数解析的既定回退，结果仍经后续校验
                         return v;
                     }
                 }
             }
         } catch (Exception ignored) {
+            // 静默可忽略：参数串整体解析失败返回空串，即该参数缺失，调用方按无此参数处理
         }
         return "";
     }
@@ -396,6 +398,7 @@ public class Proxy115 extends NanoHTTPD {
             String ct = resp.header("Content-Type");
             if (ct != null) ctype = ct.toLowerCase();
         } catch (Exception ignored) {
+            // 静默可忽略：Content-Type 读取失败即保持空串，后续以 URL 后缀判 m3u8 的路径仍在
         }
 
         boolean isPlaylist = target.toLowerCase().contains(".m3u8") || ctype.contains("mpegurl");
@@ -464,6 +467,7 @@ public class Proxy115 extends NanoHTTPD {
             try {
                 resp.close();
             } catch (Exception ignored) {
+                // 静默可忽略：关坏响应只是清理：坏状态码结果已定版为 BAD_GATEWAY 返回，不依赖关流成败
             }
             return newFixedLengthResponse(BAD_GATEWAY, "text/plain", "upstream " + badCode);
         }
@@ -539,6 +543,7 @@ public class Proxy115 extends NanoHTTPD {
                 String cl = resp.header("Content-Length");
                 if (cl != null) contentLength = Long.parseLong(cl);
             } catch (Exception ignored) {
+                // 静默可忽略：Content-Length 非数字即保持 -1（未知长度），走 chunked 返回路径，是既定分支
             }
 
             NanoHTTPD.Response r;
@@ -567,6 +572,7 @@ public class Proxy115 extends NanoHTTPD {
             try {
                 resp.close();
             } catch (Exception ignored) {
+                // 静默可忽略：关流清理失败无后果：流转发失败已在外层 Log.e 留痕并定版为 500 返回
             }
             return newFixedLengthResponse(NanoHTTPD.Response.Status.INTERNAL_ERROR, "text/plain", "stream error");
         }
@@ -608,6 +614,7 @@ public class Proxy115 extends NanoHTTPD {
         try {
             t.join(timeoutSec * 1000L);
         } catch (InterruptedException ignored) {
+            // 静默可忽略：join 被中断即按超时路径继续判定（isAlive 检查），结果由 result.code/response 表达
         }
         if (t.isAlive()) {
             Log.d(TAG, "取流超时" + timeoutSec + "秒");
@@ -728,6 +735,7 @@ public class Proxy115 extends NanoHTTPD {
         try {
             stop();
         } catch (Exception ignored) {
+            // 静默可忽略：停代理清理失败无后续依赖：其后缓存表全清、instance 置空照常执行
         }
         cleaner.shutdownNow();
         ctx.clear();

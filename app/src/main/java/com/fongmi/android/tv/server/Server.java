@@ -17,22 +17,8 @@ public class Server {
     /** 停启代次：每次 start() 递增；stop() 入队时捕获当时的代次，任务真执行时
      * 代次已变说明期间又 start 过，这个排队中的 stop 必须放弃，不许停掉新服务。 */
     private volatile int generation;
-    /** 起服务失败的已重试次数：端口被崩后残留进程占着时，限次重试等占位者消亡后自愈。 */
-    private volatile int startRetries;
-    private static final int START_RETRY_MAX = 12;
-    private static final long START_RETRY_DELAY_MS = 5000;
-    /** 是否已有一条重试链在排队：重试预算只由链本身按 5 秒一拍消耗，
-     * 外部入口（管理页 15 秒 checker、touch 等）的失败调用只负责确保链在跑，
-     * 不许再各自递增计数把播放路径的重试窗口提前耗尽。 */
-    private volatile boolean retryPending;
-    /** 预算耗尽的用户提示只发一次（成功起服后清旗，可再提示下一轮）。 */
+    /** 起服失败的用户提示只发一次（成功起服后清旗，可再提示下一轮）。 */
     private volatile boolean startFailureNotified;
-    /** 固定实例：App.post(runnable, delay) 按实例 removeCallbacks 去重，
-     * 每次新建 this::start 方法引用会让去重失效、重试链可叠多条。 */
-    private final Runnable retryStart = () -> {
-        retryPending = false;
-        start();
-    };
     private PlaybackRouteRegistry.Registration routeRegistration;
 
     private static class Loader {
@@ -86,7 +72,6 @@ public class Server {
         // 递增代次，让此前排队中的 stop 任务执行时自行放弃。
         generation++;
         if (nano != null) {
-            startRetries = 0;
             startFailureNotified = false;
             return;
         }
@@ -103,26 +88,17 @@ public class Server {
             }
         }
         if (nano != null) {
-            startRetries = 0;
             startFailureNotified = false;
             return;
         }
-        // 候选端口全被占（典型是崩后残留进程还占着本地服务端口）：此前这里静默
-        // 放弃，Proxy 端口停在未起态，播放全线对着不存在的本地服务转圈假死且无
-        // 任何日志。改成留痕＋限次重试：占位者被系统回收/退出后本进程能自愈，
-        // 不必靠用户强退。重试有上限，长期被别家占满时不无限空转。
-        SpiderDebug.log("server", "local server start failed: ports 9978-9998 busy, retry=%d/%d", startRetries, START_RETRY_MAX);
-        if (retryPending) {
-            // 已有重试链在排队：本次失败不另起链、不消耗预算。
-            return;
-        }
-        if (startRetries < START_RETRY_MAX) {
-            startRetries++;
-            retryPending = true;
-            App.post(retryStart, START_RETRY_DELAY_MS);
-        } else if (!startFailureNotified) {
-            // 预算耗尽：日志之外必须让用户看得见，否则管理页/局域网功能
-            // 打不开时用户只面对一个死页面、没有任何说明。
+        // 候选端口全被占（典型是崩后残留进程还占着本地服务端口）：失败即留痕
+        // ＋提示，就此收口。此前这里挂一条 12 次×5 秒的定时重试链、等占位者
+        // 消亡后自愈——输入无任何变化地同操作重打，是拿重试盖症状的兜底
+        // 形态（上游 start() 无此链，2026-11-21 对上游判定后整链摘除）。
+        // 服务由下一次正路 start 入口（管理页/播放链触碰）重新起，不靠
+        // 定时器自启；提示只发一次，不让反复触碰刷屏。
+        SpiderDebug.log("server", "local server start failed: ports 9978-9998 busy");
+        if (!startFailureNotified) {
             startFailureNotified = true;
             App.post(() -> Notify.show("本地服务启动失败：端口被占用，局域网功能暂时不可用"));
         }
@@ -139,14 +115,8 @@ public class Server {
                 nano = null;
                 if (routeRegistration != null) routeRegistration.close();
                 routeRegistration = null;
-                // W7-04：停服必须连已排队的重试链一并摘掉——否则起服失败的
-                // 重试期里 stop（nano 本为 null、无实事可做）后，5 秒一拍的
-                // retryStart 照常触发 start()，服务在用户已退出后自行复活、
-                // 甚至在退出后弹失败提示。清旗与计数后，下一轮 start 按全新
-                // 预算重新起链（start 路径既有语义不动）。
-                App.removeCallbacks(retryStart);
-                retryPending = false;
-                startRetries = 0;
+                // 失败提示旗一并清掉，下一轮 start 失败时可再提示一次。
+                // （旧形在此还要摘一条排队中的起服重试链，该链已整摘，无此事。）
                 startFailureNotified = false;
                 // 端口复位到未起态：catvod Proxy 的初始值就是 -1（set(-1) 即复位，
                 // 不是置 0）；引用方口径已核：NsdDeviceDiscovery 以 getPort() <= 0

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 弹窗危险主钮衬底·素白（B 稿 .dbtns button.red）：填充稿值危险红 #C0392B、圆角 10dp；只供素白支代码引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="10dp" />
+    <solid android:color="#C0392B" />
+</shape>

@@ -182,6 +182,7 @@ public class WebResourceGateway implements Process {
             try {
                 value = URLDecoder.decode(rest, StandardCharsets.UTF_8);
             } catch (Throwable ignored) {
+                // 静默可忽略：参数值 URL 解码失败即用未解码原值，后续仍按普通参数处理
                 value = rest;
             }
         }

@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.utils.download;
 
+import android.util.Log;
+
 import com.fongmi.android.tv.bean.DownloadRecord;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.utils.Task;
@@ -40,6 +42,7 @@ public class DownloadStore {
         r.setQualityName(task.getQualityName());
         r.setError(task.getError());
         r.setVariantBandwidth(task.getVariantBandwidth());
+        r.setOwner(task.getOwner());
         return r;
     }
 
@@ -57,6 +60,7 @@ public class DownloadStore {
         task.setQualityName(r.getQualityName());
         task.setError(r.getError());
         task.setVariantBandwidth(r.getVariantBandwidth());
+        task.setOwner(r.getOwner());
         if (r.getHeadersJson() != null && !r.getHeadersJson().isEmpty()) {
             try {
                 Map<String, String> headers = GSON.fromJson(r.getHeadersJson(), HEADERS_TYPE);
@@ -88,6 +92,7 @@ public class DownloadStore {
             try {
                 AppDatabase.get().getDownloadRecordDao().insertOrUpdate(record);
             } catch (Exception ignored) {
+                // 静默可忽略：与上方 upsert 同口径：落盘失败不拖垮下载，内存表仍是当下真源，下次状态迁移会再写一次
             }
         });
     }
@@ -98,6 +103,7 @@ public class DownloadStore {
             try {
                 AppDatabase.get().getDownloadRecordDao().deleteById(taskId);
             } catch (Exception ignored) {
+                Log.w("DownloadStore", "delete record failed taskId=" + taskId, ignored);
             }
         });
     }

@@ -12,6 +12,7 @@ import java.util.List;
 
 public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder> {
     private List<File> files;
+    private File currentFile;
     private final OnItemClickListener listener;
     private OnItemLongClickListener longClickListener;
 
@@ -32,6 +33,11 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
         this.longClickListener = l;
     }
 
+    /** 当前在用脚本（与 SourceScriptsDialog.scrollToCurrent 同一口径：绝对路径比对），命中者为选中签。 */
+    public void setCurrentFile(File file) {
+        this.currentFile = file;
+    }
+
     public void updateData(List<File> newFiles) {
         this.files = newFiles;
         notifyDataSetChanged();
@@ -40,7 +46,7 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_script, parent, false);
+        View v = LayoutInflater.from(parent.getContext()).inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.item_script : R.layout.item_script_old, parent, false);
         return new ViewHolder(v);
     }
 
@@ -48,6 +54,9 @@ public class ScriptAdapter extends RecyclerView.Adapter<ScriptAdapter.ViewHolder
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         File f = files.get(position);
         holder.name.setText(f.getName());
+        boolean selected = currentFile != null && currentFile.getAbsolutePath().equals(f.getAbsolutePath());
+        holder.name.setSelected(selected);
+        holder.name.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onItemClick(f);
         });

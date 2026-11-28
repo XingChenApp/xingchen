@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
@@ -41,6 +42,8 @@ import java.text.DecimalFormat;
 public class SettingPlayerFragment extends BaseFragment implements UaListener, BufferListener, SpeedListener {
 
     private FragmentSettingPlayerBinding mBinding;
+    /** 素白顶栏的让位监听是否已在本视图上注册（initView 经 onHiddenChanged 反复重入，重复注册会把已吃进的顶垫当基线叠加，只许注册一次；视图销毁时复位）。 */
+    private boolean topBarArmed;
     private DecimalFormat format;
     private String[] background;
     private String[] backBuffer;
@@ -61,13 +64,65 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
         return getString(value ? R.string.setting_on : R.string.setting_off);
     }
 
+    /**
+     * 两套主题彻底分开（双布局）：素白（新样子整套）走现行 fragment_setting_player（顶栏亮面＋
+     * 全幅平铺行，与 Activity 版 PlayerSettingsActivity 同稿口径）；磨砂（老样子整套）手工 inflate
+     * fragment_setting_player_old（原布局逐字转存，仅顶栏补了绑定所需的 id）＋bind。
+     * 两布局 id 逐个同名同类型（已对照 65 个 id、差集 0），同一份 binding 与同一套接线通用；
+     * 本方法之外不按皮分叉——行值回填、弹窗接线、显隐（hidePerformanceRows 等）两皮共用原逻辑。
+     */
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return mBinding = FragmentSettingPlayerBinding.inflate(inflater, container, false);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            return mBinding = FragmentSettingPlayerBinding.inflate(inflater, container, false);
+        }
+        View root = inflater.inflate(R.layout.fragment_setting_player_old, container, false);
+        return mBinding = FragmentSettingPlayerBinding.bind(root);
+    }
+
+    /**
+     * 素白顶栏吃状态栏区＋宿主让位在本面内闭环（2026-11-24 顶栏批）：
+     * 本面没有独立宿主，承载在 HomeActivity 的页签容器里——容器顶垫由
+     * WebHomeChromeController 按「设置各页在前」统一写成状态栏高，那是给无顶栏页
+     * 让位的；本面顶栏（亮面 xc_bar_face_top）自吃状态栏区后（barEatsStatusArea，
+     * 与 Activity 版 PlayerSettingsActivity 同口径），容器再垫同高就是双算：标题被
+     * 整条压下、状态栏那截露出容器底（透壁纸）。故本面在根的 insets 派发里收回
+     * 容器顶垫——派发顺序祖先在前，宿主监听先写、本面后收，每次派发都闭环；
+     * 只收顶垫，左右／底垫（导航区让位）照宿主原样。磨砂档一律不注册、不收垫：
+     * 老顶栏不吃占用、容器顶垫让位与透带都是老样子本形。
+     * HomeActivity 侧在切签后另有一次同口径收垫（applySettingHostTop），
+     * 管事务落定那一刻，两处同值幂等。
+     */
+    private void armTopBar() {
+        if (topBarArmed) return;
+        topBarArmed = true;
+        com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(mBinding.toolbar);
+        View root = mBinding.getRoot();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            eatHostTopPadding();
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(root);
+    }
+
+    /** 把宿主容器顶垫收回 0（仅本面可见且素白时；被其它页签盖住时不许动容器，顶垫归当面页）。 */
+    private void eatHostTopPadding() {
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai() || isHidden() || mBinding == null) return;
+        View root = mBinding.getRoot();
+        if (root.getParent() instanceof View parent && parent.getPaddingTop() != 0) {
+            parent.setPadding(parent.getPaddingLeft(), 0, parent.getPaddingRight(), parent.getPaddingBottom());
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        topBarArmed = false;
+        super.onDestroyView();
     }
 
     @Override
     protected void initView() {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) armTopBar();
         format = new DecimalFormat("0.#");
         PlaybackPerformanceSetting.ensureInitialized();
         mBinding.uaText.setText(Setting.getUa());
@@ -523,6 +578,10 @@ public class SettingPlayerFragment extends BaseFragment implements UaListener, B
 
     @Override
     public void onHiddenChanged(boolean hidden) {
-        if (!hidden) initView();
+        if (!hidden) {
+            initView();
+            // 切回本面当刻先把容器顶垫收回（宿主切签后的重垫由 HomeActivity 侧同口径收尾，两处幂等）。
+            eatHostTopPadding();
+        }
     }
 }

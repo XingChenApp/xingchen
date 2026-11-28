@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 顶栏面·素白（中央令牌，2026-11-23 定版）：栏面 #FEFDFB（比页面底亮一档），
+     与内容区分隔＝底边 1dp 发丝线 rgba(25,26,29,.07)＋柔和投影——投影在 Android
+     侧以栏内底缘 10dp 渐变影带等价实现（自下缘 rgba(25,26,29,.12) 向上化开），
+     对应定版稿 box-shadow 的可见部分。只供素白布局的顶栏引用：
+     首页 toolbar、搜索页头行、历史/收藏 MaterialToolbar。磨砂零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FEFDFB" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="10dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#00191A1D"
+                android:endColor="#1F191A1D"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#12191A1D" />
+        </shape>
+    </item>
+</layer-list>

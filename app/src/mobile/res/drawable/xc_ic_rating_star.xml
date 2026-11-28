@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TMDB 评分角标金星（2026-11-25 乙款）：星形矢量，金 #B8862E 实填，
+     由 VodRectHolder.applyRatingSkin 在素白支作 rating 的 compound drawable 落，
+     尺寸在代码侧定界。只在素白档被引用，磨砂零引用。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#B8862E"
+        android:pathData="M12,17.27L18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21z" />
+</vector>

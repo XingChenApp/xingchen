@@ -75,6 +75,7 @@ public final class KernelDownloader {
             File f = new File(dir, "libmihomo.so");
             return f.exists() && f.length() > 1024 * 1024 ? f : null;
         } catch (Throwable t) {
+            // 静默可忽略：内核内置版探测：取不到 nativeLibraryDir 即按未内置处理，调用方改走下载版判定，无失败被掩盖
             return null;
         }
     }
@@ -271,6 +272,7 @@ public final class KernelDownloader {
             in.close();
             return a == 0x1F && b == 0x8B;
         } catch (Exception e) {
+            // 静默可忽略：gzip 魔数探测：读不到文件头即按非 gzip 处理，调用方走原始文件路径，结果由后续解压/校验报错表达
             return false;
         }
     }
@@ -290,10 +292,12 @@ public final class KernelDownloader {
             android.system.Os.chmod(f.getAbsolutePath(), 0755);
             return;
         } catch (Throwable ignored) {
+            // 静默可忽略：Os.chmod 失败不吞主操作：紧接着走 Runtime chmod 兜底路径，成败由 isReady 的 canExecute 判定表达
         }
         try {
             Runtime.getRuntime().exec(new String[]{"chmod", "755", f.getAbsolutePath()}).waitFor();
         } catch (Throwable ignored) {
+            // 静默可忽略：二次 chmod 失败无后果：文件可执行与否由 isReady 的 canExecute 如实判定，不会误报就绪
         }
     }
 }

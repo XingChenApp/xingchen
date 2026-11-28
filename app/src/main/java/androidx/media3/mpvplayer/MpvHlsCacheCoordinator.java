@@ -437,6 +437,7 @@ public final class MpvHlsCacheCoordinator {
         try {
             callback.run();
         } catch (Throwable ignored) {
+            android.util.Log.e("MpvHlsCacheCoordinator", "cache callback failed", ignored);
         }
     }
 
@@ -485,6 +486,7 @@ public final class MpvHlsCacheCoordinator {
         try {
             return file.getCanonicalPath();
         } catch (IOException ignored) {
+            // Silent by design: canonicalization failure falls back to the absolute path.
             return file.getAbsolutePath();
         }
     }

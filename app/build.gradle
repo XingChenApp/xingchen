@@ -54,8 +54,8 @@ android {
         applicationId "com.XingChen.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 244
-        versionName "1.4.161"
+        versionCode 267
+        versionName "1.4.184"
         buildConfigField "String", "BUILD_TIME", "\"${buildTime}\""
         buildConfigField "String", "BUILD_TAG", "\"${releaseTag}\""
         buildConfigField "String", "GIT_REVISION", "\"${gitRevision}\""
@@ -79,9 +79,6 @@ android {
     flavorDimensions = ["mode", "abi"]
 
     productFlavors {
-        leanback {
-            dimension "mode"
-        }
         mobile {
             dimension "mode"
         }
@@ -194,6 +191,10 @@ dependencies {
     // 实证：缺它 R8 报 com.lxj.easyadapter 四类缺失）。
     implementation "com.github.li-xiaojun:EasyAdapter:1.2.5"
     implementation "com.alibaba:fastjson:1.2.83"
+    // 封面匹配 MP4/M4A 写回路（原包 rd2.X 同库 jaudiotagger）：原包内嵌版
+    // 本号抠不到（库被混淆进 defpackage、无版本串），用 Maven 当前稳定版
+    // 3.0.1（账 covermatch-fix5b-20261128）。
+    implementation "net.jthink:jaudiotagger:3.0.1"
     // 依赖补齐批（2026-11-14，账 byname-dep-fill-20261114）：
     // xtooltip：聚阅 hikerPop 的 showTooltip（data/plugins/hikerPop.js:1090-1091
     // 按名导入 Tooltip/ClosePolicy、:1141 用 R.style.MyTooltip、:2685 导出）
@@ -296,9 +297,6 @@ dependencies {
     implementation libs.textdrawable
     implementation libs.tensorflow.lite
     implementation libs.zxing.core
-    leanbackImplementation libs.leanback
-    leanbackImplementation libs.androidautosize
-    leanbackImplementation libs.zxing.android.embedded
     mobileImplementation libs.biometric
     mobileImplementation libs.zxing.android.embedded
     annotationProcessor libs.room.compiler
@@ -306,7 +304,6 @@ dependencies {
     annotationProcessor libs.glide.compiler
     coreLibraryDesugaring libs.desugar
     testImplementation libs.junit
-    testLeanbackImplementation 'org.robolectric:robolectric:4.16'
     androidTestImplementation libs.junit
     androidTestImplementation 'androidx.test:runner:1.7.0'
     testImplementation libs.okhttp.mockwebserver

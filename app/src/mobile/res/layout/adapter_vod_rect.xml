@@ -5,7 +5,8 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
-    android:foreground="@drawable/shape_vod"
+    android:elevation="4dp"
+    android:foreground="@drawable/xc_home_twin_frame"
     android:orientation="vertical">
 
     <FrameLayout
@@ -50,7 +51,7 @@
             android:layout_gravity="top|end"
             android:background="@drawable/shape_vod_year"
             android:singleLine="true"
-            android:textColor="@color/text_year"
+            android:textColor="#FFFFFF"
             android:textSize="12sp"
             android:visibility="gone"
             tools:text="8.5"

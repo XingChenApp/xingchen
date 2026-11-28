@@ -53,7 +53,7 @@ import java.util.List;
 
 /**
  * 字幕搜索：输入片名 -> 四字幕源搜索 -> 选结果下载并加载到播放器。
- * 深色弹窗。
+ * 框体与内体走统一落码新皮（SkinSwap.dialogFrame＋墨/金口径，七面工单 B-03）。
  */
 public final class SubtitleSearchDialog extends DialogFragment {
 
@@ -105,15 +105,17 @@ public final class SubtitleSearchDialog extends DialogFragment {
         Dialog dialog = new Dialog(requireContext());
         if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(createContentView());
+        LinearLayout content = createContentView();
+        dialog.setContentView(content);
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次（本框为代码自建面，无 binding 膨胀点）
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(content);
         dialog.setCanceledOnTouchOutside(true);
         dialog.setOnShowListener(d -> {
             bindEvents();
             setKeyword(keyword == null ? getTitle() : keyword);
             Util.showKeyboard(keywordView);
         });
-        // 摆位在 show 之前落定（原 onStart 里改宽是出框后再定，会动一下）；
-        // 高仍 WRAP_CONTENT：结果列表到达后才撑高，属内容驱动（账内 C 类点名）
+        // 摆位在 show 之前落定（原 onStart 里改宽是出框后再定，会动一下）；本体高已按 C1 钉死批写死 410dp（见 applyWindow）
         applyWindow(dialog);
         return dialog;
     }
@@ -129,7 +131,10 @@ public final class SubtitleSearchDialog extends DialogFragment {
         WindowManager.LayoutParams params = new WindowManager.LayoutParams();
         params.copyFrom(window.getAttributes());
         params.width = landscape ? Math.min((int) (metrics.widthPixels * 0.76f), dp(920)) : Math.min(metrics.widthPixels - dp(32), dp(560));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 本体高写死 410dp（C1 钉死批，只钉高、宽不动：内距 22+24＋标题 28＋搜索行 16+44＋结果区 16＋列表 maxHeight 260，列表内滚；空态恒高为已知代价）
+        params.height = dp(410);
+        // 居中显式落（W4b 项15）：原先只设宽高、居中靠窗默认重力——明写 CENTER，位置不变。
+        params.gravity = Gravity.CENTER;
         window.setAttributes(params);
     }
 
@@ -144,12 +149,13 @@ public final class SubtitleSearchDialog extends DialogFragment {
     private LinearLayout createContentView() {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(22), dp(24), dp(24));
-        root.setBackground(round(Color.parseColor("#F226282C"), 10, Color.TRANSPARENT));
+        // 内距按 §3 取 12/14/14；根底原深色自绘已摘除、由 onCreateDialog 的 SkinSwap.dialogFrame 接管
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) root.setPadding(dp(14), dp(12), dp(14), dp(14));
+        else { root.setPadding(dp(24), dp(22), dp(24), dp(24)); root.setBackground(round(Color.parseColor("#F226282C"), 10, Color.TRANSPARENT)); } // 磨砂＝b2fbac5e5 基线内距＋深底自绘（dialogFrame 磨砂空转）
         MaterialTextView title = new MaterialTextView(requireContext());
         title.setText(getString(R.string.play_track_text) + getString(R.string.play_search));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(18);
+        title.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : Color.WHITE);
+        title.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? 14 : 18);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(title, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(28)));
@@ -162,12 +168,12 @@ public final class SubtitleSearchDialog extends DialogFragment {
         searchView = new MaterialTextView(requireContext());
         searchView.setText(R.string.play_search);
         searchView.setTextColor(Color.WHITE);
-        searchView.setTextSize(14);
+        searchView.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? 13 : 14);
         searchView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         searchView.setGravity(Gravity.CENTER);
         searchView.setClickable(true);
         searchView.setFocusable(true);
-        searchView.setBackground(round(Color.parseColor("#CC1A73E8"), 7, Color.TRANSPARENT));
+        searchView.setBackground(com.xingchen.tv.theme.SkinSwap.isSubai() ? round(Color.parseColor("#191A1D"), 10, Color.TRANSPARENT) : round(Color.parseColor("#CC1A73E8"), 7, Color.TRANSPARENT));
         keywordView.setId(View.generateViewId());
 
         LinearLayout row = new LinearLayout(requireContext());
@@ -187,12 +193,12 @@ public final class SubtitleSearchDialog extends DialogFragment {
         edit.setMaxLines(1);
         edit.setInputType(InputType.TYPE_CLASS_TEXT);
         edit.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        edit.setTextColor(Color.WHITE);
-        edit.setHintTextColor(Color.parseColor("#99FFFFFF"));
-        edit.setTextSize(14);
+        edit.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : Color.WHITE);
+        edit.setHintTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#8B8E94" : "#99FFFFFF"));
+        edit.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? 13 : 14);
         edit.setHint(R.string.search_keyword);
-        edit.setPadding(dp(14), 0, dp(14), 0);
-        edit.setBackground(round(Color.parseColor("#263A3C41"), 9, Color.parseColor("#33FFFFFF")));
+        edit.setPadding(dp(com.xingchen.tv.theme.SkinSwap.isSubai() ? 12 : 14), 0, dp(com.xingchen.tv.theme.SkinSwap.isSubai() ? 12 : 14), 0);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) { edit.setBackgroundResource(R.drawable.xc_dlg_input_bg); edit.setForeground(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.xc_search_rings_r9)); } else edit.setBackground(round(Color.parseColor("#263A3C41"), 9, Color.parseColor("#33FFFFFF")));
         return edit;
     }
 
@@ -201,7 +207,7 @@ public final class SubtitleSearchDialog extends DialogFragment {
 
         progress = new CircularProgressIndicator(requireContext());
         progress.setIndeterminate(true);
-        progress.setIndicatorColor(Color.parseColor("#E6FFFFFF"));
+        progress.setIndicatorColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#B8862E" : "#E6FFFFFF"));
         progress.setIndicatorSize(dp(32));
         progress.setTrackThickness(dp(2));
         progress.setVisibility(GONE);
@@ -212,8 +218,8 @@ public final class SubtitleSearchDialog extends DialogFragment {
         empty = new TextView(requireContext());
         empty.setGravity(Gravity.CENTER);
         empty.setText(R.string.error_empty);
-        empty.setTextColor(Color.parseColor("#99FFFFFF"));
-        empty.setTextSize(14);
+        empty.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#8B8E94" : "#99FFFFFF"));
+        empty.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? 12.5f : 14);
         empty.setVisibility(GONE);
         frame.addView(empty, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(72), Gravity.CENTER));
 
@@ -318,7 +324,7 @@ public final class SubtitleSearchDialog extends DialogFragment {
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
         item.setPadding(dp(8), dp(10), dp(8), dp(10));
-        item.setBackground(round(Color.parseColor("#18FFFFFF"), 8, Color.parseColor("#24FFFFFF")));
+        item.setBackground(com.xingchen.tv.theme.SkinSwap.isSubai() ? round(Color.parseColor("#0D191A1D"), 8, Color.parseColor("#17191A1D")) : round(Color.parseColor("#18FFFFFF"), 8, Color.parseColor("#24FFFFFF")));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         params.setMarginStart(dp(4));
         params.setMarginEnd(dp(4));
@@ -326,7 +332,7 @@ public final class SubtitleSearchDialog extends DialogFragment {
 
         MaterialTextView nameView = new MaterialTextView(requireContext());
         nameView.setText(ShieldBypass.providerName(id));
-        nameView.setTextColor(Color.WHITE);
+        nameView.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : Color.WHITE);
         nameView.setTextSize(13);
         nameView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         nameView.setGravity(Gravity.CENTER);
@@ -334,7 +340,7 @@ public final class SubtitleSearchDialog extends DialogFragment {
 
         MaterialTextView statusView = new MaterialTextView(requireContext());
         statusView.setText(statusOf(id, blocked));
-        statusView.setTextColor(Color.parseColor("#99FFFFFF"));
+        statusView.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#5F6267" : "#99FFFFFF"));
         statusView.setTextSize(11);
         statusView.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -370,7 +376,7 @@ public final class SubtitleSearchDialog extends DialogFragment {
     /** 射手网 Token 输入：毛玻璃弹窗 + 黄色保存按钮，保存后自动重试 */
     private void showAssrtTokenInput() {
         FragmentActivity activity = getActivity();
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null) return;
         android.view.View view = android.view.LayoutInflater.from(activity).inflate(R.layout.dialog_assrt_token, null);
         android.widget.EditText input = view.findViewById(R.id.et_token);
         input.setText(SubtitleSetting.getAssrtToken());
@@ -382,21 +388,31 @@ public final class SubtitleSearchDialog extends DialogFragment {
             dialog.dismiss();
             search();
         });
-        dialog.show();
+        // 定版在 show 之前（W4b 项14/15）：原 show 后才改宽——首帧系统宽出框再缩。
+        // 现 show 前一次落定：宽维持基线 88% 屏宽（两皮同值、形态不动），高按终宽
+        // 实测窗面后写死（题＋输入行＋钮排，内容恒定＝短框定高），居中显式落。
         Window window = dialog.getWindow();
         if (window != null) {
             window.setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             WindowManager.LayoutParams params = window.getAttributes();
             params.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
+            android.view.View decor = window.getDecorView();
+            if (decor != null) {
+                decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+                if (decor.getMeasuredHeight() > 0) params.height = decor.getMeasuredHeight();
+            }
+            params.gravity = Gravity.CENTER;
             window.setAttributes(params);
         }
+        dialog.show();
     }
 
     /** OpenSubtitles Key 输入：仿照射手 Token 弹窗，保存后自动重试 */
     private void showOpenSubtitlesKeyInput() {
         FragmentActivity activity = getActivity();
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null) return;
         android.view.View view = android.view.LayoutInflater.from(activity).inflate(R.layout.dialog_opensubtitles_key, null);
         android.widget.EditText input = view.findViewById(R.id.et_token);
         input.setText(SubtitleSetting.getOpenSubtitlesKey());
@@ -408,20 +424,30 @@ public final class SubtitleSearchDialog extends DialogFragment {
             dialog.dismiss();
             search();
         });
-        dialog.show();
+        // 定版在 show 之前（W4b 项14/15）：原 show 后才改宽——首帧系统宽出框再缩。
+        // 现 show 前一次落定：宽维持基线 88% 屏宽（两皮同值、形态不动），高按终宽
+        // 实测窗面后写死（题＋输入行＋钮排，内容恒定＝短框定高），居中显式落。
         Window window = dialog.getWindow();
         if (window != null) {
             window.setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             WindowManager.LayoutParams params = window.getAttributes();
             params.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
+            android.view.View decor = window.getDecorView();
+            if (decor != null) {
+                decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                        android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+                if (decor.getMeasuredHeight() > 0) params.height = decor.getMeasuredHeight();
+            }
+            params.gravity = Gravity.CENTER;
             window.setAttributes(params);
         }
+        dialog.show();
     }
 
     private void openShieldVerify(String providerId) {
         FragmentActivity activity = getActivity();
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null) return;
         ShieldWebViewDialog.create().provider(providerId).listener(this::search).show(activity);
     }
 
@@ -511,7 +537,7 @@ public final class SubtitleSearchDialog extends DialogFragment {
                 this.text.setSingleLine(true);
                 this.text.setEllipsize(TextUtils.TruncateAt.END);
                 this.text.setTextSize(14);
-                this.text.setTextColor(Color.parseColor("#E6FFFFFF"));
+                this.text.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#191A1D" : "#E6FFFFFF"));
                 this.text.setBackground(rowBackground());
                 this.text.setOnClickListener(this);
             }
@@ -530,9 +556,9 @@ public final class SubtitleSearchDialog extends DialogFragment {
             private Drawable rowBackground() {
                 float density = text.getContext().getResources().getDisplayMetrics().density;
                 GradientDrawable normal = new GradientDrawable();
-                normal.setColor(Color.parseColor("#18FFFFFF"));
-                normal.setCornerRadius(Math.round(7 * density));
-                normal.setStroke(Math.round(1 * density), Color.parseColor("#24FFFFFF"));
+                normal.setColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#0D191A1D" : "#18FFFFFF"));
+                normal.setCornerRadius(Math.round((com.xingchen.tv.theme.SkinSwap.isSubai() ? 8 : 7) * density));
+                normal.setStroke(Math.round(1 * density), Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#17191A1D" : "#24FFFFFF"));
                 return normal;
             }
         }

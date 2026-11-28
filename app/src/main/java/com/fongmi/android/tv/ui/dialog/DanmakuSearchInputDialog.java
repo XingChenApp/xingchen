@@ -15,7 +15,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -127,11 +126,18 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
         if (window == null) return;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
         WindowManager.LayoutParams params = new WindowManager.LayoutParams();
         params.copyFrom(window.getAttributes());
-        params.width = Math.max(dp(300), Math.min(metrics.widthPixels - dp(32), dp(560)));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 摆位补显式 CENTER（原靠窗默认居中、无显式 gravity）。
+        params.gravity = Gravity.CENTER;
+        // 尺寸钉死（两皮同尺寸）：宽＝公式换算值——原式 max(300dp, min(屏宽−32dp, 560dp))
+        // 按屏宽 360dp 换算＝max(300, 328)＝328dp。
+        params.width = dp(328);
+        // 高＝上限值（内容结构求和）：根上下内边距 32（磨砂 16＋16）＋标题行 36
+        // ＋搜索行 56＋来源签行（上距 10＋高 40）＋结果区（上距 8＋上限 304，
+        // 304＝recycler 既有 maxHeight、列表在区内滚）＝486dp；素白根内边距上下
+        // 共 26、内容和 480，两皮窗口同钉 486、差 6dp 落在框底内边距区。
+        params.height = dp(486);
         window.setAttributes(params);
     }
 
@@ -164,9 +170,9 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
         edit.setBackground(null);
         edit.setPadding(0, 0, 0, 0);
         edit.setGravity(Gravity.CENTER_VERTICAL);
-        edit.setTextColor(Color.parseColor("#FFFFFF"));
-        edit.setHintTextColor(Color.parseColor("#99FFFFFF"));
-        edit.setTextSize(18);
+        edit.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#191A1D" : "#FFFFFF"));
+        edit.setHintTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#8B8E94" : "#99FFFFFF"));
+        edit.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? 13 : 18);
         edit.setHint(R.string.search_keyword);
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT | InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE);
         edit.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -179,8 +185,9 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
     private LinearLayout createContentView() {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(16), dp(18), dp(16));
-        root.setBackground(round(Color.parseColor("#F226282C"), 16, Color.TRANSPARENT));
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) root.setPadding(dp(14), dp(12), dp(14), dp(14)); else { root.setPadding(dp(18), dp(16), dp(18), dp(16)); root.setBackground(round(Color.parseColor("#F226282C"), 16, Color.TRANSPARENT)); } // 磨砂＝b2fbac5e5 基线（dialogFrame 磨砂空转、深底自绘在此恢复）
+        // 框体换皮（补缺，与其余弹窗同口径）：原深底 #26282C 自绘圆角改 SkinSwap.dialogFrame 按当前皮接管。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
         root.addView(createHeader(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)));
         root.addView(createSearchRow(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -210,8 +217,8 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
     private LinearLayout createHeader() {
         MaterialTextView title = new MaterialTextView(requireContext());
         title.setText(R.string.play_search);
-        title.setTextColor(Color.parseColor("#FFFFFF"));
-        title.setTextSize(22);
+        title.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#191A1D" : "#FFFFFF"));
+        title.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? 14 : 22);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setSingleLine(true);
@@ -227,7 +234,7 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
         close.setPadding(0, 0, 0, 0);
         close.setCornerRadius(dp(17));
         close.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        close.setTextColor(Color.parseColor("#B3FFFFFF"));
+        close.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#5F6267" : "#B3FFFFFF"));
         close.setOnClickListener(v -> dismiss());
 
         LinearLayout row = new LinearLayout(requireContext());
@@ -244,7 +251,7 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
         inputBox.setOrientation(LinearLayout.HORIZONTAL);
         inputBox.setGravity(Gravity.CENTER_VERTICAL);
         inputBox.setPadding(dp(14), 0, dp(14), 0);
-        inputBox.setBackground(round(Color.parseColor("#263A3C41"), 12, Color.parseColor("#33FFFFFF")));
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) { inputBox.setBackgroundResource(R.drawable.xc_dlg_input_bg); inputBox.setForeground(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.xc_search_rings_r9)); } else inputBox.setBackground(round(Color.parseColor("#263A3C41"), 12, Color.parseColor("#33FFFFFF")));
         inputBox.addView(input, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
         search = actionButton(getString(R.string.play_search), true);
@@ -290,8 +297,8 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
 
         empty = new TextView(requireContext());
         empty.setGravity(Gravity.CENTER);
-        empty.setTextColor(Color.parseColor("#B3FFFFFF"));
-        empty.setTextSize(14);
+        empty.setTextColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#8B8E94" : "#B3FFFFFF"));
+        empty.setTextSize(com.xingchen.tv.theme.SkinSwap.isSubai() ? 12.5f : 14);
         empty.setVisibility(GONE);
         empty.setMinHeight(dp(72));
         empty.setOnClickListener(v -> search());
@@ -299,7 +306,7 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
 
         progress = new CircularProgressIndicator(requireContext());
         progress.setIndeterminate(true);
-        progress.setIndicatorColor(Color.parseColor("#E6FFFFFF"));
+        progress.setIndicatorColor(Color.parseColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? "#B8862E" : "#E6FFFFFF"));
         progress.setIndicatorSize(dp(32));
         progress.setTrackThickness(dp(2));
         progress.setVisibility(GONE);
@@ -425,6 +432,7 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
             List<Danmaku> items = groups.get(source);
             boolean active = TextUtils.equals(source, selectedSource);
             MaterialButton tab = actionButton(source + " " + (items == null ? 0 : items.size()), active);
+            tab.setTypeface(Typeface.DEFAULT, com.xingchen.tv.theme.SkinSwap.isSubai() && active ? Typeface.BOLD : Typeface.NORMAL); // 加粗属素白新口径
             tab.setSingleLine(true);
             tab.setEllipsize(TextUtils.TruncateAt.END);
             tab.setSelected(active);
@@ -475,25 +483,36 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
         button.setCornerRadius(dp(8));
         button.setFocusable(true);
         button.setFocusableInTouchMode(true);
+        // 换皮口径（补缺）：旧蓝系改新皮——主钮/选中签＝墨底白字（xc_chip_dark_on 同值），
+        // 闲置签＝#0D191A1D 底＋墨字＋发丝边，禁用＝浅灰底＋ink3 字。
         if (primary) {
-            button.setBackgroundTintList(buttonBackground("#1A73E8", "#1A73E8", "#1A73E8", "#3A3F45"));
-            button.setTextColor(buttonText("#FFFFFF", "#FFFFFF", "#9AA0A6"));
-            button.setStrokeColor(buttonStroke("#1A73E8", "#1A73E8", "#3A3F45"));
+            button.setBackgroundTintList(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonBackground("#191A1D", "#191A1D", "#191A1D", "#E3E1DC") : buttonBackground("#1A73E8", "#1A73E8", "#1A73E8", "#3A3F45"));
+            button.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonText("#FFFFFF", "#FFFFFF", "#8B8E94") : buttonText("#FFFFFF", "#FFFFFF", "#9AA0A6"));
+            button.setStrokeColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonStroke("#191A1D", "#191A1D", "#E3E1DC") : buttonStroke("#1A73E8", "#1A73E8", "#3A3F45"));
             button.setStrokeWidth(dp(2));
         } else {
-            button.setBackgroundTintList(buttonBackground("#3A5BA8", "#2EFFFFFF", "#1F2A33", "#1F2A33"));
-            button.setTextColor(buttonText("#FFFFFF", "#E6FFFFFF", "#9AA0A6"));
-            button.setStrokeColor(buttonStroke("#1A73E8", "#33FFFFFF", "#3A3F45"));
+            button.setBackgroundTintList(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonBackground("#191A1D", "#0D191A1D", "#0D191A1D", "#0D191A1D") : buttonBackground("#3A5BA8", "#2EFFFFFF", "#1F2A33", "#1F2A33"));
+            button.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonText("#FFFFFF", "#191A1D", "#8B8E94") : buttonText("#FFFFFF", "#E6FFFFFF", "#9AA0A6"));
+            button.setStrokeColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonStroke("#191A1D", "#21191A1D", "#E3E1DC") : buttonStroke("#1A73E8", "#33FFFFFF", "#3A3F45"));
             button.setStrokeWidth(dp(1));
         }
         return button;
     }
 
     private void styleSearchButton(MaterialButton button) {
-        button.setBackgroundTintList(buttonBackground("#1A73E8", "#1663C7", "#1A73E8", "#3A3F45"));
-        button.setTextColor(buttonText("#FFFFFF", "#FFFFFF", "#9AA0A6"));
-        button.setStrokeColor(buttonStroke("#1A73E8", "#1A73E8", "#3A3F45"));
+        button.setBackgroundTintList(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonBackground("#191A1D", "#191A1D", "#191A1D", "#E3E1DC") : buttonBackground("#1A73E8", "#1663C7", "#1A73E8", "#3A3F45"));
+        button.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonText("#FFFFFF", "#FFFFFF", "#8B8E94") : buttonText("#FFFFFF", "#FFFFFF", "#9AA0A6"));
+        button.setStrokeColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? buttonStroke("#191A1D", "#191A1D", "#E3E1DC") : buttonStroke("#1A73E8", "#1A73E8", "#3A3F45"));
         button.setStrokeWidth(0);
+    }
+
+    // b2fbac5e5 基线自绘圆角（175 批删除）：磨砂档根底/输入框深底靠它恢复，故按原样回加，仅磨砂分支调用。
+    private GradientDrawable round(int color, int radius, int stroke) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        if (stroke != Color.TRANSPARENT) drawable.setStroke(dp(1), stroke);
+        return drawable;
     }
 
     private ColorStateList buttonBackground(String focused, String selected, String normal, String disabled) {
@@ -504,22 +523,14 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
 
     private ColorStateList buttonText(String focused, String normal, String disabled) {
         return new ColorStateList(
-                new int[][]{new int[]{android.R.attr.state_focused}, new int[]{android.R.attr.state_selected}, new int[]{-android.R.attr.state_enabled}, new int[]{}},
-                new int[]{Color.parseColor(focused), Color.parseColor(focused), Color.parseColor(disabled), Color.parseColor(normal)});
+                new int[][]{new int[]{android.R.attr.state_pressed}, new int[]{android.R.attr.state_focused}, new int[]{android.R.attr.state_selected}, new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                new int[]{Color.parseColor(focused), Color.parseColor(focused), Color.parseColor(focused), Color.parseColor(disabled), Color.parseColor(normal)});
     }
 
     private ColorStateList buttonStroke(String focused, String normal, String disabled) {
         return new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_focused}, new int[]{-android.R.attr.state_enabled}, new int[]{}},
                 new int[]{Color.parseColor(focused), Color.parseColor(disabled), Color.parseColor(normal)});
-    }
-
-    private GradientDrawable round(int color, int radius, int stroke) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(radius));
-        if (stroke != Color.TRANSPARENT) drawable.setStroke(dp(1), stroke);
-        return drawable;
     }
 
     @Override
@@ -622,9 +633,16 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
             private void bind(Danmaku item) {
                 button.setText(item.isSelected() ? "\u2713 " + item.getName() : item.getName());
                 button.setSelected(item.isSelected());
-                button.setTextColor(rowTextColor(item.isSelected()));
+                if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+                    // 素白：候选钮走金线双框——底 xc_chip_twin_bg（state_selected 出两态）、字色 xc_chip_twin_text；
+                    // ✓ 与选中加粗是现行两皮共有的选中标记，原样保留。磨砂支 rowBackground/rowTextColor 逐值不动。
+                    button.setBackgroundResource(R.drawable.xc_chip_twin_bg);
+                    button.setTextColor(androidx.core.content.ContextCompat.getColorStateList(button.getContext(), R.color.xc_chip_twin_text));
+                } else {
+                    button.setTextColor(rowTextColor(item.isSelected()));
+                    button.setBackground(rowBackground(button.getContext(), item.isSelected()));
+                }
                 button.setTypeface(Typeface.DEFAULT, item.isSelected() ? Typeface.BOLD : Typeface.NORMAL);
-                button.setBackground(rowBackground(button.getContext(), item.isSelected()));
             }
 
             @Override
@@ -637,16 +655,16 @@ public final class DanmakuSearchInputDialog extends DialogFragment implements Ca
 
         private static Drawable rowBackground(Context context, boolean selected) {
             StateListDrawable drawable = new StateListDrawable();
-            drawable.addState(new int[]{android.R.attr.state_focused}, round(context, Color.parseColor("#333A7AFE"), Color.WHITE, 2));
-            if (selected) drawable.addState(new int[]{android.R.attr.state_selected}, round(context, Color.parseColor("#2E1A73E8"), Color.parseColor("#801A73E8"), 1));
-            drawable.addState(new int[]{}, round(context, selected ? Color.parseColor("#2E1A73E8") : Color.parseColor("#1F2A33"), selected ? Color.parseColor("#801A73E8") : Color.parseColor("#33FFFFFF"), 1));
+            drawable.addState(new int[]{android.R.attr.state_focused}, com.xingchen.tv.theme.SkinSwap.isSubai() ? round(context, Color.parseColor("#191A1D"), Color.parseColor("#191A1D"), 2) : round(context, Color.parseColor("#333A7AFE"), Color.WHITE, 2));
+            if (selected) drawable.addState(new int[]{android.R.attr.state_selected}, com.xingchen.tv.theme.SkinSwap.isSubai() ? round(context, Color.parseColor("#1FB8862E"), Color.parseColor("#8CB8862E"), 1) : round(context, Color.parseColor("#2E1A73E8"), Color.parseColor("#801A73E8"), 1));
+            drawable.addState(new int[]{}, com.xingchen.tv.theme.SkinSwap.isSubai() ? round(context, selected ? Color.parseColor("#1FB8862E") : Color.parseColor("#0D191A1D"), selected ? Color.parseColor("#8CB8862E") : Color.parseColor("#17191A1D"), 1) : round(context, selected ? Color.parseColor("#2E1A73E8") : Color.parseColor("#1F2A33"), selected ? Color.parseColor("#801A73E8") : Color.parseColor("#33FFFFFF"), 1));
             return drawable;
         }
 
         private static ColorStateList rowTextColor(boolean selected) {
             return new ColorStateList(
                     new int[][]{new int[]{android.R.attr.state_focused}, new int[]{android.R.attr.state_selected}, new int[]{}},
-                    new int[]{Color.parseColor("#FFFFFF"), Color.parseColor("#FFFFFF"), selected ? Color.parseColor("#FFFFFF") : Color.parseColor("#E6FFFFFF")});
+                    new int[]{com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#FFFFFF") : Color.parseColor("#FFFFFF"), com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : Color.parseColor("#FFFFFF"), com.xingchen.tv.theme.SkinSwap.isSubai() ? Color.parseColor("#191A1D") : (selected ? Color.parseColor("#FFFFFF") : Color.parseColor("#E6FFFFFF"))});
         }
 
         private static GradientDrawable round(Context context, int color, int stroke, int strokeWidth) {

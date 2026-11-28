@@ -74,13 +74,20 @@ public class SearchActivity extends BaseActivity {
         return getIntent().getStringExtra("wallPic");
     }
 
+    private ActivitySearchBinding mBinding;
+
     @Override
     protected ViewBinding getBinding() {
-        return ActivitySearchBinding.inflate(getLayoutInflater());
+        return mBinding = ActivitySearchBinding.inflate(getLayoutInflater());
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 磨砂没有顶栏、全壁纸：宿主顶垫恢复 177 本形——布局 fits 已为素白
+        // 摘掉，磨砂由代码把系统栏占用补回根顶垫，片段落回状态栏之下、带里
+        // 透壁纸。素白片段铺满整窗、顶行面自己吃占用，不走这里（他
+        // 2026-11-23 10:08 亲裁：状态栏批的磨砂连满只撤磨砂侧）。
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) com.xingchen.tv.theme.SkinSwap.rootFitsPadding(mBinding.getRoot());
         if (savedInstanceState == null) {
             // 直达只认有词的：CollectFragment 进页即无条件开搜，空词直达会变成「没输入就自己搜」
             // （与 1.4.22 全局搜索空词自搜同型）。空词/纯空白一律回输入页，等用户输词再搜。

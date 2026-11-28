@@ -9,7 +9,10 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -61,6 +64,21 @@ public class SettingClipboardOverlay {
     private final Set<String> selected = new LinkedHashSet<>();
     private boolean expanded;
     private final ClipboardManager.OnPrimaryClipChangedListener clipListener = this::captureSystemClipboard;
+    /** 宿主视图在不在树上（G1 结构改法：attach 状态驱动展示，代原到达判活）。 */
+    private boolean hostDetached;
+    private final View.OnAttachStateChangeListener hostAttachListener = new View.OnAttachStateChangeListener() {
+        @Override
+        public void onViewAttachedToWindow(View v) {
+            hostDetached = false;
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View v) {
+            hostDetached = true;
+            if (triggerDialog != null) triggerDialog.dismiss();
+            if (panelDialog != null) panelDialog.dismiss();
+        }
+    };
     private final ViewTreeObserver.OnGlobalFocusChangeListener focusListener = (oldFocus, newFocus) -> {
         if (newFocus instanceof EditText) lastInput = (EditText) newFocus;
     };
@@ -112,14 +130,17 @@ public class SettingClipboardOverlay {
     }
 
     public void detach() {
+        host.removeOnAttachStateChangeListener(hostAttachListener);
         if (clipboard != null) clipboard.removePrimaryClipChangedListener(clipListener);
         try {
             root.getViewTreeObserver().removeOnGlobalFocusChangeListener(focusListener);
         } catch (Throwable ignored) {
+            // 可忽略：detach 期摘监听的拆除动作，视图正在脱离，失败无后续使用者。
         }
         try {
             host.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
         } catch (Throwable ignored) {
+            // 可忽略：同上，detach 期摘监听的拆除动作，失败无后续使用者。
         }
         resetDialogAvoidance();
         if (triggerDialog != null) triggerDialog.dismiss();
@@ -138,6 +159,7 @@ public class SettingClipboardOverlay {
         captureSystemClipboard();
         root.getViewTreeObserver().addOnGlobalFocusChangeListener(focusListener);
         host.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
+        host.addOnAttachStateChangeListener(hostAttachListener);
         if (clipboard != null) clipboard.addPrimaryClipChangedListener(clipListener);
         buildTrigger();
         buildPanel();
@@ -156,8 +178,19 @@ public class SettingClipboardOverlay {
         trigger.setOnTouchListener(this::onTriggerTouch);
         triggerDialog = floatingDialog(trigger, dp(42), dp(40));
         host.post(() -> {
-            showDialog(triggerDialog, Gravity.TOP | Gravity.START, 0, 0);
-            placeTrigger(false);
+            // 预量后 show 前落定终位（照同族 Hk 浮层落法：先量后落再 show）：宿主贴树后
+            // 尺寸已可量，先算终位（存档位优先、否则默认位，再钳制）写进窗参数再 show，
+            // 首帧即终位；旧法先 show 在 (0,0)、再 placeTrigger 挪一拍
+            if (triggerDialog == null) return;
+            if (host.getWidth() == 0 || host.getHeight() == 0) {
+                // 尺寸量不到的退化情形：与旧法同——照常 show、落位留在原点
+                showDialog(triggerDialog, Gravity.TOP | Gravity.START, 0, 0);
+                return;
+            }
+            int left = triggerMovedByUser && savedTriggerLeft >= 0 ? savedTriggerLeft : defaultTriggerLeft();
+            int top = triggerMovedByUser && savedTriggerTop >= 0 ? savedTriggerTop : defaultTriggerTop();
+            int[] pos = clampTriggerPosition(left, top);
+            showDialog(triggerDialog, Gravity.TOP | Gravity.START, pos[0], pos[1]);
         });
     }
 
@@ -166,6 +199,8 @@ public class SettingClipboardOverlay {
         panel.setOrientation(LinearLayoutCompat.VERTICAL);
         panel.setPadding(dp(10), dp(8), dp(10), dp(10));
         panel.setBackground(round(Color.WHITE, 10, Color.parseColor("#DADCE0")));
+        // 素白面（金框批补缺）：白面板素白换金线双框定式（SkinSwap.dialogFrame，磨砂空转、白面原样）。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(panel);
         panel.setClickable(true);
         panel.setFocusable(false);
 
@@ -294,6 +329,9 @@ public class SettingClipboardOverlay {
             render();
             holder[0].dismiss();
         }, root.getContext().getString(R.string.dialog_negative), null);
+        // 素白面（金框批补缺）：编辑框由 LightDialog 供框，素白换金线双框定式（照 UaDialog 同落法；磨砂空转）。
+        android.view.ViewGroup editContent = holder[0].findViewById(android.R.id.content);
+        if (editContent != null && editContent.getChildCount() > 0) com.xingchen.tv.theme.SkinSwap.dialogFrame(editContent.getChildAt(0));
         holder[0].show();
     }
 
@@ -352,27 +390,24 @@ public class SettingClipboardOverlay {
         }
     }
 
-    private void placeTrigger(boolean forceDefault) {
-        if (triggerDialog == null || host.getWidth() == 0) return;
-        if (!forceDefault && triggerMovedByUser && savedTriggerLeft >= 0 && savedTriggerTop >= 0) {
-            moveTrigger(savedTriggerLeft, savedTriggerTop, false);
-            return;
-        }
-        moveTrigger(defaultTriggerLeft(), defaultTriggerTop(), false);
-    }
-
-    private void moveTrigger(int left, int top, boolean persist) {
-        if (triggerDialog == null || host.getWidth() == 0 || host.getHeight() == 0) return;
+    /** 触发钮落位钳制（与旧 moveTrigger 内联算法逐值同）：show 前预量落位与拖动态共用。 */
+    private int[] clampTriggerPosition(int left, int top) {
         int width = dp(42);
         int height = dp(40);
         int maxLeft = Math.max(dp(4), host.getWidth() - width - dp(4));
         int maxTop = Math.max(statusBarHeight() + dp(4), host.getHeight() - height - navigationBarHeight() - dp(4));
         int safeLeft = Math.max(dp(4), Math.min(left, maxLeft));
         int safeTop = Math.max(statusBarHeight() + dp(4), Math.min(top, maxTop));
-        updateWindow(triggerDialog, Gravity.TOP | Gravity.START, safeLeft, safeTop, width, height);
+        return new int[]{safeLeft, safeTop};
+    }
+
+    private void moveTrigger(int left, int top, boolean persist) {
+        if (triggerDialog == null || host.getWidth() == 0 || host.getHeight() == 0) return;
+        int[] pos = clampTriggerPosition(left, top);
+        updateWindow(triggerDialog, Gravity.TOP | Gravity.START, pos[0], pos[1], dp(42), dp(40));
         if (persist) {
-            savedTriggerLeft = safeLeft;
-            savedTriggerTop = safeTop;
+            savedTriggerLeft = pos[0];
+            savedTriggerTop = pos[1];
             triggerMovedByUser = true;
         }
     }
@@ -429,6 +464,7 @@ public class SettingClipboardOverlay {
             View focus = activeInput();
             if (imm != null && focus != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
         } catch (Throwable ignored) {
+            // 可忽略：收键盘是尽力动作，失败最多键盘多停一拍，用户可自行收起。
         }
     }
 
@@ -444,12 +480,22 @@ public class SettingClipboardOverlay {
 
     private void showDialog(Dialog dialog, int gravity, int x, int y) {
         if (dialog == null) return;
+        // 展示只存在于宿主视图在树上时（attach 状态驱动，代原到达判活）
+        if (hostDetached) return;
+        // 落位在 show 之前（照同族 Hk 浮层落法：预量→落定→show，尺寸/gravity/坐标/dim
+        // 终值与旧法逐值同）；旧法 show 后再 updateWindow 挪位，首帧位置闪一拍
+        applyWindow(dialog, gravity, x, y, dialog == triggerDialog ? dp(42) : ViewGroup.LayoutParams.MATCH_PARENT, dialog == triggerDialog ? dp(40) : ViewGroup.LayoutParams.WRAP_CONTENT);
         if (!dialog.isShowing()) dialog.show();
-        updateWindow(dialog, gravity, x, y, dialog == triggerDialog ? dp(42) : ViewGroup.LayoutParams.MATCH_PARENT, dialog == triggerDialog ? dp(40) : ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     private void updateWindow(Dialog dialog, int gravity, int x, int y, int width, int height) {
         if (dialog == null || !dialog.isShowing()) return;
+        applyWindow(dialog, gravity, x, y, width, height);
+    }
+
+    /** show 前落定窗参数：与 updateWindow 同值同式，差别只在不要求已出框。 */
+    private void applyWindow(Dialog dialog, int gravity, int x, int y, int width, int height) {
+        if (dialog == null) return;
         Window window = dialog.getWindow();
         if (window == null) return;
         prepareWindow(window, width, height, dialog == triggerDialog);
@@ -490,6 +536,8 @@ public class SettingClipboardOverlay {
             CharSequence text = data.getItemAt(0).coerceToText(root.getContext());
             record(text == null ? "" : text.toString());
         } catch (Throwable ignored) {
+            // 可忽略：系统剪贴板读取受其他应用/权限影响属常态，失败只是本次不记
+            // 历史，不影响用户当前粘贴内容本身。
         }
     }
 
@@ -531,7 +579,43 @@ public class SettingClipboardOverlay {
         button.setMinWidth(0);
         button.setPadding(0, 0, 0, 0);
         button.setContentDescription("剪贴板");
+        // 素白面（金框补套）：触发钮素白给钮面套金线双框；磨砂不进、tonal 面＋描边原样。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) applyTriggerTwinFrame(button);
         return button;
+    }
+
+    /**
+     * 触发钮素白金线双框：叠画与定式 xc_dlg_frame_subai 同（填充、外圈 1dp、
+     * 衬 2dp、内金 1dp），圆角随钮现形（getCornerRadius，内线半径＝现形−衬）。
+     * 常态＝定式值；checked/pressed/focused＝xc_chip_twin_on 值（与原 tonal 色表
+     * 按下/聚焦变一档对应）。原 tonal 底与钮自带描边由框面接管，故清 tint、置描边宽 0。
+     * 钮的尺寸、点击、显隐、图标不动。
+     */
+    private void applyTriggerTwinFrame(MaterialButton button) {
+        int radius = Math.max(0, button.getCornerRadius());
+        int inset = dp(2);
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_checked}, triggerTwinFrame(radius, inset, 0xFFFBF2DC, 0xFFA8ADB5, 0xFFB8862E));
+        states.addState(new int[]{android.R.attr.state_pressed}, triggerTwinFrame(radius, inset, 0xFFFBF2DC, 0xFFA8ADB5, 0xFFB8862E));
+        states.addState(new int[]{android.R.attr.state_focused}, triggerTwinFrame(radius, inset, 0xFFFBF2DC, 0xFFA8ADB5, 0xFFB8862E));
+        states.addState(new int[]{}, triggerTwinFrame(radius, inset, 0xFFFEFDFB, 0xFFB9BDC4, 0xFFC6A15B));
+        button.setBackgroundTintList(null);
+        button.setStrokeWidth(0);
+        button.setBackground(states);
+    }
+
+    private LayerDrawable triggerTwinFrame(int radius, int inset, int fill, int outerStroke, int innerStroke) {
+        GradientDrawable outer = new GradientDrawable();
+        outer.setColor(fill);
+        outer.setCornerRadius(radius);
+        outer.setStroke(dp(1), outerStroke);
+        GradientDrawable inner = new GradientDrawable();
+        inner.setColor(Color.TRANSPARENT);
+        inner.setCornerRadius(Math.max(0, radius - inset));
+        inner.setStroke(dp(1), innerStroke);
+        LayerDrawable layers = new LayerDrawable(new Drawable[]{outer, inner});
+        layers.setLayerInset(1, inset, inset, inset, inset);
+        return layers;
     }
 
     private MaterialButton actionButton(String label) {

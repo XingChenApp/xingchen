@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 分类项：金线双框签（金框统一批 2026-11-24 换 xc_chip_twin_bg／xc_chip_twin_text，
+     原乙款 xc_home_cat_* 双线框就此统一），字 15sp，选中加粗在 TypeAdapter 绑行时给（只素白）。
+     项间 gap 16dp 由左右 margin 各 8dp 合成（与海报墙间隙同律，首签连容器
+     paddingStart 7dp 落 15dp）；签内 padding 横 10 / 竖 6。 -->
 <com.google.android.material.textview.MaterialTextView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/text"
@@ -6,8 +10,12 @@
     android:layout_height="wrap_content"
     android:layout_marginStart="8dp"
     android:layout_marginEnd="8dp"
-    android:background="@drawable/shape_item_round"
+    android:background="@drawable/xc_chip_twin_bg"
     android:gravity="center"
-    android:textColor="@color/selector_text"
-    android:textSize="14sp"
+    android:paddingStart="10dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp"
+    android:textColor="@color/xc_chip_twin_text"
+    android:textSize="15sp"
     tools:text="電影" />

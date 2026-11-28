@@ -4,15 +4,19 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/shape_light_dialog_item"
+    android:background="@drawable/xc_row_hairline_b"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/type"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:tint="#B3000000"
+        app:tint="#191A1D"
         tools:src="@drawable/ic_cast_tv" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
@@ -26,8 +30,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:singleLine="true"
-            android:textColor="#B3000000"
-            android:textSize="14sp"
+            android:textColor="#191A1D"
+            android:textSize="13sp"
+            android:textStyle="bold"
             tools:text="Google Chrome Cast" />
 
         <com.google.android.material.textview.MaterialTextView
@@ -36,8 +41,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:singleLine="true"
-            android:textColor="#101216"
-            android:textSize="12sp"
+            android:textColor="#8B8E94"
+            android:textSize="11sp"
             tools:text="127.0.0.1" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>

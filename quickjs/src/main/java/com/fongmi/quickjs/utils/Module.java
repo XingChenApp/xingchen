@@ -3,6 +3,7 @@ package com.fongmi.quickjs.utils;
 import android.text.TextUtils;
 import android.util.LruCache;
 
+import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Asset;
 import com.github.catvod.utils.Util;
@@ -59,7 +60,7 @@ public class Module {
             }
             return new String(bytes, 0, offset, java.nio.charset.StandardCharsets.UTF_8);
         } catch (Exception e) {
-            e.printStackTrace();
+            SpiderDebug.log("quickjs", e);
             return null;
         }
     }

@@ -74,10 +74,12 @@ public final class MiniYaml {
         try {
             return Integer.parseInt(s);
         } catch (NumberFormatException ignored) {
+            // 静默可忽略：标量类型试探：非 int 字面量继续试 long/字符串，是解析器的既定回退序，不是失败
         }
         try {
             return Long.parseLong(s);
         } catch (NumberFormatException ignored) {
+            // 静默可忽略：标量类型试探：非 long 字面量按字符串原样返回，是解析器的既定回退序，不是失败
         }
         return s;
     }

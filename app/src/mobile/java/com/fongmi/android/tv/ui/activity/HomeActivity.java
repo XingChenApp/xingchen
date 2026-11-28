@@ -26,6 +26,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
+import com.github.catvod.crawler.SpiderDebug;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
@@ -89,6 +90,9 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
 
     private FragmentStateManager mManager;
     private ActivityHomeBinding mBinding;
+    /** 结构皮戳：当前已建结构（根布局＋页签 Fragment 结构）是哪套皮建的。
+     *  onResume 发现与当前皮不一致＝皮已变，整批重建页签 Fragment（见 rebuildFragmentsForSkin）。 */
+    private boolean structureSubai;
     private WebHomeChromeController mChrome;
     private Config mStartupConfig;
     private boolean mLocalMediaClaimed;
@@ -102,7 +106,15 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
     }
 
     protected ViewBinding getBinding() {
-        return mBinding = ActivityHomeBinding.inflate(getLayoutInflater());
+        // 两套主题彻底分开（W1）：素白（新样子）＝现行 activity_home（贴底平铺 dock）；
+        // 磨砂（老样子）＝activity_home_old（38bbe1cab 版：底栏浮胶囊 xc_bottombar_pill
+        // ＋dimen 边距）。两布局 container/navigation 同名同类型，bind 兼容。
+        structureSubai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        if (structureSubai) {
+            return mBinding = ActivityHomeBinding.inflate(getLayoutInflater());
+        }
+        View root = getLayoutInflater().inflate(R.layout.activity_home_old, null, false);
+        return mBinding = ActivityHomeBinding.bind(root);
     }
 
     @Override
@@ -113,6 +125,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        weighRegistryKeys("restore", savedInstanceState);
         wideWindow = MobileWindow.isWide(this);
         currentPosition = savedInstanceState == null ? 0 : savedInstanceState.getInt(STATE_CURRENT_POSITION, 0);
         mStartupConfig = Config.vod();
@@ -120,6 +133,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         mBinding.getRoot().addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> checkWindowShape(right - left, bottom - top));
         mBinding.navigation.setOnItemSelectedListener(this);
         initBottomTabs();
+        com.xingchen.tv.theme.SkinSwap.bottomBar(mBinding.navigation);
         initNavigationInsets();
         PermissionUtil.requestFile(this, allGranted -> PermissionUtil.requestNotify(this));
         initFragment(savedInstanceState);
@@ -131,6 +145,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         try {
             com.fongmi.android.tv.ui.lab.LabBoot.schedule(this);
         } catch (Exception ignored) {
+            android.util.Log.e("HomeActivity", "HomeActivity.initView failed", ignored);
         }
         initConfig();
         // 本地媒体直达：外部 VIEW 打开本地视频/音频，起播不依赖配置，在此先行
@@ -146,12 +161,104 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         outState.putInt(STATE_CURRENT_POSITION, currentPosition);
         if (mChrome != null) mChrome.save(outState);
         super.onSaveInstanceState(outState);
+        weighRegistryKeys("save", outState);
+    }
+
+    // 废键称重（2026-11-24 存档撑爆案的自证打点，保留不摘）：activity-result
+    // 注册表里历次恢复攒下的僵尸键约 0.21 兆常驻存档、只涨不降，是
+    // 05:19:54 TransactionTooLarge 的垫底项。清理已落在通用层
+    // （BaseActivity.onSaveInstanceState → RegistryKeyPrune，存档时按同包
+    // 碎片名单过滤死键）；本法只读存档包里注册键与请求码的条数——恢复时
+    // 读的是上个进程存下的包、存档后读的是已经清理过的包（HomeActivity 的
+    // super 链里 BaseActivity 已先清完），两数对照即自证：首个带清理的包
+    // 存档数应从约 1.2K 级掉回活登记量级，其后恢复数与存档数持平。
+    private static int registryWeighSeq;
+
+    private void weighRegistryKeys(String when, Bundle state) {
+        try {
+            int keys = -1;
+            int rcs = -1;
+            int fragments = -1;
+            if (state != null) {
+                Bundle saved = state.getBundle("androidx.lifecycle.BundlableSavedStateRegistry.key");
+                if (saved != null) {
+                    Bundle result = saved.getBundle("android:support:activity-result");
+                    if (result != null) {
+                        java.util.ArrayList<String> keyList = result.getStringArrayList("KEY_COMPONENT_ACTIVITY_REGISTERED_KEYS");
+                        if (keyList != null) keys = keyList.size();
+                        java.util.ArrayList<Integer> rcList = result.getIntegerArrayList("KEY_COMPONENT_ACTIVITY_REGISTERED_RCS");
+                        if (rcList != null) rcs = rcList.size();
+                    }
+                    Bundle frags = saved.getBundle("android:support:fragments");
+                    if (frags != null) fragments = frags.keySet().size();
+                }
+            }
+            SpiderDebug.log("registry-weigh", "%s seq=%d keys=%d rcs=%d fragments=%d", when, ++registryWeighSeq, keys, rcs, fragments);
+        } catch (Exception ignored) {
+            android.util.Log.e("HomeActivity", "HomeActivity.weighRegistryKeys failed", ignored);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        // 结构随切：皮已变（与建结构时的戳不一致）先整批重建页签 Fragment，
+        // 不许留旧结构页；底栏随之按新皮重渲染签排。
+        if (mManager != null && com.xingchen.tv.theme.SkinSwap.isSubai() != structureSubai) {
+            rebuildFragmentsForSkin();
+        }
+        mBinding.navigation.applySkin();
+        com.xingchen.tv.theme.SkinSwap.bottomBar(mBinding.navigation);
         setNavigation();
+    }
+
+    /** 皮切换后的结构重建：摘掉全部页签 Fragment，以同一工厂经
+     *  FragmentStateManager 通道整批重建到当前页签位。新 Fragment 的 getBinding
+     *  按新皮选布局，结构件（工具栏/底栏形态等）随之整套换皮。
+     *  模块页（tag "module"）除外：它不带任何皮面（ModuleFragment 全文零
+     *  SkinSwap/isSubai 引用、两态同形），且它的实例本是「关掉只 hide、常驻
+     *  复用」的存活口径——切皮把它连带摘掉等于无故销毁它的会话状态，与换皮
+     *  无关。切皮时它至多是 hidden 态（可见时到不了界面设置页），留置不影响
+     *  页签重建与主导航页指定（关模块页时已由 closeModuleFragment 恢复）。 */
+    private void rebuildFragmentsForSkin() {
+        structureSubai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        androidx.fragment.app.FragmentManager fm = getSupportFragmentManager();
+        androidx.fragment.app.FragmentTransaction ft = fm.beginTransaction();
+        for (Fragment fragment : fm.getFragments()) {
+            if ("module".equals(fragment.getTag())) continue;
+            ft.remove(fragment);
+        }
+        ft.commitNowAllowingStateLoss();
+        mManager = new FragmentStateManager(mBinding.container, fm, position -> switch (position) {
+            case 0 -> VodFragment.newInstance();
+            case 1 -> SettingFragment.newInstance();
+            case 2 -> SettingPlayerFragment.newInstance();
+            case 3 -> SettingDanmakuFragment.newInstance();
+            default -> null;
+        });
+        mManager.change(currentPosition);
+        postHomeRefreshIfVodJustCreated(false);
+        applyContainerBackdrop(currentPosition);
+        refreshWebHomeChromeLayout();
+        // 切皮重建后若正落在自带顶栏设置页签（位 1／2／3），容器顶垫同 changeFragment 口径收回（见该法注）。
+        applySettingHostTop();
+        App.post(this::applySettingHostTop);
+        refreshAiFloat();
+    }
+
+    /** 首页加载驱动补发（176 切皮重建断链的根）：VodFragment 的数据驱动按设计只有
+     *  RefreshEvent.home() 一条通路（配置加载完成时由 onConfigEvent(VOD) 转发），
+     *  initView 自拉只是 Fragment 重建时的顺手一发。≤175 里首页 Fragment 进程内
+     *  常驻、每次重建（旋转／Activity 重建）都伴随配置事件转发，从不单独依赖自拉；
+     *  176 的切皮重建不走配置加载，被重建／首建的首页 Fragment 若只剩自拉一发、
+     *  又被 SiteViewModel.execute 的静默取消吞掉（CancellationException 不投结果、
+     *  不弹提示），就再没有任何通路能把首页拉起来——转圈到底。故凡页签 change
+     *  让首页 Fragment 由无到有（切皮重建、重建后首点首页、关模块页顺带首建），
+     *  都在此补发与配置转发同一的一发，让新 Fragment 回到标准驱动通路；
+     *  refreshHome 入口闸（内容在＋签名一致才跳过）保证自拉已落地时不重拉、
+     *  在途时最多按既有顶替口径换一发。 */
+    private void postHomeRefreshIfVodJustCreated(boolean vodBefore) {
+        if (!vodBefore && mManager != null && mManager.getFragment(0) != null) RefreshEvent.home();
     }
 
     @Override
@@ -174,6 +281,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
             com.bumptech.glide.Glide.get(this).trimMemory(
                     android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND);
         } catch (Throwable ignored) {
+            android.util.Log.e("HomeActivity", "HomeActivity.onStop failed", ignored);
         }
     }
 
@@ -245,6 +353,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
             }
             return sb.toString();
         } catch (Exception e) {
+            android.util.Log.e("HomeActivity", "HomeActivity.readText failed", e);
             return null;
         }
     }
@@ -339,6 +448,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
             try {
                 type = activity.getContentResolver().getType(intent.getData());
             } catch (Exception ignored) {
+                android.util.Log.e("HomeActivity", "HomeActivity.isLocalMediaIntent failed", ignored);
             }
         }
         if (type != null && (type.startsWith("video/") || type.startsWith("audio/"))) return true;
@@ -355,6 +465,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         try {
             path = FileChooser.getPathFromUri(data);
         } catch (Exception ignored) {
+            android.util.Log.e("HomeActivity", "HomeActivity.dispatchLocalMedia failed", ignored);
         }
         if (!TextUtils.isEmpty(path)) {
             VideoActivity.startLocal(activity, "file://" + path, new File(path).getName());
@@ -372,6 +483,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
                 if (index >= 0) return cursor.getString(index);
             }
         } catch (Exception ignored) {
+            android.util.Log.e("HomeActivity", "HomeActivity.queryDisplayName failed", ignored);
         }
         return null;
     }
@@ -444,6 +556,10 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
     }
 
     private void initNavigationInsets() {
+        // 两态同文（经对账：38bbe1cab 版与现行版的本法逐字相同，都是把
+        // 「基线浮距＋导航栏高」写进 bottomMargin）；两态之差不在这里——
+        // 素白由 XcBottomBar.setLayoutParams 把它转成栏内下内边距（贴底），
+        // 磨砂在 XcBottomBar 里原样透传（浮胶囊真浮距，38 版原逻辑）。
         int baseMargin = getResources().getDimensionPixelSize(R.dimen.xc_bottombar_margin_bottom);
         ViewCompat.setOnApplyWindowInsetsListener(mBinding.navigation, (v, insets) -> {
             int navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
@@ -466,6 +582,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
             if (h > 0) return h;
             return Math.round(72 * getResources().getDisplayMetrics().density);
         } catch (Throwable t) {
+            android.util.Log.e("HomeActivity", "HomeActivity.miniBarBottomExtraPx failed", t);
             return 0;
         }
     }
@@ -569,11 +686,55 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
 
     private boolean changeFragment(int position) {
         closeModuleFragment();
+        boolean vodBefore = mManager.getFragment(0) != null;
         boolean changed = mManager.change(position);
         if (changed) currentPosition = position;
+        applyContainerBackdrop(currentPosition);
         refreshWebHomeChromeLayout();
+        // 自带顶栏设置页签（位 1／2／3）的容器顶垫归属随前台页变（见 applySettingHostTop 注）：
+        // chrome 刷新刚按设置页口径重垫，落到该页时当场收回，再排队收一次管落定后状态。
+        applySettingHostTop();
+        App.post(this::applySettingHostTop);
         refreshAiFloat();
+        postHomeRefreshIfVodJustCreated(vodBefore);
         return changed;
+    }
+
+    /** 自带顶栏的设置页签（设置主页位 1／播放设置位 2／弹幕设置位 3）的宿主顶垫归属（2026-11-24 顶栏批；
+     *  位 1 于第三轮并入：SettingFragment 标题容器同口径自吃状态栏区）：
+     *  素白下这三页顶栏自吃状态栏区（SettingFragment／SettingPlayerFragment／SettingDanmakuFragment 内
+     *  barEatsStatusArea＋本面 insets 派发收垫闭环），容器顶垫若再留 chrome 控制器刚写的
+     *  状态栏高就是双算——标题被压下、状态栏那截露容器底透壁纸。故当前台正是这三页
+     *  之一时把容器顶垫收回 0（只收顶垫，左右／底垫照原样）；其余页签、磨砂、模块页
+     *  在前（模块页自带顶栏、靠容器顶垫让位）一律不碰，顶垫仍归控制器单一写口。 */
+    private void applySettingHostTop() {
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) return;
+        if ((currentPosition != 1 && currentPosition != 2 && currentPosition != 3) || isModuleFragmentShown()) return;
+        View container = mBinding.container;
+        if (container.getPaddingTop() != 0) {
+            container.setPadding(container.getPaddingLeft(), 0, container.getPaddingRight(), container.getPaddingBottom());
+        }
+    }
+
+    /** 容器舞台底（首页／设置页固定浅底的舞台层）：这两页只靠页根背景盖不住整屏——
+     *  网页 chrome 在 NORMAL 模式给 container 顶上留了状态栏高的 padding，页根从
+     *  状态栏下方才起画，顶部一条没人画；切页又是 250ms 交叉淡化，两页同时半透明。
+     *  两处没画到的地方露出的都是 ThemeManager 贴在窗口背景上的用户壁纸（2026-11-23
+     *  他真机报：静止顶部一条＋切页整张壁纸）。底改由容器按当前页落：与两页
+     *  applySkin 的页根底同图（首页 xc_home_page_bg／设置页 xc_set_page_bg，
+     *  固定浅底、两档同值），容器背景画满含 padding 的整块容器、切页全程垫在
+     *  两页之下，任何一帧不露壁纸。其余页签位（2/3）清底、保持原有行为；
+     *  切页动画与 chrome 机制一概不动。 */
+    private void applyContainerBackdrop(int position) {
+        // 舞台垫底只限素白（新样子固定浅底）；磨砂（老样子）清容器底——老样子
+        // 整屏是壁纸透入，容器不许垫新样子浅底。
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            mBinding.container.setBackground(null);
+            return;
+        }
+        if (position == 0) mBinding.container.setBackgroundResource(R.drawable.xc_home_page_bg);
+        else if (position == 1) mBinding.container.setBackgroundResource(R.drawable.xc_set_page_bg);
+        else mBinding.container.setBackground(null);
     }
 
     // 手机端模块页入口：ModuleFragment 只能宿在 HomeActivity（它把 activity 强转
@@ -593,6 +754,11 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
             ft.show(module);
         }
         ft.setPrimaryNavigationFragment(module).setReorderingAllowed(true).commit();
+        // 前台页变了（模块页覆盖、点播页被藏）：容器顶垫的归属随之变——模块页自带
+        // 顶栏、靠容器顶垫避让状态栏，点播页在前时被摘掉的顶垫须还回来。照
+        // refreshAiFloat 的口径立即刷一次＋排队刷一次管事务落定后的可见性。
+        refreshWebHomeChromeLayout();
+        App.post(this::refreshWebHomeChromeLayout);
     }
 
     public boolean isModuleFragmentShown() {
@@ -603,10 +769,17 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
     private void closeModuleFragment() {
         Fragment module = getSupportFragmentManager().findFragmentByTag("module");
         if (module == null || !module.isVisible()) return;
+        boolean vodBefore = mManager.getFragment(0) != null;
         Fragment primary = getSupportFragmentManager().getPrimaryNavigationFragment();
         if (primary == module) {
             // 模块页就是主导航页：交给页签管理器切回当前页签，它会顺手藏起模块页。
             mManager.change(currentPosition);
+            applyContainerBackdrop(currentPosition);
+            // 底下页签重新露面：容器顶垫按新前台页重算（同 showModuleFragment 注）。
+            refreshWebHomeChromeLayout();
+            // 露面的是自带顶栏设置页签（位 1／2／3）时，顶垫刷新后同 changeFragment 口径收回（见 applySettingHostTop 注）。
+            applySettingHostTop();
+            postHomeRefreshIfVodJustCreated(vodBefore);
             return;
         }
         androidx.fragment.app.FragmentTransaction ft = getSupportFragmentManager().beginTransaction().setCustomAnimations(R.anim.xc_frag_fade_in, R.anim.xc_frag_fade_out);
@@ -614,6 +787,13 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         if (primary != null) ft.show(primary).setPrimaryNavigationFragment(primary);
         ft.setReorderingAllowed(true).commit();
         if (primary == null) mManager.change(currentPosition);
+        applyContainerBackdrop(currentPosition);
+        // 同上：前台页变了，容器顶垫重算；事务是异步提交，再排队刷一次管落定。
+        refreshWebHomeChromeLayout();
+        App.post(this::refreshWebHomeChromeLayout);
+        // 排队刷顶垫在前、收垫在后：露面的是自带顶栏设置页签（位 1／2／3）时收尾顺序不许反（见 applySettingHostTop 注）。
+        App.post(this::applySettingHostTop);
+        postHomeRefreshIfVodJustCreated(vodBefore);
     }
 
     /** D-02 页签信号：只在点播页签可见、非网页沉浸态时挂球。
@@ -631,6 +811,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         try {
             App.post(this::refreshAiFloatNow);
         } catch (Exception ignored) {
+            android.util.Log.e("HomeActivity", "HomeActivity.refreshAiFloat failed", ignored);
         }
     }
 
@@ -638,6 +819,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         try {
             AiFloatManager.get().refresh(this);
         } catch (Exception ignored) {
+            android.util.Log.e("HomeActivity", "HomeActivity.refreshAiFloatNow failed", ignored);
         }
     }
 
@@ -670,6 +852,7 @@ public class HomeActivity extends BaseActivity implements XcBottomBar.OnItemSele
         try {
             return payload != null && payload.has("startup") && payload.get("startup").getAsBoolean();
         } catch (Throwable e) {
+            android.util.Log.e("HomeActivity", "HomeActivity.isStartupChrome failed", e);
             return false;
         }
     }

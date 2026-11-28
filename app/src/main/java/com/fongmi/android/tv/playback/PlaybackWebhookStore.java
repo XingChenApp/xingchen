@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.playback;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.cloud.SecurePrefs;
 import com.github.catvod.utils.Prefers;
 import com.google.gson.reflect.TypeToken;
 
@@ -19,9 +20,18 @@ public final class PlaybackWebhookStore {
     private PlaybackWebhookStore() {
     }
 
+    // 整表 JSON 含每条配置的 token（及旧版 secret），是凭证：准存储走加密轨
+    // SecurePrefs（2026-11-22 明文凭证同型补账，照 AiStore 件4 形）——值级
+    // 加密、键名与公共读口不变，默认 SP 里的旧明文经迁移形收口（写加密→
+    // 回读校验→删明文，校验不过保留明文并留痕）。KEY_PRIVACY 只是同意标记
+    // 布尔、非凭证，仍留默认 SP。
+    private static String readJson() {
+        return SecurePrefs.readMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_CONFIG);
+    }
+
     public static synchronized List<WebhookConfig> list() {
         try {
-            List<WebhookConfig> configs = App.gson().fromJson(Prefers.getString(KEY_CONFIG), LIST_TYPE);
+            List<WebhookConfig> configs = App.gson().fromJson(readJson(), LIST_TYPE);
             return configs == null ? new ArrayList<>() : normalize(configs);
         } catch (Exception e) {
             return new ArrayList<>();
@@ -29,7 +39,7 @@ public final class PlaybackWebhookStore {
     }
 
     public static synchronized void save(List<WebhookConfig> configs) {
-        Prefers.put(KEY_CONFIG, App.gson().toJson(normalize(configs)));
+        SecurePrefs.writeMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_CONFIG, App.gson().toJson(normalize(configs)));
     }
 
     public static synchronized void upsert(WebhookConfig config) {

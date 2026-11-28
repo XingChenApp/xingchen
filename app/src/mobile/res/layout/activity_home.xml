@@ -9,14 +9,17 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@+id/navigation" />
+    <!-- 底栏改贴底平铺（稿 §2 .dock）：全宽、无左右/底部浮距、无胶囊底、无 elevation；
+         高度由内容撑（XcBottomBar 内边距＋签规格）。系统手势区让位仍走现行机制
+         （HomeActivity.initNavigationInsets 把导航栏 insets 报进来），由 XcBottomBar
+         把其中的浮距部分转成栏内下内边距、底面色延到屏幕底边，机制本身不改。 -->
     <com.fongmi.android.tv.ui.view.XcBottomBar
         android:id="@+id/navigation"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/xc_bottombar_height"
+        android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:layout_marginStart="@dimen/xc_float_margin"
-        android:layout_marginEnd="@dimen/xc_float_margin"
-        android:layout_marginBottom="@dimen/xc_bottombar_margin_bottom"
-        android:background="@drawable/xc_bottombar_pill"
-        android:elevation="@dimen/xc_elevation_float" />
+        android:layout_marginStart="0dp"
+        android:layout_marginEnd="0dp"
+        android:layout_marginBottom="0dp"
+        android:background="@drawable/xc_home_dock" />
 </RelativeLayout>

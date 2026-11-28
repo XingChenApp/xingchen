@@ -62,7 +62,7 @@ public class ConfigHistoryAdapter extends RecyclerView.Adapter<ConfigHistoryAdap
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemConfigHistoryBinding binding = ItemConfigHistoryBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
+        ItemConfigHistoryBinding binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ItemConfigHistoryBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : ItemConfigHistoryBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_config_history_old, parent, false));
         return new ViewHolder(binding);
     }
 

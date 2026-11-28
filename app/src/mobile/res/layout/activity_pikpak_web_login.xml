@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 素白形态（B 稿 22）：整页 WebView 不套普通页模板——页头亮面（叉在左＋标题＋状态行）盖状态栏区，
+     页头之下整幅 WebView。标题按协调裁定同值落码（20sp/bold/#191A1D，非 Toolbar 载体不用 XcPageTitle 样式挂载）。
+     磨砂形态在 activity_pikpak_web_login_old.xml（pikpak_top_bar 在老布局为同 id 同类型、无亮面）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -6,23 +9,25 @@
     android:orientation="vertical">
 
     <LinearLayout
+        android:id="@+id/pikpak_top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/xc_bar_face_top"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="4dp"
-        android:paddingTop="40dp"
-        android:paddingRight="16dp"
-        android:paddingBottom="8dp">
+        android:paddingLeft="6dp"
+        android:paddingTop="3dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="9dp">
 
         <TextView
             android:id="@+id/btn_pikpak_web_close"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:gravity="center"
             android:text="✕"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="20sp" />
+            android:textColor="#191A1D"
+            android:textSize="19sp" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -34,18 +39,18 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="PikPak 网页登录"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="17sp"
+                android:textColor="#191A1D"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_pikpak_web_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="1dp"
                 android:text="请在下方页面完成登录（账号密码 / 滑块验证）"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textSize="12sp" />
+                android:textColor="#8B8E94"
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 

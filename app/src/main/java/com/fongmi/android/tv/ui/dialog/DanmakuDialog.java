@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import com.fongmi.android.tv.R;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.view.LayoutInflater;
@@ -63,7 +65,10 @@ public final class DanmakuDialog extends BaseBottomSheetDialog implements Danmak
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogDanmakuBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogDanmakuBinding.inflate(inflater, container, false) : DialogDanmakuBinding.bind(inflater.inflate(R.layout.dialog_danmaku_old, container, false));
+        // 底部表框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
+        return binding;
     }
 
     @Override

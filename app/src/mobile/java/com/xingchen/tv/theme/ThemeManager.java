@@ -34,6 +34,11 @@ public class ThemeManager {
             new java.util.WeakHashMap<>();
     // 连上一张都没有时的深色占位（深蓝黑，与阅读底色同族）。
     private static final int PLACEHOLDER_COLOR = 0xFF0E1622;
+    // 素白皮的窗口底（B10 开屏配套，2026-11-24）：清冷白 #FCFCFD，与素白开屏底、
+    // 素白首页首帧底（xc_home_page_bg 头段）同色——素白链首帧不许落深色占位
+    // 闪黑，也不贴磨砂的壁纸图（素白定案不用壁纸）。仅普通支用：海阔/音乐
+    // 类名分流支排在它之前判定（见 applyCachedNow），三域首帧不吃此色。
+    private static final int SUBAI_WINDOW_COLOR = 0xFFFCFCFD;
 
     private static ThemeManager instance;
     private XingChenTheme theme;
@@ -63,6 +68,10 @@ public class ThemeManager {
 
     public static void init(Application app) {
         get().theme = XingChenTheme.load(app);
+        // 开屏入口按已存皮对齐（B10）：治「升级前已是素白皮、别名仍是清单默认
+        // 关闭」这一存量错位——进程起来先把入口启停态与皮对齐，下一次冷启的
+        // 静态首帧即是当前皮那套。状态已对齐时本调用零写入。
+        get().syncSplashEntry(app);
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity a, Bundle b) {}
             @Override public void onActivityStarted(Activity a) {}
@@ -107,6 +116,61 @@ public class ThemeManager {
         this.theme = theme;
     }
 
+    // 开屏桌面入口的组件名：磨砂入口＝SplashActivity 本体（清单默认启用、
+    // 现行条目未动）；素白入口＝清单里默认关闭的别名（指向 SplashSubaiActivity）。
+    private static final String SPLASH_SUBAI_ENTRY =
+            "com.fongmi.android.tv.ui.activity.SplashSubaiEntry";
+
+    /**
+     * 按当前皮启停两条开屏桌面入口（B10 开屏配套）：清单主题静态，系统静态
+     * 首帧只能靠「哪条入口在位」选皮，运行时代码改底够不到那一帧。
+     * 顺序写死：先启用目标入口、再停用另一条——任一瞬间至少一条 LAUNCHER
+     * 入口在位，桌面图标不消失；两边都带 DONT_KILL_APP，切入口不杀进程。
+     * 状态已与当前皮一致时零写入（init 每次进程启动调用本法即靠此条免扰动）。
+     * 调用点只有 init 一处，且只许在那里调（181 切皮闪退订正）：本法必停用
+     * 其中一条入口，而运行中的任务根组件正是启动时在位的那条——进程活着
+     * 时停用它，系统核验任务根失效即拆栈落桌面，DONT_KILL_APP 只保进程、
+     * 不保任务。init 跑在 App.onCreate、本进程尚无任务建立，停用谁都不碰
+     * 在跑的任务；切皮页 setSkin 只落盘，入口对齐一律等下次冷启在此完成。
+     */
+    public void syncSplashEntry(android.content.Context ctx) {
+        if (theme == null) theme = XingChenTheme.load(ctx);
+        boolean subai = theme.isSubai();
+        android.content.pm.PackageManager pm = ctx.getPackageManager();
+        android.content.ComponentName moshaEntry = new android.content.ComponentName(
+                ctx, com.fongmi.android.tv.ui.activity.SplashActivity.class);
+        android.content.ComponentName subaiEntry = new android.content.ComponentName(
+                ctx.getPackageName(), SPLASH_SUBAI_ENTRY);
+        boolean moshaOn = isEntryEnabled(pm, moshaEntry, true);
+        boolean subaiOn = isEntryEnabled(pm, subaiEntry, false);
+        if (subai == subaiOn && subai != moshaOn) return;
+        if (subai) {
+            pm.setComponentEnabledSetting(subaiEntry,
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(moshaEntry,
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+        } else {
+            pm.setComponentEnabledSetting(moshaEntry,
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(subaiEntry,
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+        }
+        flog("syncSplashEntry: subai=" + subai);
+    }
+
+    // 组件当前有效启停：显式 ENABLED 算启；DEFAULT 回落清单默认（入参）。
+    private boolean isEntryEnabled(android.content.pm.PackageManager pm,
+                                   android.content.ComponentName entry, boolean manifestDefault) {
+        int state = pm.getComponentEnabledSetting(entry);
+        if (state == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return true;
+        if (state == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) return manifestDefault;
+        return false;
+    }
+
     public void apply(Activity activity) {
         // 第一贴（同步）：命中缓存或有上一张图时先把窗口底贴上，不等 post。
         // 以前只靠 post 的异步一贴，那次失败被吞掉首页就持久黑；
@@ -148,7 +212,7 @@ public class ThemeManager {
             activity.getWindow().setBackgroundDrawable(
                     new android.graphics.drawable.ColorDrawable(color));
             sBgTouched.put(activity.getWindow(), Boolean.TRUE);
-        } catch (Exception ignored) {}
+        } catch (Exception e) { flog("ERROR setWindowColor failed: " + e); }
     }
 
     // 同步贴（apply 第一贴）：全类页面都在这一贴把窗口底落到定案值，不许等 post 的 doApply。
@@ -160,10 +224,18 @@ public class ThemeManager {
         if (isHkPage(activity)) {
             try {
                 setWindowColorNow(activity, activity.getColor(com.fongmi.android.tv.R.color.hk_status_bar));
-            } catch (Exception ignored) {}
+            } catch (Exception e) { flog("ERROR applyCachedNow hk color failed: " + e); }
             return;
         }
         if (theme == null) theme = XingChenTheme.load(activity);
+        // 素白支（B10，判定顺序死守：海阔支、音乐支在上先判，本支只落普通页）：
+        // 素白定案不用壁纸，窗口同步首帧直接落清冷白 #FCFCFD——与素白开屏底、
+        // 首页首帧页面底同色衔接，不许先贴一张深色壁纸/占位再变白（闪黑根）。
+        // 本支只管同步第一贴；异步 doApply 的最终窗口底口径本批未动。
+        if (theme.isSubai()) {
+            setWindowColorNow(activity, SUBAI_WINDOW_COLOR);
+            return;
+        }
         android.graphics.drawable.Drawable dw = null;
         boolean fromCache = false;
         if (currentCacheKey().equals(sCachedKey)) {
@@ -179,9 +251,9 @@ public class ThemeManager {
             if (fromCache) sAppliedKeyByWindow.put(activity.getWindow(), currentCacheKey());
             flog("applyCachedNow: sync-pasted for " + activity.getClass().getSimpleName());
         } else if (!sBgTouched.containsKey(activity.getWindow())) {
-            // 真图还没解出来：先同步落深色占位（与 doApply 兜底同色），不许让主题
+            // 真图还没解出来：先同步落占位（与 doApply 兜底同色），不许让主题
             // 起始底留在首帧上；doApply 解出真图后按既有口径换上。
-            setWindowColorNow(activity, PLACEHOLDER_COLOR);
+            setWindowColorNow(activity, placeholderColor());
             flog("applyCachedNow: placeholder for " + activity.getClass().getSimpleName());
         }
     }
@@ -207,11 +279,17 @@ public class ThemeManager {
         return null;
     }
 
-    // 兜底：上一张也没有就落深色占位，绝不落透明（透明＝黑）。
+    // 占位色按皮分：磨砂深蓝黑 #0E1622（现行值一字未动）；素白清冷白 #FCFCFD
+    // （B10：素白链无图可贴时也不许落深色闪黑）。
+    private int placeholderColor() {
+        return theme != null && theme.isSubai() ? SUBAI_WINDOW_COLOR : PLACEHOLDER_COLOR;
+    }
+
+    // 兜底：上一张也没有就落占位色，绝不落透明（透明＝黑）。
     private android.graphics.drawable.Drawable fallbackDrawable(Activity activity) {
         android.graphics.drawable.Drawable dw = freshDrawableFromLast(activity);
         if (dw != null) return dw;
-        return new android.graphics.drawable.ColorDrawable(PLACEHOLDER_COLOR);
+        return new android.graphics.drawable.ColorDrawable(placeholderColor());
     }
 
     private String currentCacheKey() {
@@ -225,16 +303,12 @@ public class ThemeManager {
             try {
                 java.io.File f = new java.io.File(value);
                 if (f.exists()) cacheKey += ":" + f.lastModified();
-            } catch (Exception e) {}
+            } catch (Exception e) { /* 取不到 mtime 就用不带时间戳的键：只影响缓存命中、不影响正确性，明确忽略 */ }
         }
         return cacheKey;
     }
 
     private void doApply(Activity activity) {
-        doApply(activity, false);
-    }
-
-    private void doApply(Activity activity, boolean isRetry) {
         try {
             flog("doApply: activity=" + activity.getClass().getSimpleName());
             // 海阔浅色页（列表页/搜索页/聚合页/规则搜索页）不跟主 App 主题走：不铺星辰壁纸，
@@ -245,14 +319,22 @@ public class ThemeManager {
                     activity.getWindow().setBackgroundDrawable(
                             new android.graphics.drawable.ColorDrawable(activity.getColor(com.fongmi.android.tv.R.color.hk_status_bar)));
                     sBgTouched.put(activity.getWindow(), Boolean.TRUE);
-                } catch (Exception ignored) {}
+                } catch (Exception e) { flog("ERROR doApply hk bg failed: " + e); }
                 return;
             }
             if (theme == null) theme = XingChenTheme.load(activity);
             android.graphics.drawable.Drawable dw = obtainWallpaper(activity);
             boolean real = dw != null;
             // 真图拿不到也绝不落透明黑：上一张优先，没有就深色占位。
-            if (!real) dw = fallbackDrawable(activity);
+            if (!real) {
+                dw = fallbackDrawable(activity);
+                // MISS 的解码（采样＋解码＋模糊）搬后台线程（2026-11-22 结构账
+                // 件3）：本贴先行落兜底，解完由 decodeWallpaperAsync 的完成回调
+                // 回主线程经 setWindowBackgroundWithFade 换上真图；解码不再在
+                // 主线程同步跑全尺寸图。纯色型无解码可搬，decodeWallpaperAsync
+                // 内部直接跳过。
+                decodeWallpaperAsync(activity);
+            }
             flog("doApply: setting window background, real=" + real);
             try {
                 // 真图时图源键就是当前缓存键（命中缓存或刚按此键解码入缓存）；
@@ -262,20 +344,9 @@ public class ThemeManager {
                 Log.e(TAG, "setting window background failed", e);
                 flog("ERROR setting window bg: " + e);
             }
-            if (!real && !isRetry) {
-                // 已落兜底，再约一次延迟重试；下一次 onActivityResumed 也会再走 apply。
-                try {
-                    activity.getWindow().getDecorView().postDelayed(new Runnable() {
-                        @Override public void run() {
-                            if (!activity.isFinishing() && !activity.isDestroyed()) doApply(activity, true);
-                        }
-                    }, 1500);
-                    flog("doApply: wallpaper missing, retry scheduled");
-                } catch (Exception e) {
-                    Log.e(TAG, "schedule wallpaper retry failed", e);
-                    flog("ERROR schedule retry: " + e);
-                }
-            }
+            // 真图缺失时先落兜底图收口，不约延迟重试盖症状（2026-11-21
+            // 扫查摘除）：解码在飞时由其完成回调换上真图；解码失败则由
+            // 下一次 onActivityResumed 的 apply 按生命周期正路重新落真图。
             try {
                 android.view.View decor = activity.getWindow().getDecorView();
                 flog("DIAG DecorView: class=" + decor.getClass().getSimpleName() + ", bg=" + bgDesc(decor.getBackground()));
@@ -355,13 +426,14 @@ public class ThemeManager {
         if (sourceKey != null) sAppliedKeyByWindow.put(window, sourceKey);
     }
 
-    // 拿到真壁纸时返回一份本窗口独立的 Drawable，并把图源存进缓存/上一张；
-    // 拿不到（解码失败等）返回 null，由 doApply 落兜底并约重试。
+    // 同步可得的真壁纸：命中缓存直接现取一份本窗口独立的 Drawable；纯色型
+    // 无解码、同步解析入缓存。MISS 且要解码（文件/内置）时同步只回 null——
+    // 解码已搬后台（decodeWallpaperAsync），doApply 先行落兜底、解完再换真图，
+    // 主线程不再同步跑解码（全尺寸 decodeFile 是 89MB 事故与进页卡顿的根）。
     private android.graphics.drawable.Drawable obtainWallpaper(Activity activity) {
         try {
             String type = theme.wallpaperType;
             String value = theme.wallpaperValue;
-            boolean blur = theme.wallpaperBlur;
             String cacheKey = currentCacheKey();
             // Check cache first - avoids re-decoding on every page switch (black flash fix)
             if (cacheKey.equals(sCachedKey)) {
@@ -371,8 +443,6 @@ public class ThemeManager {
                     return hit;
                 }
             }
-            flog("obtainWallpaper: cache MISS for " + cacheKey + ", decoding...");
-            flog("obtainWallpaper: type=" + type + ", value=" + value);
             if (XingChenTheme.WP_COLOR.equals(type)) {
                 try {
                     int color = android.graphics.Color.parseColor(value);
@@ -382,67 +452,152 @@ public class ThemeManager {
                     flog("ERROR color parse: " + e);
                     return null;
                 }
-            } else if (XingChenTheme.WP_LOCAL.equals(type) || XingChenTheme.WP_URL.equals(type)) {
-                try {
-                    android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(value);
-                    if (bm != null) {
-                        flog("obtainWallpaper: file bitmap loaded, " + bm.getWidth() + "x" + bm.getHeight());
-                        if (blur) bm = WallpaperBlur.blurredWallpaper(bm);
-                        cacheBitmap(cacheKey, bm);
-                        return freshDrawableFromCache(activity);
-                    } else {
-                        flog("obtainWallpaper: file decode failed, fallback to builtin");
-                    }
-                } catch (Exception e) {
-                    flog("ERROR file decode: " + e);
-                }
             }
-            boolean preBlurred = blur && "shanjian".equals(value);
-            int id = getBuiltinRes(activity, value, blur);
-            flog("obtainWallpaper: builtin id=" + id);
-            if (id != 0) {
-                try {
-                    // Decode with sampling to avoid 89MB full-size bitmap (black flash fix)
-                    android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
-                    opts.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeResource(activity.getResources(), id, opts);
-                    int screenW = activity.getResources().getDisplayMetrics().widthPixels;
-                    int screenH = activity.getResources().getDisplayMetrics().heightPixels;
-                    int sample = 1;
-                    while ((opts.outWidth / sample) > screenW * 2 || (opts.outHeight / sample) > screenH * 2) {
-                        sample *= 2;
-                    }
-                    opts.inJustDecodeBounds = false;
-                    opts.inSampleSize = sample;
-                    flog("obtainWallpaper: decoding with sample=" + sample + " for " + opts.outWidth + "x" + opts.outHeight);
-                    android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeResource(activity.getResources(), id, opts);
-                    if (bm != null) {
-                        if (blur && !preBlurred) bm = WallpaperBlur.blurredWallpaper(bm);
-                        flog("obtainWallpaper: builtin bitmap decoded, " + bm.getWidth() + "x" + bm.getHeight() + ", caching");
-                        cacheBitmap(cacheKey, bm);
-                        return freshDrawableFromCache(activity);
-                    }
-                } catch (Exception e) {
-                    flog("ERROR builtin decode: " + e);
-                }
-                android.graphics.drawable.Drawable fallback = activity.getResources().getDrawable(id, null);
-                if (fallback != null) {
-                    android.graphics.Bitmap fbm = drawableToBitmap(activity, fallback);
-                    if (fbm != null) {
-                        if (blur && !preBlurred) fbm = WallpaperBlur.blurredWallpaper(fbm);
-                        cacheBitmap(cacheKey, fbm);
-                        return freshDrawableFromCache(activity);
-                    }
-                    // 转不成位图就直接用这一份（不进缓存），也好过落黑。
-                    return fallback;
-                }
-            }
+            flog("obtainWallpaper: cache MISS for " + cacheKey + ", decode offloaded to background");
             return null;
         } catch (Exception e) {
             Log.e(TAG, "obtainWallpaper failed", e);
             flog("ERROR obtainWallpaper: " + e);
             return null;
         }
+    }
+
+    // 正在后台解码的缓存键：同一键只许一趟在飞，重复 resume 不重复起解码。
+    private static String sDecodingKey;
+
+    // MISS 解码调度：把采样＋解码＋模糊整段搬到后台线程，完成回主线程换图。
+    private void decodeWallpaperAsync(final Activity activity) {
+        if (theme == null) return;
+        final String type = theme.wallpaperType;
+        // 纯色型没有解码这一步（obtainWallpaper 同步已处理），不进后台。
+        if (XingChenTheme.WP_COLOR.equals(type)) return;
+        final String value = theme.wallpaperValue;
+        final boolean blur = theme.wallpaperBlur;
+        final String cacheKey = currentCacheKey();
+        synchronized (ThemeManager.class) {
+            if (cacheKey.equals(sDecodingKey)) return;
+            sDecodingKey = cacheKey;
+        }
+        com.fongmi.android.tv.utils.Task.execute(new Runnable() {
+            @Override public void run() {
+                final android.graphics.drawable.Drawable direct =
+                        decodeWallpaper(activity, type, value, blur, cacheKey);
+                com.fongmi.android.tv.App.post(new Runnable() {
+                    @Override public void run() {
+                        synchronized (ThemeManager.class) {
+                            if (cacheKey.equals(sDecodingKey)) sDecodingKey = null;
+                        }
+                        applyDecodedWallpaper(activity, cacheKey, direct);
+                    }
+                });
+            }
+        });
+    }
+
+    // 后台解码完成回主线程换图：解码期间主题已换（键对不上）就不贴——解出的
+    // 图只留在单槽缓存里，对不上当前键下次自然 MISS 重解；贴法走既有
+    // setWindowBackgroundWithFade（同图不淡变登记在真图键对位后才发生）。
+    private void applyDecodedWallpaper(Activity from, String cacheKey, android.graphics.drawable.Drawable direct) {
+        try {
+            if (!cacheKey.equals(currentCacheKey())) return;
+            Activity fg = currentActivity;
+            if (direct != null) {
+                // 直出图（内置图转不成位图的兜底 Drawable）只有一个实例，
+                // 只许贴一个窗口：给当前前台页，没有前台登记就给触发页。
+                applyDecodedTo(fg != null ? fg : from, cacheKey, direct);
+                return;
+            }
+            // 缓存图每窗口现取一份新 Drawable（位图共享、Drawable 不共享），
+            // 触发页与当前前台页都可贴。
+            applyDecodedTo(from, cacheKey, null);
+            if (fg != null && fg != from) applyDecodedTo(fg, cacheKey, null);
+        } catch (Exception e) { flog("ERROR applyDecodedWallpaper: " + e); }
+    }
+
+    private void applyDecodedTo(Activity activity, String cacheKey, android.graphics.drawable.Drawable direct) {
+        if (activity == null) return;
+        // 海阔页自带底、doApply 本就不落主壁纸，这趟完成回调同样不贴。
+        if (isHkPage(activity)) return;
+        android.graphics.drawable.Drawable dw = direct != null ? direct : freshDrawableFromCache(activity);
+        if (dw == null) return;
+        setWindowBackgroundWithFade(activity, dw, cacheKey);
+    }
+
+    // MISS 解码本体（只在后台线程跑）：文件支与内置支的采样、解码、模糊全在
+    // 这里。解出的位图进缓存后返回 null（回主线程按缓存现取 Drawable）；只有
+    // 内置图转不成位图时才直出 Drawable 本体（不进缓存，与旧同步形同口径）。
+    // 解码失败返回 null：兜底已先行落下，不在此重试。
+    private android.graphics.drawable.Drawable decodeWallpaper(Activity activity, String type, String value, boolean blur, String cacheKey) {
+        if (XingChenTheme.WP_LOCAL.equals(type) || XingChenTheme.WP_URL.equals(type)) {
+            try {
+                // 本地支补采样（2026-11-22）：照同文件内置支正形——先
+                // inJustDecodeBounds 量尺寸、inSampleSize 压到 ≤2× 屏幕再解，
+                // 不再无采样全尺寸 decodeFile。
+                android.graphics.BitmapFactory.Options fopts = new android.graphics.BitmapFactory.Options();
+                fopts.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeFile(value, fopts);
+                int fscreenW = activity.getResources().getDisplayMetrics().widthPixels;
+                int fscreenH = activity.getResources().getDisplayMetrics().heightPixels;
+                int fsample = 1;
+                while ((fopts.outWidth / fsample) > fscreenW * 2 || (fopts.outHeight / fsample) > fscreenH * 2) {
+                    fsample *= 2;
+                }
+                fopts.inJustDecodeBounds = false;
+                fopts.inSampleSize = fsample;
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(value, fopts);
+                if (bm != null) {
+                    flog("obtainWallpaper: file bitmap loaded, " + bm.getWidth() + "x" + bm.getHeight());
+                    if (blur) bm = WallpaperBlur.blurredWallpaper(bm);
+                    cacheBitmap(cacheKey, bm);
+                    return null;
+                } else {
+                    flog("obtainWallpaper: file decode failed, fallback to builtin");
+                }
+            } catch (Exception e) {
+                flog("ERROR file decode: " + e);
+            }
+        }
+        boolean preBlurred = blur && "shanjian".equals(value);
+        int id = getBuiltinRes(activity, value, blur);
+        flog("obtainWallpaper: builtin id=" + id);
+        if (id != 0) {
+            try {
+                // Decode with sampling to avoid 89MB full-size bitmap (black flash fix)
+                android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+                opts.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeResource(activity.getResources(), id, opts);
+                int screenW = activity.getResources().getDisplayMetrics().widthPixels;
+                int screenH = activity.getResources().getDisplayMetrics().heightPixels;
+                int sample = 1;
+                while ((opts.outWidth / sample) > screenW * 2 || (opts.outHeight / sample) > screenH * 2) {
+                    sample *= 2;
+                }
+                opts.inJustDecodeBounds = false;
+                opts.inSampleSize = sample;
+                flog("obtainWallpaper: decoding with sample=" + sample + " for " + opts.outWidth + "x" + opts.outHeight);
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeResource(activity.getResources(), id, opts);
+                if (bm != null) {
+                    if (blur && !preBlurred) bm = WallpaperBlur.blurredWallpaper(bm);
+                    flog("obtainWallpaper: builtin bitmap decoded, " + bm.getWidth() + "x" + bm.getHeight() + ", caching");
+                    cacheBitmap(cacheKey, bm);
+                    return null;
+                }
+            } catch (Exception e) {
+                flog("ERROR builtin decode: " + e);
+            }
+            android.graphics.drawable.Drawable fallback = activity.getResources().getDrawable(id, null);
+            if (fallback != null) {
+                android.graphics.Bitmap fbm = drawableToBitmap(activity, fallback);
+                if (fbm != null) {
+                    if (blur && !preBlurred) fbm = WallpaperBlur.blurredWallpaper(fbm);
+                    cacheBitmap(cacheKey, fbm);
+                    return null;
+                }
+                // 转不成位图就直接用这一份（不进缓存），也好过落黑。
+                return fallback;
+            }
+        }
+        return null;
     }
 
     private void cacheBitmap(String key, android.graphics.Bitmap bm) {
@@ -505,7 +660,7 @@ public class ThemeManager {
                             vg.setBackgroundColor(0x00000000);
                             flog("makeTransparent: cleared root bg in " + cls);
                         }
-                    } catch (Exception e) {}
+                    } catch (Exception e) { flog("makeTransparent: child bg clear failed: " + e); }
                     // Only go one level deep, do not touch nested cards
                 }
             }

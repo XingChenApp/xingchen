@@ -110,6 +110,7 @@ public class DanmakuApi {
                 try {
                     arrayFrom(response.body().string()).stream().findFirst().ifPresent(item -> App.post(() -> found.accept(item)));
                 } catch (Exception ignored) {
+                    android.util.Log.e(TAG, "search response parse failed name=" + name + " episode=" + episode, ignored);
                 }
             }
         });

@@ -97,6 +97,7 @@ final class MpvCacheTimeState {
             if (!Double.isFinite(seconds) || seconds < 0 || seconds > Integer.MAX_VALUE) return null;
             return (int) Math.round(seconds);
         } catch (NumberFormatException ignored) {
+            // Silent by design: a non-numeric cache-time value is reported as absent (null).
             return null;
         }
     }

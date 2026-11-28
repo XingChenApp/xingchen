@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 角标衬底（统一落码规格 §2）：填充 rgba(20,18,14,.62) #9E14120E、圆角 4dp。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="4dp" />
+    <solid android:color="#9E14120E" />
+</shape>

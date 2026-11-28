@@ -177,6 +177,10 @@ public final class RollingDiagnosticFile implements DiagnosticLogBuffer.Persiste
             exportBytes = report.length();
             return new DiagnosticLogBuffer.Export(stream, exportBytes, header.contains("\"completeness\":\"partial\""), () -> new FileInputStream(report));
         } catch (IOException | RuntimeException error) {
+            // 可忽略：主异常紧接着原样 rethrow，失败信号不丢；这里只是导出失败后的
+            // 临时报告清理，删不掉至多在缓存目录留一个孤儿临时文件，无功能后果。
+            // 且本类就是诊断日志的持久层本身，留痕通道（SpiderDebug→DebugLogStore）
+            // 会回写本类，不能在此处调用，故保留静默。
             try { delete(report); } catch (IOException ignored) {}
             exportLeased.set(false);
             throw error;

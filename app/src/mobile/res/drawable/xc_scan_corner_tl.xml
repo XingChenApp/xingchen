@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 扫码页取景框金角·左上（B 稿 14 节：角标 30dp 见方、臂厚 3.5dp、外角圆弧半径 10dp、
+     主题金 #E9A63B＝稿 gold-btn）。取景框本体由 zxing 库绘制（只有遮罩＋激光线、
+     无边框），四角靠本件覆盖对位：扫描框经 zxing_framing_rect 定为 218dp 见方居中，
+     覆盖框同尺寸居中，四角即与扫描框四角重合。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="30"
+    android:viewportHeight="30">
+    <path
+        android:fillColor="#E9A63B"
+        android:pathData="M0,10 Q0,0 10,0 L30,0 L30,3.5 L10,3.5 Q3.5,3.5 3.5,10 L3.5,30 L0,30 Z" />
+</vector>

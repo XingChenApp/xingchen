@@ -79,6 +79,7 @@ public class LabLogActivity extends AppCompatActivity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
 
         // 顶栏：只留标题（霜条打底）
         LinearLayout nav = new LinearLayout(this);
@@ -86,16 +87,21 @@ public class LabLogActivity extends AppCompatActivity {
         nav.setGravity(Gravity.CENTER_VERTICAL);
         
         nav.setPadding(dp(18), dp(14) + LabSkin.statusBarHeight(this), dp(18), dp(2));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(14), dp(18), dp(2));
+            LabSkin.barTop(nav);
+        }
         TextView title = new TextView(this);
         title.setText(svcName == null ? "运行记录" : svcName);
         title.setTextSize(20);
         title.setTextColor(LabSkin.TEXT_MAIN);
         title.getPaint().setFakeBoldText(true);
+        LabSkin.titleStyle(title);
         nav.addView(title);
         root.addView(nav);
 
         stateLine = new TextView(this);
-        stateLine.setTextSize(14);
+        stateLine.setTextSize(LabSkin.subai() ? 11 : 14);
         
         stateLine.setPadding(dp(18), dp(2), dp(18), dp(8));
         root.addView(stateLine);
@@ -108,11 +114,16 @@ public class LabLogActivity extends AppCompatActivity {
 
         logBox = new LinearLayout(this);
         logBox.setOrientation(LinearLayout.VERTICAL);
-        logBox.setBackground(LabSkin.cardBackground(this, false));
+        logBox.setBackground(LabSkin.subai() ? null : LabSkin.cardBackground(this, false));
         logBox.setPadding(dp(16), dp(14), dp(16), dp(14));
+        if (LabSkin.subai()) {
+            // 素白平铺：摘卡面，行内边距对稿 .logline（左右 20）
+            logBox.setPadding(dp(20), dp(14), dp(20), dp(14));
+        }
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMargins(dp(18), dp(4), dp(18), 0);
+        if (LabSkin.subai()) clp.setMargins(0, dp(4), 0, 0);
         logBox.setLayoutParams(clp);
         wrap.addView(logBox);
 
@@ -169,7 +180,12 @@ public class LabLogActivity extends AppCompatActivity {
     private void refresh() {
         boolean running = LabRunner.isRunning(this, pkgId);
         stateLine.setText(running ? "运行中" : "已停止");
-        stateLine.setTextColor(running ? LabSkin.GREEN : LabSkin.TEXT_DIM);
+        if (LabSkin.subai()) {
+            stateLine.setTextColor(running ? LabSkin.OK_GREEN : LabSkin.INK3);
+            stateLine.getPaint().setFakeBoldText(running);
+        } else {
+            stateLine.setTextColor(running ? LabSkin.GREEN : LabSkin.TEXT_DIM);
+        }
 
         String log = LabRunner.getLog(this, pkgId);
         if (log == null) log = "";
@@ -235,8 +251,8 @@ public class LabLogActivity extends AppCompatActivity {
         if (time != null) {
             TextView tv = new TextView(this);
             tv.setText(time);
-            tv.setTextSize(14);
-            tv.setTextColor(LabSkin.TEXT_DIM);
+            tv.setTextSize(LabSkin.subai() ? 12 : 14);
+            tv.setTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.TEXT_DIM);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             tlp.rightMargin = dp(12);
@@ -245,8 +261,10 @@ public class LabLogActivity extends AppCompatActivity {
         }
         TextView body = new TextView(this);
         body.setText(text);
-        body.setTextSize(15);
-        body.setTextColor(isSystemLine(text) ? LabSkin.TEXT_DIM : LabSkin.TEXT_MAIN);
+        body.setTextSize(LabSkin.subai() ? 13.5f : 15);
+        body.setTextColor(LabSkin.subai()
+                ? (isSystemLine(text) ? LabSkin.INK3 : LabSkin.INK)
+                : (isSystemLine(text) ? LabSkin.TEXT_DIM : LabSkin.TEXT_MAIN));
         body.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         row.addView(body);
         return row;
@@ -271,10 +289,10 @@ public class LabLogActivity extends AppCompatActivity {
     private TextView whiteButton(String text) {
         TextView b = new TextView(this);
         b.setText(text);
-        b.setTextSize(16);
+        b.setTextSize(LabSkin.subai() ? 13.5f : 16);
         b.setGravity(Gravity.CENTER);
         b.setTextColor(LabSkin.TEXT_MAIN);
-        b.setBackground(LabSkin.cardBackground(this, false));
+        b.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.cardBackground(this, false));
         b.setPadding(0, dp(16), 0, dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);

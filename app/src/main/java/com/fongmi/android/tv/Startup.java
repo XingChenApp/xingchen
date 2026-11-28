@@ -37,6 +37,7 @@ public class Startup implements Initializer<Void> {
             // 失败（已安装等）保持 EventBus.getDefault() 惰性自建的原行为。
             EventBus.builder().installDefaultEventBus();
         } catch (Throwable ignored) {
+            android.util.Log.e("Startup", "installDefaultEventBus failed, EventBus lazy default remains in use", ignored);
         }
         XingChenDoh.apply(context);
         XingChenProxy.apply(context);

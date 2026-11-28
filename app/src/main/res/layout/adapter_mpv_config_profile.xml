@@ -18,6 +18,7 @@
     android:paddingBottom="8dp">
 
     <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/icon"
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:background="@drawable/shape_mpv_active_badge"

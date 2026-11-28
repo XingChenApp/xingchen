@@ -1,6 +1,9 @@
 package com.fongmi.android.tv.ui.minibar;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
@@ -15,6 +18,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
@@ -39,9 +43,9 @@ import java.util.Map;
 
 /**
  * 听书迷你条总控（单例，常驻应用级）：
- * 露条范围按页白名单收口（潇洒哥亲定）：音乐条只在音乐首页、听书条只在
- * 阅读页（ReadingShelfActivity），别处一律不挂；槽位仲裁同一时刻只露一条；
- * 「消失＝关闭」三条真关闭路径；暂停超 10 秒自动关；声音绝不能没主。
+ * 听书条只在阅读页（ReadingShelfActivity）露，别处一律不挂（潇洒哥亲定）；
+ * 槽位仲裁同一时刻只露一条；「消失＝关闭」三条真关闭路径；暂停超 10 秒
+ * 自动关；声音绝不能没主。
  *
  * 纯加法：不改任何现有播放逻辑，只在外层包一层条。
  */
@@ -54,6 +58,18 @@ public class ListenMiniBar implements MiniBarPolicy.Actions {
             instance = new ListenMiniBar(ctx.getApplicationContext());
         }
         return instance;
+    }
+
+    /** 条此刻是否正挂在这个 Activity 上（提示侧问落点用：挂条页要给提示让出条带，
+     * 没挂条的页不许跟着抬高）。宿主认 hostRef 本人，条视图认已入树且可见；
+     * hideBar 发起时 hostRef 已先摘，淡出途中报不在场，与「条正在走」一致。 */
+    public static boolean isBarShownFor(Activity activity) {
+        ListenMiniBar self = instance;
+        if (self == null || activity == null) return false;
+        Activity host = self.hostRef == null ? null : self.hostRef.get();
+        return host == activity && self.barView != null
+                && self.barView.getParent() != null
+                && self.barView.getVisibility() == View.VISIBLE;
     }
 
     private final Context app;
@@ -226,8 +242,11 @@ public class ListenMiniBar implements MiniBarPolicy.Actions {
     private synchronized void refreshBar() {
         String visible = policy.visibleId();
         Activity host = currentHost();
-        if (visible == null || host == null || isSessionPage(host, visible)
-                || isListenOffReadingPage(host, visible)) {
+        if (visible == null || host == null) {
+            hideBar();
+            return;
+        }
+        if (isSessionPage(host, visible) || isListenOffReadingPage(host, visible)) {
             hideBar();
             return;
         }

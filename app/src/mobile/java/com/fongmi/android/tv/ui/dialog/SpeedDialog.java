@@ -40,7 +40,10 @@ public class SpeedDialog extends BaseAlertDialog {
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogSpeedBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogSpeedBinding.inflate(getLayoutInflater()) : DialogSpeedBinding.bind(getLayoutInflater().inflate(R.layout.dialog_speed_old, null, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        return binding;
     }
 
     @Override

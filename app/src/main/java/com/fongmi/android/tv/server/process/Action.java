@@ -285,6 +285,7 @@ public class Action implements Process {
         try {
             return Long.parseLong(value);
         } catch (Exception ignored) {
+            // 静默可忽略：数值参数非数字即 0，是该参数的既定缺省语义
             return 0;
         }
     }

@@ -67,7 +67,12 @@ public class MpvConfigProfileAdapter extends RecyclerView.Adapter<MpvConfigProfi
         holder.binding.active.setVisibility(scripts || profile.active ? View.VISIBLE : View.GONE);
         holder.binding.active.setText(scripts
                 ? (disabled ? R.string.setting_disable : R.string.setting_enable) : R.string.mpv_config_in_use);
-        holder.binding.active.setTextColor(Color.parseColor(scripts ? (disabled ? "#6F7378" : "#137333") : "#0B57D0"));
+        // 旧蓝按皮分流（第六轮修复件 3）：素白支改稿面同类行口径的金 #B8862E
+        // （树内素白选中/在用行同值：DanmakuSearchInputDialog 选中行、OneKeySyncDialog 发送卡）；
+        // 磨砂支两值逐值不变（图标 #1A73E8 与布局 tint 同值回写、「在用」字 #0B57D0）。
+        boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        holder.binding.icon.setImageTintList(ColorStateList.valueOf(Color.parseColor(subai ? "#B8862E" : "#1A73E8")));
+        holder.binding.active.setTextColor(Color.parseColor(scripts ? (disabled ? "#6F7378" : "#137333") : (subai ? "#B8862E" : "#0B57D0")));
         holder.binding.active.setBackgroundTintList(scripts
                 ? ColorStateList.valueOf(Color.parseColor(disabled ? "#E8EAED" : "#E6F4EA")) : null);
         holder.binding.root.setBackgroundResource(disabled

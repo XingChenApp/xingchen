@@ -20,8 +20,19 @@ public class LyricsParser {
     private static final Pattern BRACKET_LINE = Pattern.compile("^\\[(\\d+),(\\d+)](.*)$");
     private static final Pattern PAREN_TIME = Pattern.compile("\\((\\d+),(\\d+)(?:,\\d+)?\\)");
     private static final Pattern ANGLE_TIME = Pattern.compile("<(\\d+),(-?\\d+)(?:,-?\\d+)?>");
-    private static final long AUX_TOLERANCE_MS = 800;
+    // jk4 格式判据三正则（与 LyricFormatDetect 同源同式，两处不许漂移；本类在 main 源集、
+    // LyricFormatDetect 在 mobile 源集够不着，故在此另置一份）：a＝LRC 时间戳形（find）、
+    // b＝[键:值] 元数据行（整行 matches）；c 与 BRACKET_LINE 同式、直接复用。
+    private static final Pattern FMT_A = Pattern.compile("\\[(\\d{1,2}):(\\d{1,2})(?:[.:](\\d{1,3}))?(?:-(\\d+))?]");
+    private static final Pattern FMT_B = Pattern.compile("^\\[([A-Za-z]+):([^\\]]*)]$");
+    // jk4.l 内联三正则：行首时间戳形／行首 [毫秒,时长] 形（均 MULTILINE find）、尖括号词时标形（find）
+    private static final Pattern FMT_L_TIME = Pattern.compile("^\\[\\d{1,2}:\\d{1,2}(?:[.:]\\d{1,3})?(?:-\\d+)?]", Pattern.MULTILINE);
+    private static final Pattern FMT_L_BRACKET = Pattern.compile("^\\[\\d+,\\d+]", Pattern.MULTILINE);
+    private static final Pattern FMT_L_ANGLE = Pattern.compile("<\\d+,-?\\d+>");
+    // 辅助行（译/音）挂行容差：与 RichLyrics 同照瓜子 jk4.p 接受门 2000ms（jk4.smali:13871 0x7d0）
+    private static final long AUX_TOLERANCE_MS = 2000;
     private static final List<String> CREDIT_BLOCKED_LABELS = List.of(
+            "词", "曲", "作词", "作曲",
             "企划", "策划", "监制", "制作", "制作人", "出品", "发行", "统筹", "项目", "宣发", "推广", "营销", "文案", "封面", "设计", "摄影", "版权",
             "演唱", "原唱", "翻唱", "歌手", "艺人",
             "编曲", "配器", "和声", "和音", "合音", "伴唱", "配唱", "声乐指导", "音乐总监", "录音", "混音", "母带", "母带工程", "音频编辑", "调音", "缩混",
@@ -66,7 +77,15 @@ public class LyricsParser {
     }
 
     public static boolean hasTimedLine(String text) {
-        return !TextUtils.isEmpty(text) && TIME.matcher(text).find();
+        if (TextUtils.isEmpty(text)) return false;
+        if (TIME.matcher(text).find()) return true;
+        // 括号逐字行头（KRC／QRC／YRC 的 [行首毫秒,时长]）：parseWordLyric 本就
+        // 按 BRACKET_LINE 支路解析这类文本，定时判定必须同认——此前 TIME 只认
+        // [mm:ss] 与 [秒] 两种行头，括号行头恒判无定时，逐字文本在采用门处被丢。
+        for (String raw : text.replace("\r", "").split("\n")) {
+            if (BRACKET_LINE.matcher(raw.trim()).matches()) return true;
+        }
+        return false;
     }
 
     public static String mergeTimedText(String primary, String... auxiliaries) {
@@ -94,7 +113,8 @@ public class LyricsParser {
 
     /** 边车元数据（M-05）：TtmlClient.toEnhancedLrc 在定时行前写一行 {@code @@LYRICMETA …}，
      * 旧解析器无时间标签会直接跳过该行；新解析器把它当作下一行的 songPart／agent／isBG／isDuet。
-     * 格式：{@code @@LYRICMETA part=副歌|agent=A|bg=0|duet=0}（值内竖线已由生产侧替换为空格）。 */
+     * 格式：{@code @@LYRICMETA part=副歌|agent=A|bg=0|duet=0|end=12345}（值内竖线已由生产侧替换为空格；
+     * end 为生产侧 jl7.h 修正后的行尾绝对毫秒，仅 TTML 路写出，旧解析器不识该键自动忽略）。 */
     public static final String META_PREFIX = "@@LYRICMETA ";
 
     private static class Meta {
@@ -102,6 +122,8 @@ public class LyricsParser {
         String agent = "";
         boolean bg;
         boolean duet;
+        long end;
+        boolean hasEnd;
     }
 
     private static Meta parseMetaLine(String line) {
@@ -116,8 +138,49 @@ public class LyricsParser {
             else if ("agent".equals(key)) meta.agent = value;
             else if ("bg".equals(key)) meta.bg = "1".equals(value);
             else if ("duet".equals(key)) meta.duet = "1".equals(value);
+            else if ("end".equals(key)) {
+                meta.end = parseLong(value);
+                meta.hasEnd = true;
+            }
         }
         return meta;
+    }
+
+    /**
+     * 行时长换算（原包 jl7.h 词极值修首尾＋qf8→LyricLine 的 max(尾−首, 0)）：
+     * 词非空时——行首为 0、或首词始落在 (0, 行首) 内，行首改取首词始；
+     * 行尾为 0、或末词尾越过行尾，行尾改取末词尾；时长＝max(尾−首, 0)。
+     * 咱家词偏移相对行首，绝对值＝行首＋偏移（偏移恒 ≥0，故首词始不早于行首，
+     * 行首修正支只在行首为 0 时可达）。end＝0 表示源未给行尾（普通 LRC 只有行首）。
+     */
+    private static long lineDurationMs(long begin, long end, List<LyricsWord> words) {
+        long start = begin;
+        long finish = end;
+        if (words != null && !words.isEmpty()) {
+            long minWordStart = Long.MAX_VALUE;
+            long maxWordEnd = Long.MIN_VALUE;
+            for (LyricsWord word : words) {
+                minWordStart = Math.min(minWordStart, begin + word.getStartOffsetMs());
+                maxWordEnd = Math.max(maxWordEnd, begin + word.getEndOffsetMs());
+            }
+            if (begin == 0 || (minWordStart > 0 && minWordStart < begin)) start = minWordStart;
+            if (end == 0 || maxWordEnd > end) finish = maxWordEnd;
+        }
+        return Math.max(finish - start, 0);
+    }
+
+    /** 定时行构造：LRC 源只给行首（行尾＝0），时长全靠词极值支（无词行恒 0）。 */
+    private static LyricsLine timedLine(long time, Content content) {
+        return timedLine(time, content, false, 0);
+    }
+
+    /** 边车带 end 时（TTML 路）：生产侧已用全词池（含伴唱词）做完 jl7.h 修正，
+     * 行首即修正后行首、end 即修正后行尾，时长直取 max(尾−首, 0)（原包 qf8→LyricLine 口径），
+     * 不再用本行子集词池二次修正。 */
+    private static LyricsLine timedLine(long time, Content content, boolean hasEnd, long end) {
+        LyricsLine line = new LyricsLine(time, content.text, content.words);
+        line.setDurationMs(hasEnd ? Math.max(end - time, 0) : lineDurationMs(time, 0, content.words));
+        return line;
     }
 
     private static void applyMeta(LyricsLine line, Meta meta) {
@@ -148,7 +211,8 @@ public class LyricsParser {
                 continue;
             }
             int before = lines.size();
-            addLine(lines, raw, marks, pending == null ? "" : pending.songPart);
+            addLine(lines, raw, marks, pending == null ? "" : pending.songPart,
+                    pending != null && pending.hasEnd, pending == null ? 0 : pending.end);
             if (pending != null) {
                 for (int i = before; i < lines.size(); i++) applyMeta(lines.get(i), pending);
                 pending = null;
@@ -178,7 +242,7 @@ public class LyricsParser {
         }
         if (!bracket) {
             List<LyricsLine> timed = parseTimed(content);
-            if (!timed.isEmpty()) return timed;
+            if (!timed.isEmpty()) return synthesizeWholeLineWords(mergeSameTimeContinuation(timed));
             // 无任何定时行但有纯文本歌词：按无时间轴整行词出（空态只许真无词时出现）
             return parsePlainFallback(content);
         }
@@ -198,6 +262,8 @@ public class LyricsParser {
                 continue;
             }
             long lineStart = parseLong(lineMatcher.group(1));
+            // 行头第二元即源给的行时长（[行首,时长]），行尾＝行首＋时长
+            long lineEnd = lineStart + parseLong(lineMatcher.group(2));
             String rest = lineMatcher.group(3) == null ? "" : lineMatcher.group(3);
             List<LyricsWord> words = new ArrayList<>();
             StringBuilder textBuilder = new StringBuilder();
@@ -220,17 +286,234 @@ public class LyricsParser {
                 continue;
             }
             LyricsLine created = new LyricsLine(lineStart, lineText, words);
+            created.setDurationMs(lineDurationMs(lineStart, lineEnd, words));
             applyMeta(created, pending);
             pending = null;
             lines.add(created);
         }
         lines.sort(Comparator.comparingLong(LyricsLine::getTimeMs));
         List<LyricsLine> result = compact(lines);
-        if (!result.isEmpty()) return result;
+        if (!result.isEmpty()) return synthesizeWholeLineWords(result);
         // 逐字支路整体产 0 行：同文本再走 plain 定时行解析，仍无定时行再按纯文本整行出
         List<LyricsLine> timed = parseTimed(content);
-        if (!timed.isEmpty()) return timed;
+        if (!timed.isEmpty()) return synthesizeWholeLineWords(mergeSameTimeContinuation(timed));
         return parsePlainFallback(content);
+    }
+
+    /**
+     * 同戳续行直带（原包 jk4.s，jk4.java:916/:1009-1024）：同一 LRC 串内，
+     * 与上一行 timeMs 完全相等的续行不新建行——第二行直写上一行
+     * translation、第三行直写 romanization，第四行起才新建行。这是
+     * 「一行原文＋同戳译文行＋同戳音译行」合并串（网易合并格式等）的
+     * 原包收法；旧形把续行当独立正文行上屏、译文另走最近邻对齐，
+     * 漂移超 2000ms 时整行译文落空。只对无词行生效：带词的同戳行是
+     * 对唱/伴唱组（同刻组语义），不许折。parseTimed 的多标签行与
+     * TTML 转换行（带词）天然不进本支。
+     */
+    private static List<LyricsLine> mergeSameTimeContinuation(List<LyricsLine> lines) {
+        List<LyricsLine> output = new ArrayList<>();
+        LyricsLine lastKept = null;
+        boolean changed = false;
+        for (LyricsLine line : lines) {
+            if (lastKept != null && !line.hasWords() && !lastKept.hasWords()
+                    && line.getTimeMs() == lastKept.getTimeMs() && !line.getText().isEmpty()) {
+                if (lastKept.getTranslation() == null) {
+                    lastKept.setTranslation(line.getText());
+                    changed = true;
+                    continue;
+                }
+                if (lastKept.getRomanization() == null) {
+                    lastKept.setRomanization(line.getText());
+                    changed = true;
+                    continue;
+                }
+            }
+            output.add(line);
+            lastKept = line;
+        }
+        return changed ? output : lines;
+    }
+
+    /**
+     * 整行词合成（原包 jk4.q 后处理，jk4.java:696-697）：全表任一行带词时，
+     * 无词但有文本的行补一只整行词——始＝行首、尾＝max(行首+1,
+     * (下一行行首，无下一行取行首+4000)−80)；咱家词为相对偏移形
+     * （始偏移 0、时长＝尾−行首）。旧形无此合成：混排表里无词行在逐字
+     * 席位只能整行瞬显、与原包整行扫光形态不符。q() 对所有解析支一律
+     * 后处理，本壳在 parseWordLyric 的定时返回点同位接入（parseTimed
+     * 本体不动，视频侧口径不跟着变）。
+     */
+    private static List<LyricsLine> synthesizeWholeLineWords(List<LyricsLine> lines) {
+        boolean anyWords = false;
+        for (LyricsLine line : lines) {
+            if (line.hasWords()) {
+                anyWords = true;
+                break;
+            }
+        }
+        if (!anyWords) return lines;
+        List<LyricsLine> output = new ArrayList<>(lines.size());
+        boolean changed = false;
+        for (int i = 0; i < lines.size(); i++) {
+            LyricsLine line = lines.get(i);
+            if (!line.hasWords() && !line.getText().isEmpty()) {
+                long start = line.getTimeMs();
+                long next = i + 1 < lines.size() ? lines.get(i + 1).getTimeMs() : start + 4000;
+                long end = Math.max(start + 1, next - 80);
+                List<LyricsWord> words = new ArrayList<>();
+                words.add(new LyricsWord(0, end - start, line.getText()));
+                output.add(copyLineWithWords(line, words));
+                changed = true;
+            } else {
+                output.add(line);
+            }
+        }
+        return changed ? output : lines;
+    }
+
+    /** 词表替换用整行拷贝（LyricsLine.words 为终态字段，只能重建）：其余字段逐个搬，不许丢。 */
+    private static LyricsLine copyLineWithWords(LyricsLine line, List<LyricsWord> words) {
+        LyricsLine copy = new LyricsLine(line.getTimeMs(), line.getText(), words);
+        copy.setDurationMs(line.getDurationMs());
+        copy.setSongPart(line.getSongPart());
+        copy.setAgentName(line.getAgentName());
+        copy.setBG(line.isBG());
+        copy.setDuet(line.isDuet());
+        copy.setTranslation(line.getTranslation());
+        copy.setRomanization(line.getRomanization());
+        copy.setTranslationWords(line.getTranslationWords());
+        copy.setRomanizationWords(line.getRomanizationWords());
+        return copy;
+    }
+
+    /**
+     * 五槽整包解析（原包 jk4.r 分发同式：r() 的返回行表就是胜出支的行表，
+     * 不是永远解析 lrc 槽）：TTML 门（与 LyricFormatDetect ① 同判据）过后
+     * 转增强 LRC 解析；yrc 槽逐字解析任一行带词即以 yrc 行表为正文
+     * （jk4.z 同式）、klyric 槽同理；余支解析 lrc 槽。行表为空时照
+     * sq4.w PLAIN 尾支取三槽首个非空白串成行。旧形结算点恒解析 rawLrc：
+     * detect 认出的 YRC/KLYRIC 格式，正文却来自 lrc 行级串——徽标与
+     * 正文两张皮、逐字整支进不来，本轮照 r() 分发改掉。判据与
+     * LyricFormatDetect.detect 同源（槽解析任一行带词），两处不许漂移。
+     */
+    public static List<LyricsLine> parseBundle(String rawLrc, String yrc, String klyric) {
+        return parseBundle(rawLrc, yrc, klyric, false);
+    }
+
+    /**
+     * 带 LRC 先行旗的整包解析（jk4.r 末参 z2 支，smali cond_31–cond_92）：
+     * plainLrcFirst 真时，TTML 门之后、yrc/klyric 之前多一支——lrc 槽
+     * 非空白、trim 后不以 "<?xml"/"<tt " 起头、三判据（¬l 纯文本／¬m 十六
+     * 进制密文／¬i Base64 密文）全过，即以 lrc 槽为正文先行（jk4.t 支）；
+     * t 解析为空落回常序（与 r() 落 cond_92 同）。旗的来源（2026-11-28
+     * 收尾批定性）：原包 x() 末参在播放加载路（PlayerViewModel.loadLyrics
+     * →toLyricPriority→ha→sq4.w）恒为 aq4==LINE_BY_LINE，即用户歌词优先
+     * 级设置；咱家同设置 MusicStore.getLyricPriority，结算点以
+     * lineByLine 传旗（detect 与本函数同旗）。t 的非空判定照
+     * LyricFormatDetect ② 的既定等价用 parseTimed，返回行表照本函数
+     * 其余支同式走 parseWordLyric（与常序尾支解析同一槽、同一解析器，
+     * 本旗只改分发序、不改行形）。
+     */
+    public static List<LyricsLine> parseBundle(String rawLrc, String yrc, String klyric, boolean plainLrcFirst) {
+        if (!TextUtils.isEmpty(rawLrc)) {
+            String trimmed = rawLrc.trim();
+            if (trimmed.startsWith("<?xml") || rawLrc.contains("<tt ")) {
+                String enhanced = TtmlClient.toEnhancedLrc(rawLrc);
+                if (!enhanced.isEmpty()) return parseWordLyric(enhanced);
+            }
+        }
+        if (plainLrcFirst && !TextUtils.isEmpty(rawLrc) && !rawLrc.trim().isEmpty()) {
+            String trimmed = rawLrc.trim();
+            if (!trimmed.startsWith("<?xml") && !trimmed.startsWith("<tt ")
+                    && !isPlainTextLyric(rawLrc) && !isHexCipherText(rawLrc) && !isBase64CipherText(rawLrc)) {
+                if (!parseTimed(rawLrc).isEmpty()) return parseWordLyric(rawLrc);
+            }
+        }
+        if (!TextUtils.isEmpty(yrc)) {
+            List<LyricsLine> fromYrc = parseWordLyric(yrc);
+            if (hasAnyWords(fromYrc)) return fromYrc;
+        }
+        if (!TextUtils.isEmpty(klyric)) {
+            List<LyricsLine> fromKlyric = parseWordLyric(klyric);
+            if (hasAnyWords(fromKlyric)) return fromKlyric;
+        }
+        List<LyricsLine> main = parseWordLyric(rawLrc);
+        if (!main.isEmpty()) return main;
+        String candidate = firstNonBlank(rawLrc, yrc, klyric);
+        if (candidate != null && candidate != rawLrc) return parseWordLyric(candidate);
+        return main;
+    }
+
+    /**
+     * jk4.l 纯文本判据（真＝无时间轴纯文本）：与 LyricFormatDetect.isPlainText
+     * 同式，两处不许漂移。空白假；trim 后以 "<?xml"/"<tt "/"[format:yrc]"/
+     * "[format:qrc]" 起头假；m/i 任一真假；三只时间形正则任一 find 到假；
+     * 余下逐行（trim 后非空行）有一行不全匹配 FMT_B 元数据行式才真。
+     */
+    private static boolean isPlainTextLyric(String s) {
+        if (s == null || s.trim().isEmpty()) return false;
+        String trimmed = s.trim();
+        if (trimmed.startsWith("<?xml") || trimmed.startsWith("<tt ")) return false;
+        if (trimmed.startsWith("[format:yrc]") || trimmed.startsWith("[format:qrc]")) return false;
+        if (isHexCipherText(s)) return false;
+        if (isBase64CipherText(s)) return false;
+        if (FMT_L_TIME.matcher(s).find()) return false;
+        if (FMT_L_BRACKET.matcher(s).find()) return false;
+        if (FMT_L_ANGLE.matcher(s).find()) return false;
+        for (String raw : s.split("\n")) {
+            String line = raw.trim();
+            if (!line.isEmpty() && !FMT_B.matcher(line).matches()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * jk4.m 十六进制密文判据：取前 200 字 trim 后，含 FMT_A／BRACKET_LINE
+     * 任一形（find）即假；全字符 ∈[0-9A-Fa-f] 且长度 >100 才真。
+     * 与 LyricFormatDetect.isHexCipher 同式，两处不许漂移。
+     */
+    private static boolean isHexCipherText(String s) {
+        String head = (s.length() > 200 ? s.substring(0, 200) : s).trim();
+        if (FMT_A.matcher(head).find()) return false;
+        if (BRACKET_LINE.matcher(head).find()) return false;
+        for (int i = 0; i < head.length(); i++) {
+            char c = head.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f'))) return false;
+        }
+        return head.length() > 100;
+    }
+
+    /**
+     * jk4.i Base64 密文判据：取前 200 字 trim 后，含 FMT_A／BRACKET_LINE
+     * 任一形（find）即假；m（对全串）真亦假；全字符 ∈[A-Za-z0-9+/=] 且
+     * 长度 >50 才真。与 LyricFormatDetect.isBase64Cipher 同式，两处不许漂移。
+     */
+    private static boolean isBase64CipherText(String s) {
+        String head = (s.length() > 200 ? s.substring(0, 200) : s).trim();
+        if (FMT_A.matcher(head).find()) return false;
+        if (BRACKET_LINE.matcher(head).find()) return false;
+        if (isHexCipherText(s)) return false;
+        for (int i = 0; i < head.length(); i++) {
+            char c = head.charAt(i);
+            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+                    || c == '+' || c == '/' || c == '=')) return false;
+        }
+        return head.length() > 50;
+    }
+
+    private static boolean hasAnyWords(List<LyricsLine> lines) {
+        if (lines == null) return false;
+        for (LyricsLine line : lines) {
+            if (line != null && line.hasWords()) return true;
+        }
+        return false;
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (!TextUtils.isEmpty(value) && !value.trim().isEmpty()) return value;
+        }
+        return null;
     }
 
     /**
@@ -274,12 +557,35 @@ public class LyricsParser {
                 && lines.get(0).getTimeMs() == lines.get(lines.size() - 1).getTimeMs();
     }
 
+    /** 括号行词的原始三元（归一前）：kind 0＝词前括号（YRC/KLYRIC）、1＝词后括号（QRC）、2＝尖括号（KRC）。 */
+    private static class RawWord {
+        final int kind;
+        final long start;
+        final long duration;
+        final String text;
+
+        RawWord(int kind, long start, long duration, String text) {
+            this.kind = kind;
+            this.start = start;
+            this.duration = duration;
+            this.text = text;
+        }
+    }
+
     /**
      * 一行 [start,dur] 后的词序列，三种词时间形态混扫：
-     * QRC 词在括号前「词(abs,dur)」、YRC 括号在词前「(abs,dur,0)词」、
+     * QRC 词在括号前「词(abs,dur)」、YRC 括号在词前「(值,时长,0)词」、
      * KRC 尖括号在词前「&lt;相对off,dur,0&gt;词」（off 本就是相对行首，不再减行首）。
+     * 词前括号的值相对/绝对两形并存（原包 jk4.z 存原值、jk4.q 后处理归一，
+     * jk4.java:703-722）：先按原值收词，整行收完再归一——词按始排序，
+     * 末词尾 ≤ 行首判相对（全体加行首）、否则绝对；随后逐词单调钳制
+     * （start＝max(max(start,0), 前词尾)、end＝max(end, start+1)）。
+     * 旧形在扫描点直接减行首并钳 0：相对形数据（网易 YRC 本形）整行词
+     * 偏移被钳成全 0、逐字扫光全挤在行首——本轮照 q() 改掉。QRC 词后
+     * 括号恒绝对、KRC 尖括号恒相对，各按本形换算、不进归一判据。
      */
     private static void parseBracketWords(String rest, long lineStart, List<LyricsWord> words, StringBuilder textBuilder) {
+        List<RawWord> raw = new ArrayList<>();
         int i = 0;
         int length = rest.length();
         while (i < length) {
@@ -291,13 +597,13 @@ public class LyricsParser {
                     i++;
                     continue;
                 }
-                long offset = Math.max(0, parseLong(m.group(1)) - lineStart);
+                long start = parseLong(m.group(1));
                 long duration = Math.max(0, parseLong(m.group(2)));
                 int wordStart = m.end();
                 int wordEnd = nextTokenStart(rest, wordStart);
                 String word = rest.substring(wordStart, wordEnd);
                 if (!word.isEmpty()) {
-                    words.add(new LyricsWord(offset, duration, word));
+                    raw.add(new RawWord(0, start, duration, word));
                     textBuilder.append(word);
                 }
                 i = wordEnd;
@@ -314,7 +620,7 @@ public class LyricsParser {
                 int wordEnd = nextTokenStart(rest, wordStart);
                 String word = rest.substring(wordStart, wordEnd);
                 if (!word.isEmpty()) {
-                    words.add(new LyricsWord(offset, duration, word));
+                    raw.add(new RawWord(2, offset, duration, word));
                     textBuilder.append(word);
                 }
                 i = wordEnd;
@@ -341,14 +647,52 @@ public class LyricsParser {
                     i = token + 1;
                     continue;
                 }
-                long offset = Math.max(0, parseLong(m.group(1)) - lineStart);
+                long start = parseLong(m.group(1));
                 long duration = Math.max(0, parseLong(m.group(2)));
                 if (!word.isEmpty()) {
-                    words.add(new LyricsWord(offset, duration, word));
+                    raw.add(new RawWord(1, start, duration, word));
                     textBuilder.append(word);
                 }
                 i = m.end();
             }
+        }
+        buildBracketWords(raw, lineStart, words);
+    }
+
+    /** 收完一行词后的换算：整行全是词前括号形才走 jk4.q 归一，混形逐词按本形换算（保持扫描序）。 */
+    private static void buildBracketWords(List<RawWord> raw, long lineStart, List<LyricsWord> out) {
+        if (raw.isEmpty()) return;
+        boolean allParen = true;
+        for (RawWord word : raw) {
+            if (word.kind != 0) {
+                allParen = false;
+                break;
+            }
+        }
+        if (!allParen) {
+            for (RawWord word : raw) {
+                long offset = word.kind == 2
+                        ? Math.max(0, word.start)
+                        : Math.max(0, word.start - lineStart);
+                out.add(new LyricsWord(offset, word.duration, word.text));
+            }
+            return;
+        }
+        List<RawWord> sorted = new ArrayList<>(raw);
+        sorted.sort(Comparator.comparingLong(word -> word.start));
+        RawWord last = sorted.get(sorted.size() - 1);
+        boolean relative = last.start + last.duration <= lineStart;
+        // 单调钳的 prevEnd 初值＝行首（原包 jk4.q 同式：钳制游标以行首起步，
+        // 首词 start 钳到 ≥lineTimeMs）——初值 0 时绝对形首词早于行首的脏
+        // 数据会出负偏移，原包出 0（2026-11-28 复核收尾）。
+        long prevEnd = lineStart;
+        for (RawWord word : sorted) {
+            long absStart = relative ? lineStart + word.start : word.start;
+            long absEnd = absStart + word.duration;
+            absStart = Math.max(Math.max(absStart, 0), prevEnd);
+            absEnd = Math.max(absEnd, absStart + 1);
+            prevEnd = absEnd;
+            out.add(new LyricsWord(absStart - lineStart, absEnd - absStart, word.text));
         }
     }
 
@@ -422,7 +766,12 @@ public class LyricsParser {
         for (int i = 0; i < lines.size(); i++) {
             LyricsLine line = lines.get(i);
             // M-05 收窄：带 songPart 的行豁免前 4 行身份行丢弃规则。
-            if (i < 4 && line.getTimeMs() <= 10_000 && line.getSongPart().isEmpty()
+            // 时刻界照原包 jk4.j 本体（jk4.java:512：行起 ≤1000ms 且文本
+            // 同含歌名与歌手才丢）：旧界 10_000ms 比原包宽一个量级，
+            // 1–10 秒窗内含歌名歌手的真歌词行会被误杀（2026-11-28 歌词
+            // 整套修复按 j() 收回 1000ms；前 4 行与 songPart 豁免是咱家
+            // 既有收窄、只缩不扩，保留）。
+            if (i < 4 && line.getTimeMs() <= 1_000 && line.getSongPart().isEmpty()
                     && shouldDropIdentityLine(line.getText(), title, artist)) {
                 changed = true;
                 continue;
@@ -460,14 +809,14 @@ public class LyricsParser {
         }
     }
 
-    private static void addLine(List<LyricsLine> lines, String raw, List<Mark> marks, String songPart) {
+    private static void addLine(List<LyricsLine> lines, String raw, List<Mark> marks, String songPart, boolean hasEnd, long end) {
         boolean hasPart = songPart != null && !songPart.isEmpty();
         if (isPrefixTimed(raw, marks)) {
             Content content = parseContent(raw.substring(marks.get(marks.size() - 1).end));
             if (content.text.isEmpty()) return;
             // M-05 收窄：带 songPart 的段落标签行不丢（即使形似制作标签）。
             if (!hasPart && shouldDropCreditLine(content.text)) return;
-            for (Mark mark : marks) lines.add(new LyricsLine(mark.time, content.text, content.words));
+            for (Mark mark : marks) lines.add(timedLine(mark.time, content, hasEnd, end));
             return;
         }
         List<Long> pending = new ArrayList<>();
@@ -481,7 +830,7 @@ public class LyricsParser {
                 pending.clear();
                 continue;
             }
-            for (long time : pending) lines.add(new LyricsLine(time, content.text, content.words));
+            for (long time : pending) lines.add(timedLine(time, content, hasEnd, end));
             pending.clear();
         }
     }

@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.viewbinding.ViewBinding;
 
@@ -36,7 +37,7 @@ public class FolderFragment extends BaseFragment implements FilterListener {
         return fragment;
     }
 
-    private String getKey() {
+    public String getKey() {
         return getArguments().getString("key");
     }
 
@@ -93,6 +94,15 @@ public class FolderFragment extends BaseFragment implements FilterListener {
 
     public Result getResult() {
         return getParentFragment() instanceof VodFragment parent ? parent.getResult() : null;
+    }
+
+    /** 首页取数完成点递交（父 VodFragment 拿到新一发首页结果时调）：按
+     *  身份转给「首页」子页签本体收口。钻进文件夹时栈顶是文件夹子页、
+     *  首页子页签藏在栈底，按 typeId=home 认领，不递错人。 */
+    public void deliverHomeResult(Result result) {
+        for (Fragment fragment : getChildFragmentManager().getFragments()) {
+            if (fragment instanceof TypeFragment child && child.isHomePage()) child.onHomeResult(result);
+        }
     }
 
     public void onRefresh() {

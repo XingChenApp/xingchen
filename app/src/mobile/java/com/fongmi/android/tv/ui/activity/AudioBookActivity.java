@@ -157,6 +157,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         try {
             ListenMiniBar.get(this).pagePaused(MINI_ID);
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.onPause failed", ignored);
         }
     }
 
@@ -166,6 +167,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         try {
             ListenMiniBar.get(this).pageResumed(MINI_ID);
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.onResume failed", ignored);
         }
     }
 
@@ -221,6 +223,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                 try {
                     if (mService != null) player().stop();
                 } catch (Throwable ignored) {
+                    android.util.Log.e("AudioBookActivity", "AudioBookActivity.setupMiniBar failed", ignored);
                 }
             }
 
@@ -237,6 +240,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                             && svc.player().getKey() != null
                             && svc.player().getKey().startsWith("audiobook:");
                 } catch (Throwable t) {
+                    android.util.Log.e("AudioBookActivity", "AudioBookActivity.setupMiniBar failed", t);
                     return false;
                 }
             }
@@ -259,6 +263,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                 try {
                     pos = (int) svc.player().getPosition();
                 } catch (Throwable ignored) {
+                    android.util.Log.e("AudioBookActivity", "AudioBookActivity.setupMiniBar failed", ignored);
                 }
                 saveDetached(ctx.getApplicationContext(), snap, pos);
             }
@@ -269,15 +274,18 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                 try {
                     pos = (int) svc.player().getPosition();
                 } catch (Throwable ignored) {
+                    android.util.Log.e("AudioBookActivity", "AudioBookActivity.setupMiniBar failed", ignored);
                 }
                 saveDetached(ctx.getApplicationContext(), snap, pos);
                 try {
                     svc.player().stop();
                 } catch (Throwable ignored) {
+                    android.util.Log.e("AudioBookActivity", "AudioBookActivity.setupMiniBar failed", ignored);
                 }
                 try {
                     svc.setNavigationCallback(null, navKeyFor(snap));
                 } catch (Throwable ignored) {
+                    android.util.Log.e("AudioBookActivity", "AudioBookActivity.setupMiniBar failed", ignored);
                 }
                 // 真关闭：静态仓显式删（快照 id，不碰已销毁的页）
                 LegadoAudio.remove(sid);
@@ -302,6 +310,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         try {
             ListenMiniBar.get(this).register(miniSession, this);
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.setupMiniBar failed", ignored);
         }
     }
 
@@ -369,7 +378,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         sv.addView(body);
         root.addView(sv);
 
-        // 顶栏：居中标题＋副；右上保留关闭（功能保留，稿未画）
+        // 顶栏：左对齐标题＋副；右上保留关闭（功能保留，稿未画）
         android.widget.FrameLayout topWrap =
                 new android.widget.FrameLayout(this);
         body.addView(topWrap, new android.widget.LinearLayout.LayoutParams(
@@ -378,7 +387,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         android.widget.LinearLayout titles =
                 new android.widget.LinearLayout(this);
         titles.setOrientation(android.widget.LinearLayout.VERTICAL);
-        titles.setGravity(Gravity.CENTER_HORIZONTAL);
+        titles.setGravity(Gravity.START);
         titles.setPadding(dp(20), dp(16), dp(20), 0);
         topWrap.addView(titles, new android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -388,12 +397,12 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         tvTitle.setTextSize(17);
         tvTitle.setTextColor(ReadingSkin.TEXT);
         tvTitle.getPaint().setFakeBoldText(true);
-        tvTitle.setGravity(Gravity.CENTER);
+        tvTitle.setGravity(Gravity.START);
         titles.addView(tvTitle);
         tvChapter = new TextView(this);
         tvChapter.setTextSize(13);
         tvChapter.setTextColor(ReadingSkin.SUB);
-        tvChapter.setGravity(Gravity.CENTER);
+        tvChapter.setGravity(Gravity.START);
         tvChapter.setPadding(0, dp(6), 0, 0);
         titles.addView(tvChapter);
         // 顶栏不设叉：走系统返回（离页转迷你条，关闭走迷你条三路径）
@@ -420,6 +429,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             try {
                 ImgUtil.load(album.title, album.coverUrl, cover, true);
             } catch (Throwable ignored) {
+                android.util.Log.e("AudioBookActivity", "AudioBookActivity.buildUi failed", ignored);
             }
         } else {
             cover.setBackground(coverPlaceholder());
@@ -502,6 +512,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         try {
             btnPlay.setElevation(dp(8));
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.buildUi failed", ignored);
         }
         btnPlay.setOnClickListener(v -> toggle());
         TextView next = ctrlCircle("⏭", dp(60), false);
@@ -637,6 +648,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             try {
                 t.setElevation(dp(8));
             } catch (Throwable ignored) {
+                android.util.Log.e("AudioBookActivity", "AudioBookActivity.ctrlCircle failed", ignored);
             }
         } else {
             t.setTextColor(ReadingSkin.TEXT);
@@ -735,6 +747,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             row = HkHistoryRecorder.findByKey(album.hkHistoryKey);
             if (row == null) row = HkHistoryRecorder.findBySiteAndName(album.hkRule, album.title);
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.toggleAlbumFavorite failed", ignored);
         }
         com.fongmi.android.tv.api.hk.HkFavorite probe = row != null
                 ? com.fongmi.android.tv.api.hk.HkFavoriteStore.fromHistory(row)
@@ -785,6 +798,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             if (rule != null) f.setRuleUrl(rule.getUrl());
             return f;
         } catch (Throwable t) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.toggleAlbumFavorite failed", t);
             return null;
         }
     }
@@ -941,6 +955,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             return c.name.contentEquals(md.title)
                     && album.title.contentEquals(md.artist);
         } catch (Throwable t) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.isLoadedChapter failed", t);
             return false;
         }
     }
@@ -971,6 +986,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
         try {
             if (mService != null) mService.setNavigationCallback(null, playbackKey());
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.unregisterNav failed", ignored);
         }
     }
 
@@ -1090,6 +1106,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                 ListenMiniBar.get(this).updateMeta(MINI_ID, album.title,
                         miniSub());
             } catch (Throwable ignored) {
+                android.util.Log.e("AudioBookActivity", "AudioBookActivity.refreshChapterLabel failed", ignored);
             }
         }
     }
@@ -1115,6 +1132,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                                 .playingChanged(MINI_ID,
                                         player().isPlaying());
                     } catch (Throwable ignored) {
+                        // 静默可忽略：500ms 周期 ticker 内迷你条状态上报，失败下一拍重试，逐拍打日志会刷屏（批G处置）
                     }
                     // 睡眠定时
                     if (sleepAt > 0 && System.currentTimeMillis() >= sleepAt) {
@@ -1138,6 +1156,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                     }
                 }
             } catch (Throwable ignored) {
+                // 静默可忽略：500ms 周期 ticker 整拍失败下一拍重试，进度/状态下一拍自愈，逐拍打日志会刷屏（批G处置）
             }
             handler.postDelayed(this, 500);
         }
@@ -1174,6 +1193,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             HkHistoryRecorder.updateProgress(key, a.title, a.coverUrl,
                     a.hkLine, c.name, c.url, Math.max(0, pos));
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.writeHkHistoryProgress failed", ignored);
         }
     }
 
@@ -1184,6 +1204,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
                         && album.title.equals(r.bookTitle)) return r;
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("AudioBookActivity", "AudioBookActivity.writeHkHistoryProgress failed", ignored);
         }
         return null;
     }
@@ -1246,6 +1267,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             try {
                 if (mService != null) player().stop();
             } catch (Throwable ignored) {
+                android.util.Log.e("AudioBookActivity", "AudioBookActivity.onClose failed", ignored);
             }
             unregisterNav();
         }
@@ -1263,6 +1285,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             try {
                 if (mService != null) player().stop();
             } catch (Throwable ignored) {
+                android.util.Log.e("AudioBookActivity", "AudioBookActivity.onDestroy failed", ignored);
             }
             unregisterNav();
             LegadoAudio.remove(sessionId);
@@ -1279,6 +1302,7 @@ public class AudioBookActivity extends Activity implements ServiceConnection {
             try {
                 unbindService(this);
             } catch (Throwable ignored) {
+                // 静默可忽略：关闭/注销/释放类收尾调用，失败时资源已在释放路上、无后续状态可恢复（批G处置）
             }
             bound = false;
         }

@@ -116,7 +116,14 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return mBinding = FragmentVodBinding.inflate(inflater, container, false);
+        // 两套主题彻底分开（W1）：素白（新样子）＝现行 fragment_vod；磨砂（老样子）＝
+        // fragment_vod_old（38bbe1cab 版＋srcIcon 的 GONE bind 占位）。结构随皮在
+        // HomeActivity 的 structureSkin 戳重建时整页重走本法，不存在同视图混皮。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            return mBinding = FragmentVodBinding.inflate(inflater, container, false);
+        }
+        View root = inflater.inflate(R.layout.fragment_vod_old, container, false);
+        return mBinding = FragmentVodBinding.bind(root);
     }
 
     @Override
@@ -130,6 +137,12 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         showProgress();
         setTitle();
         updateToolbarMenu();
+        applySkin();
+        // 状态栏跟顶栏色（素白）：顶栏面吃掉状态栏占用、连满到屏幕上沿——与搜索/
+        // 历史/收藏同款 barEatsStatusArea。178 前首页只把亮面挂上 AppBarLayout、
+        // 靠它自带 insets 消费，真机没顶上去（他 2026-11-23 12:50 真机点破：搜索、
+        // 历史都加了、首页没加上），本批改走同款机制。磨砂无顶栏面，不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(mBinding.appBar);
         // 首屏自拉兜底：配置已就绪（例如旋转重建、切回首页时 fragment 重建）直接拉首页，
         // 不用等配置事件；冷启动配置尚未就绪时不拉，等成功事件经 HomeActivity 转发而来。
         // 外部导入的本地脚本动态源不在配置 sites 里（只活在 VodConfig 的动态映射中），
@@ -149,6 +162,16 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         mBinding.link.setOnClickListener(this::onLink);
         mBinding.title.setOnClickListener(this::onSite);
         mBinding.title.setOnLongClickListener(this::onSwitchConfig);
+        // 顶栏点击分流（他 2026-11-23 新令，只改素白态）：素白下 srcIcon（播放方标）
+        // 点击改开配置列表（与长按同路 onSwitchConfig），title 点击维持换源；
+        // 磨砂下整套维持现行同绑（点＝换源、长按＝切配置）。长按两态都不动。
+        // 接线只在本法一处，applySkin 等重绘路径不碰监听，分流不会被覆盖。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            mBinding.srcIcon.setOnClickListener(v -> onSwitchConfig(v));
+        } else {
+            mBinding.srcIcon.setOnClickListener(this::onSite);
+        }
+        mBinding.srcIcon.setOnLongClickListener(this::onSwitchConfig);
         mBinding.typeMore.setOnTouchListener(this::onTypeMoreTouch);
         mBinding.typeMore.setOnClickListener(this::onTypeMore);
         mBinding.filter.setOnClickListener(this::onFilter);
@@ -200,16 +223,22 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         if (mWeb != null && mWeb.isVisible()) return;
         // 顺序是承重的：PageAdapter.getCount 直读 mAdapter 的名单，名单
         // 一变、翻页器那边的认知只能靠 notifyDataSetChanged 同步——变更
-        // 与通知之间不许插入任何会触发翻页器装填的调用（setOffscreen-
-        // PageLimit 内部就装填）。128 版把设保留页数插在通知之前，装填
-        // 时查出「记录 0、实际 6」当场崩（他 2026-11-13 23:01 真机栈，
-        // 账 pager-layout-crash-fix 订正节）；通知必须紧跟变更、先行。
+        // 与通知之间不许插入任何会触发翻页器装填的调用。128 版把设保留
+        // 页数插在通知之前，装填时查出「记录 0、实际 6」当场崩（他
+        // 2026-11-13 23:01 真机栈，账 pager-layout-crash-fix 订正节）；
+        // 通知必须紧跟变更、先行。
         mAdapter.addAll(mResult = result);
         notifyPagerAdapter();
-        // 页面常驻归翻页器本职：保留页数覆盖全部分类，滑动时一页不销毁
-        // （与旧 destroyItem 空覆写的常驻效果同），数据增删时框架按本职
-        // 装填/销毁、子视图名单恒与数据一致（2026-11-13 布局结构修）。
-        mBinding.pager.setOffscreenPageLimit(Math.max(1, mAdapter.getItemCount() - 1));
+        deliverHomeResult(result);
+        // 常驻已摘（2026-11-24 存档撑爆修）：此处原按分类数把保留页数
+        // 拉满，全分类页连同各自的子页与已拉数据全程活在子 FM 里，
+        // Activity 停下存档时整包随分类数线性涨——py_聚合一百多分类
+        // 把存档顶到 0.77 兆、超 Binder 事务上限当场崩（05:19:54 真机
+        // 栈 TransactionTooLarge）。照默影视上游形：不设保留页数、用
+        // ViewPager 缺省（当前页 ±1），远页由框架按 destroyItem 本职
+        // 销毁、滑回时重建。当年安卓 9 绘制崩的病灶是 destroyItem 空
+        // 覆写＋每次刷新重建适配器两件，都不在此行、均未复活（病灶
+        // 推演见 PageAdapter 处注释）。
         setFabVisible(0);
         mBinding.typeMore.setVisibility(View.GONE);
         mBinding.type.post(this::updateTypeMoreVisible);
@@ -251,7 +280,6 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     }
 
     private void setTitle() {
-        // Title capsule: "星辰 · 源名" or just "星辰"
         String sourceName = "";
         try {
             if (getHome() != null && !TextUtils.isEmpty(getHome().getName())) {
@@ -260,11 +288,22 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
                 sourceName = getConfig().getName();
             }
         } catch (Exception e) { e.printStackTrace(); }
-        String title = "星辰";
-        if (!TextUtils.isEmpty(sourceName) && !"星辰".equals(sourceName)) {
-            title = "星辰 · " + sourceName;
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白（新样子）：标题只留源名（他 2026-11-23 亲令：星辰两个字不要，源名
+            // 跟星辰不许同列）；源名取不到时才回落「星辰」兜底不空着。
+            // 源图标位（srcIcon）现行恒显播放方标占位：Site 无自带图标字段、
+            // 无现行替换机制可接，字段到位后在此换图（记名，见交卷）。
+            String title = TextUtils.isEmpty(sourceName) ? "星辰" : sourceName;
+            mBinding.title.setText(title);
+        } else {
+            // 磨砂（老样子）：173 版原逻辑（38bbe1cab 版 VodFragment.setTitle）——
+            // 胶囊标题写「星辰 · 源名」，无源名时只写「星辰」。
+            String title = "星辰";
+            if (!TextUtils.isEmpty(sourceName) && !"星辰".equals(sourceName)) {
+                title = "星辰 · " + sourceName;
+            }
+            mBinding.title.setText(title);
         }
-        mBinding.title.setText(title);
     }
 
     private void onTop(View view) {
@@ -562,6 +601,21 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         if (adapter != null) adapter.notifyDataSetChanged();
     }
 
+    // 首页结果递交「首页」子页签收口：首页数据由本碎片统一取数、结果只
+    // 落本碎片的 setAdapter，而子页签把下拉刷新委托给 reloadHome、自己
+    // 不观察本 ViewModel——完成点不在此把结果显式递过去，它那只圈无人
+    // 收、名单也停在旧一发。认领按 getItemPosition 同口径（源 key＋分
+    // 类 isHome），只递已存在的页：子页签尚不存在（首屏装填在途）时无
+    // 递交对象，它创建时走 getVideo 自取 getResult()，两路互补不重叠。
+    private void deliverHomeResult(Result result) {
+        for (Fragment fragment : getChildFragmentManager().getFragments()) {
+            if (!(fragment instanceof FolderFragment folder)) continue;
+            if (!getHome().getKey().equals(folder.getKey())) continue;
+            if (folder.getType() == null || !folder.getType().isHome()) continue;
+            folder.deliverHomeResult(result);
+        }
+    }
+
     public Result getResult() {
         return mResult == null ? new Result() : mResult;
     }
@@ -719,8 +773,10 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
                         Notify.show("已退出快手登录");
                     })
                     .setNegativeButton("取消", null)
-                    .show();
+                    .create();
+            // 定版在 show 之前（W6 补漏 2026-11-24）：原先 .show() 后才 pinCenteredDialog
             pinCenteredDialog(kuaishouDialog);
+            kuaishouDialog.show();
         } else {
             LoginManager.get().loginKuaishou(requireActivity(), new LoginManager.LoginCallback() {
                 @Override
@@ -740,12 +796,15 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         }
     }
 
-    /** 居中框写死（Hm-20）：Material 框默认宽由系统自适应解算、位置会漂，照全 App 居中框口径在代码写死——宽 320dp（下载页居中框同定值）、高自适应、居中。 */
+    /** 居中框写死（Hm-20＋W6 补漏 2026-11-24）：Material 框默认宽由系统自适应解算、位置会漂，照全 App 居中框口径在代码写死——宽 320dp（下载页居中框同定值）；高按终宽实测窗面后写死为该实测值（文案恒定＝短框定高，不再留 WRAP_CONTENT）；居中。调用方须在 show 之前调用。 */
     private void pinCenteredDialog(androidx.appcompat.app.AlertDialog dialog) {
         if (dialog == null || dialog.getWindow() == null) return;
         android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
         lp.width = ResUtil.dp2px(320);
-        lp.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+        android.view.View decor = dialog.getWindow().getDecorView();
+        decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+        lp.height = decor.getMeasuredHeight();
         lp.gravity = android.view.Gravity.CENTER;
         dialog.getWindow().setAttributes(lp);
     }
@@ -781,6 +840,7 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
     @Override
     public void onResume() {
         super.onResume();
+        applySkin();
         if (mWeb != null) mWeb.onResume();
         // 导入待开标记先于签名兜底消费（fix168-pyimport2）：标记是导入方留下的
         // 确定性凭据，指向的正是当前 home 就清标记＋补开；签名兜底管其余情形。
@@ -799,10 +859,36 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
         }
     }
 
+    /** 本页皮面按当前皮（磨砂／素白）重绘：页面底、右下钮组 3 个 FAB（SkinSwap 统一口径），
+     *  以及顶栏胶囊/圆钮背景按态直落——磨砂（老样子）＝173 基线 xc_capsule_glass／
+     *  xc_circle_glass（173 的 SkinSwap.capsule/circle 已不存在，在此直落资源；老布局
+     *  XML 里本就带同值，此处显式重落防同视图残留新皮）；素白（新样子）＝标题无底、
+     *  四钮 xc_home_toolbtn_bg（与现行 fragment_vod.xml 同值）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackgroundFixed(mBinding.getRoot());
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            mBinding.title.setBackground(null);
+            mBinding.btnSearch.setBackgroundResource(R.drawable.xc_home_toolbtn_bg);
+            mBinding.btnFav.setBackgroundResource(R.drawable.xc_home_toolbtn_bg);
+            mBinding.btnHistory.setBackgroundResource(R.drawable.xc_home_toolbtn_bg);
+            mBinding.btnMore.setBackgroundResource(R.drawable.xc_home_toolbtn_bg);
+        } else {
+            mBinding.title.setBackgroundResource(R.drawable.xc_capsule_glass);
+            mBinding.btnSearch.setBackgroundResource(R.drawable.xc_circle_glass);
+            mBinding.btnFav.setBackgroundResource(R.drawable.xc_circle_glass);
+            mBinding.btnHistory.setBackgroundResource(R.drawable.xc_circle_glass);
+            mBinding.btnMore.setBackgroundResource(R.drawable.xc_circle_glass);
+        }
+        com.xingchen.tv.theme.SkinSwap.fabTwin(mBinding.filter);
+        com.xingchen.tv.theme.SkinSwap.fabTwin(mBinding.link);
+        com.xingchen.tv.theme.SkinSwap.fabTwin(mBinding.top);
+    }
+
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
         if (!hidden) {
+            applySkin();
             // hide/show 切回可见时既不重走 initView、onResume 也不重发——待开标记
             // 在这里也要消费，不然停在别的签上导入、切回首页仍不开（fix168-pyimport2）
             openPendingImportIfAny(false);
@@ -1021,12 +1107,44 @@ public class VodFragment extends BaseFragment implements ConfigListener, SiteLis
             return mAdapter.getItemCount();
         }
 
+        // 切源断代（2026-11-21 抠账第二轮第三节钉死）：碎片身份（源 key＋
+        // 分类 id）冻结在 arguments 里，换源链原本没有任何一步摘除旧碎片，
+        // 存活只系于翻页器装填时机——时机一错整套旧页活过换源、继续以旧源
+        // key 发请求。这里按身份判死：源 key 与当前首页对不上、或分类已
+        // 不在新名单里，一律 POSITION_NONE，在 notify 的 dataSetChanged
+        // 里当场销毁，不再靠装填时机。碎片一死，其子 TypeFragment 的
+        // SiteViewModel 随 ViewModelStore 清空走 onCleared：在飞请求被
+        // cancel、迟到结果被代次挡下——旧碎片 VM 的统一作废由此落地，
+        // JS 蜘蛛那种取消不掉的队列任务，迟到结果也只剩投递侧代次这一道，
+        // 正落在此处。名单为空（刷新在途、新数据未落）时同源碎片先留，
+        // 等名单落地那一发 notify 再按实名单判。
+        @Override
+        public int getItemPosition(@NonNull Object object) {
+            if (!(object instanceof FolderFragment fragment)) return POSITION_NONE;
+            if (!getHome().getKey().equals(fragment.getKey())) return POSITION_NONE;
+            com.fongmi.android.tv.bean.Class type = fragment.getType();
+            if (type == null) return POSITION_NONE;
+            if (mAdapter.getItemCount() == 0) return POSITION_UNCHANGED;
+            for (com.fongmi.android.tv.bean.Class item : mAdapter.getItems()) {
+                if (type.getTypeId().equals(item.getTypeId())) return POSITION_UNCHANGED;
+            }
+            return POSITION_NONE;
+        }
+
         // destroyItem 不再覆写成空（2026-11-13 布局结构修）：旧形让翻页器
         // 以为页已销毁、页的视图却永不离场，子视图名单与数据名单永久对
         // 不上——朋友机 127 在安卓 9 上绘制时撞上名单空位整 App 崩，根
         // 就在此。回到 FragmentStatePagerAdapter 本职：销毁走框架事务、
-        // 在装填阶段离场；页面常驻改由 offscreenPageLimit 覆盖全分类来
-        // 承担（setAdapter(Result) 处按分类数设），滑动时不销毁、行为
-        // 与旧形一致，数据增删时子视图随数据同生同灭。
+        // 在装填阶段离场，数据增删时子视图随数据同生同灭。
+        // 2026-11-24 订正：当日「页面常驻改由 offscreenPageLimit 覆盖全
+        // 分类承担」已摘除（存档撑爆，见 setAdapter(Result) 处）。常驻
+        // 摘除后本适配器的销毁面回到框架缺省：装填时超出 ±1 的页走本
+        // destroyItem 销毁、其状态由框架 saveState 留存待滑回重建——与
+        // 127 崩的病灶面逐项对过：①空覆写不在（销毁真离场，子视图名
+        // 单随事务与数据同生同灭，不存在「以为销毁却永不离场」的分
+        // 叉）；②适配器仍是 setRecyclerView 建的那一个、刷新只走
+        // notifyDataSetChanged，全量增删不再被重建压进一帧；③getItem-
+        // Position 的身份判死（切源断代）让 notify 里该死的页当场销
+        // 毁、不靠装填时机。绘制遍历撞空位的条件（名单分叉）不成立。
     }
 }

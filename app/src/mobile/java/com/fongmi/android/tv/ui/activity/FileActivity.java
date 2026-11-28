@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.text.TextUtils;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.MenuItem;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -37,13 +36,20 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
 
     @Override
     protected ViewBinding getBinding() {
-        return mBinding = ActivityFileBinding.inflate(getLayoutInflater());
+        // 两套主题彻底分开（双布局，照 HistoryActivity 模板）：素白＝现行 activity_file
+        // （顶栏亮面＋路径副行）；磨砂＝activity_file_old（改前形态逐字存＋subtitle
+        // GONE 同类型占位）。两布局 id/类型逐个全等，同一 binding 通用。
+        return mBinding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityFileBinding.inflate(getLayoutInflater()) : ActivityFileBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_file_old, null, false));
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／磨砂清底）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(mBinding.getRoot());
     }
 
     @Override
     public void setSupportActionBar(@Nullable Toolbar toolbar) {
         super.setSupportActionBar(toolbar);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         setTitle("");
     }
 
@@ -51,8 +57,22 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
     protected void initView(Bundle savedInstanceState) {
         selectDir = getIntent().getBooleanExtra("select_dir", false);
         setSupportActionBar(mBinding.toolbar);
+        applySkin();
+        // 顶栏配套只限素白（照 HistoryActivity）：根顶垫摘掉、顶栏亮面吃状态栏区；
+        // 磨砂支一字不动（老布局 fits 顶垫本形）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(mBinding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(mBinding.toolbar);
+        }
         setRecyclerView();
+        mBinding.progressLayout.setEmptySubText(getString(com.fongmi.android.tv.R.string.empty_sub_file));
         checkPermission();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySkin();
     }
 
     private void setRecyclerView() {
@@ -84,7 +104,15 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
     private void update(File dir) {
         mBinding.recycler.scrollToPosition(0);
         mAdapter.addAll(this.dir = dir, list(dir), selectDir);
-        mBinding.title.setText(dir.getAbsolutePath());
+        // 顶栏文案按态（B 稿 12）：素白＝标题当前文件夹名＋副行完整路径；
+        // 磨砂＝改前本形（标题只挂完整路径，subtitle 在老布局为 GONE 占位、不写）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            String name = dir.getName();
+            mBinding.title.setText(TextUtils.isEmpty(name) ? dir.getAbsolutePath() : name);
+            mBinding.subtitle.setText(dir.getAbsolutePath());
+        } else {
+            mBinding.title.setText(dir.getAbsolutePath());
+        }
         mBinding.progressLayout.showContent(true, mAdapter.getItemCount());
     }
 
@@ -111,12 +139,6 @@ public class FileActivity extends BaseActivity implements FileAdapter.OnClickLis
         if (dir == null) return;
         setResult(RESULT_OK, new Intent().setData(Uri.fromFile(dir)));
         finish();
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == android.R.id.home) onBackInvoked();
-        return super.onOptionsItemSelected(item);
     }
 
     @Override

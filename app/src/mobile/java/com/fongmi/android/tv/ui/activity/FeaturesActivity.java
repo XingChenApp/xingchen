@@ -34,12 +34,19 @@ public class FeaturesActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityFeaturesBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityFeaturesBinding.inflate(getLayoutInflater()) : ActivityFeaturesBinding.bind(getLayoutInflater().inflate(R.layout.activity_features_old, null, false));
         return binding;
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         refreshAdBlock();
         refreshNode();
         refreshTmdb();
@@ -68,9 +75,15 @@ public class FeaturesActivity extends BaseActivity {
         });
     }
 
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         refreshAdBlock();
         refreshNode();
         refreshTmdb();
@@ -86,7 +99,10 @@ public class FeaturesActivity extends BaseActivity {
 
     private void refreshAdBlock() {
         boolean enabled = AdBlockActivity.isEnabled(this);
-        binding.tvAdblockSub.setText(enabled ? "已启用" : "未启用");
+        // 稿 18 功能页样机（sheng-yu-ye-mian-zhu-ti-she-ji-2 index.html 功能页「去广告」行）：
+        // 素白副行＝「已启用 · N 个关键词」（样机画的就是带关键词数，N 与广告拦截页同一份 Setting 名单）；
+        // 磨砂恢复基线「已启用」原样，不带关键词数。
+        binding.tvAdblockSub.setText(enabled ? (com.xingchen.tv.theme.SkinSwap.isSubai() ? "已启用 · " + AdBlockActivity.getKeywords(this).size() + " 个关键词" : "已启用") : "未启用");
     }
 
     private void refreshNode() {

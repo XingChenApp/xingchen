@@ -160,6 +160,7 @@ public class TtsReadActivity extends Activity
         try {
             ListenMiniBar.get(this).pagePaused(MINI_ID);
         } catch (Throwable ignored) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.onPause failed", ignored);
         }
     }
 
@@ -169,6 +170,7 @@ public class TtsReadActivity extends Activity
         try {
             ListenMiniBar.get(this).pageResumed(MINI_ID);
         } catch (Throwable ignored) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.onResume failed", ignored);
         }
     }
 
@@ -213,6 +215,7 @@ public class TtsReadActivity extends Activity
                 try {
                     if (mService != null) player().stop();
                 } catch (Throwable ignored) {
+                    android.util.Log.e("TtsReadActivity", "TtsReadActivity.setupMiniBar failed", ignored);
                 }
             }
 
@@ -222,12 +225,14 @@ public class TtsReadActivity extends Activity
                 try {
                     if (engine != null) engine.shutdown();
                 } catch (Throwable ignored) {
+                    android.util.Log.e("TtsReadActivity", "TtsReadActivity.setupMiniBar failed", ignored);
                 }
             }
         });
         try {
             ListenMiniBar.get(this).register(miniSession, this);
         } catch (Throwable ignored) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.setupMiniBar failed", ignored);
         }
     }
 
@@ -237,6 +242,7 @@ public class TtsReadActivity extends Activity
                     Math.min(ci, job.chapters.size() - 1));
             return c.name + " · 第" + (si + 1) + "段";
         } catch (Throwable t) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.miniSub failed", t);
             return "";
         }
     }
@@ -282,6 +288,7 @@ public class TtsReadActivity extends Activity
                 String k = svc.player().getKey();
                 return k != null && k.startsWith("tts:");
             } catch (Throwable t) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.keyMatch failed", t);
                 return false;
             }
         }
@@ -290,6 +297,7 @@ public class TtsReadActivity extends Activity
             try {
                 return keyMatch(svc) && svc.player().isPlaying();
             } catch (Throwable t) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.keyMatch failed", t);
                 return false;
             }
         }
@@ -317,6 +325,7 @@ public class TtsReadActivity extends Activity
             try {
                 pos = (int) svc.player().getPosition();
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.isHkJob failed", ignored);
             }
             // 海阔书：进度不落 ReadingStore（不留痕新规，理由见页内 saveProgress）
             if (!isHkJob()) try {
@@ -355,10 +364,12 @@ public class TtsReadActivity extends Activity
             try {
                 svc.player().stop();
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.isHkJob failed", ignored);
             }
             try {
                 svc.setNavigationCallback(null, navKey);
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.isHkJob failed", ignored);
             }
             TtsJob.remove(jobId);
         }
@@ -378,6 +389,7 @@ public class TtsReadActivity extends Activity
                 try {
                     ToastUtil.show(ctx, "朗读任务已失效", Toast.LENGTH_SHORT);
                 } catch (Throwable ignored) {
+                    android.util.Log.e("TtsReadActivity", "TtsReadActivity.isHkJob failed", ignored);
                 }
             }
         }
@@ -692,6 +704,7 @@ public class TtsReadActivity extends Activity
             ListenMiniBar.get(this).updateMeta(MINI_ID, job.bookTitle,
                     miniSub());
         } catch (Throwable ignored) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.refreshLabels failed", ignored);
         }
     }
 
@@ -819,6 +832,7 @@ public class TtsReadActivity extends Activity
                 int y = layout.getLineTop(line) - dp(60);
                 bodyScroll.smoothScrollTo(0, Math.max(0, y));
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.highlightSegment failed", ignored);
             }
         });
     }
@@ -875,6 +889,7 @@ public class TtsReadActivity extends Activity
         try {
             if (mService != null) mService.setNavigationCallback(null, playbackKey());
         } catch (Throwable ignored) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.unregisterNav failed", ignored);
         }
     }
 
@@ -895,6 +910,7 @@ public class TtsReadActivity extends Activity
             ReadingSession.Chapter ch = rs.chapters.get(chapterIndex);
             return NovelReaderActivity.resolveText(rs, ch);
         } catch (Throwable t) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.resolveText failed", t);
             return "";
         }
     }
@@ -1050,6 +1066,7 @@ public class TtsReadActivity extends Activity
             try {
                 if (mService != null) player().pause();
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.onTtsError failed", ignored);
             }
             ToastUtil.show(this, humanMsg + "（点播放可重试）", Toast.LENGTH_LONG);
         });
@@ -1063,6 +1080,7 @@ public class TtsReadActivity extends Activity
             try {
                 engine.shutdown();
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.toggle failed", ignored);
             }
             engine = new TtsEngine(this, job.bookKey(), this::resolveText, this);
             engine.setEngineMode(engineModePref());
@@ -1130,6 +1148,7 @@ public class TtsReadActivity extends Activity
                             try {
                                 engine.shutdown();
                             } catch (Throwable ignored) {
+                                android.util.Log.e("TtsReadActivity", "TtsReadActivity.pickVoice failed", ignored);
                             }
                             engine = new TtsEngine(this, job.bookKey(),
                                     this::resolveText, this);
@@ -1273,6 +1292,7 @@ public class TtsReadActivity extends Activity
                         ListenMiniBar.get(TtsReadActivity.this)
                                 .playingChanged(MINI_ID, player().isPlaying());
                     } catch (Throwable ignored) {
+                        // 静默可忽略：500ms 周期 ticker 内迷你条状态上报，失败下一拍重试，逐拍打日志会刷屏（批G处置）
                     }
                     if (sleepAt > 0 && System.currentTimeMillis() >= sleepAt) {
                         sleepAt = 0;
@@ -1297,6 +1317,7 @@ public class TtsReadActivity extends Activity
                     }
                 }
             } catch (Throwable ignored) {
+                // 静默可忽略：500ms 周期 ticker 整拍失败下一拍重试，进度/状态下一拍自愈，逐拍打日志会刷屏（批G处置）
             }
             handler.postDelayed(this, 500);
         }
@@ -1311,6 +1332,7 @@ public class TtsReadActivity extends Activity
                         && job.bookTitle.equals(r.bookTitle)) return r;
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.fmt failed", ignored);
         }
         return null;
     }
@@ -1361,10 +1383,12 @@ public class TtsReadActivity extends Activity
             try {
                 if (engine != null) engine.shutdown();
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.onClose failed", ignored);
             }
             try {
                 if (mService != null) player().stop();
             } catch (Throwable ignored) {
+                android.util.Log.e("TtsReadActivity", "TtsReadActivity.onClose failed", ignored);
             }
             unregisterNav();
         }
@@ -1401,12 +1425,14 @@ public class TtsReadActivity extends Activity
         try {
             if (engine != null) engine.shutdown();
         } catch (Throwable ignored) {
+            android.util.Log.e("TtsReadActivity", "TtsReadActivity.onDestroy failed", ignored);
         }
         if (closed) unregisterNav();
         if (bound) {
             try {
                 unbindService(this);
             } catch (Throwable ignored) {
+                // 静默可忽略：关闭/注销/释放类收尾调用，失败时资源已在释放路上、无后续状态可恢复（批G处置）
             }
             bound = false;
         }

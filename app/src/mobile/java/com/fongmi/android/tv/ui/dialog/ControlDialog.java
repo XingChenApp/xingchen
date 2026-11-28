@@ -115,7 +115,9 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        binding = DialogControlBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogControlBinding.inflate(inflater, container, false) : DialogControlBinding.bind(inflater.inflate(R.layout.dialog_control_old, container, false));
+        // 底部表框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         scales = Arrays.asList(binding.scale0, binding.scale1, binding.scale2, binding.scale3, binding.scale4);
         speeds = Arrays.asList(binding.speed05, binding.speed075, binding.speed10, binding.speed125, binding.speed15, binding.speed175, binding.speed20, binding.speed25, binding.speed30, binding.speed50);
         return binding;
@@ -136,9 +138,12 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         binding.ending.setText(parent.control.action.ending.getText());
         binding.opening.setText(parent.control.action.opening.getText());
         binding.repeat.setSelected(parent.control.action.repeat.isSelected());
+        chipBold(binding.repeat);
         binding.immersiveAudio.setSelected(PlayerSetting.isImmersiveAudioMode());
+        chipBold(binding.immersiveAudio);
         setImmersiveAudioVisible();
         binding.timer.setSelected(Timer.get().isRunning());
+        chipBold(binding.timer);
         setTrackVisible();
         setTitleVisible();
         setScaleText();
@@ -198,6 +203,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     private void setImmersiveAudio() {
         PlayerSetting.putImmersiveAudioMode(!PlayerSetting.isImmersiveAudioMode());
         binding.immersiveAudio.setSelected(PlayerSetting.isImmersiveAudioMode());
+        chipBold(binding.immersiveAudio);
         if (requireActivity() instanceof Listener) ((Listener) requireActivity()).onImmersiveAudioModeChanged();
     }
 
@@ -213,6 +219,8 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         try {
             return Integer.parseInt(tag.toString());
         } catch (NumberFormatException e) {
+            // 静默可忽略：数值/日期解析失败按既定默认值回退，调用方以默认值继续、无数据丢失（批G处置）
+
             return null;
         }
     }
@@ -223,6 +231,8 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         try {
             return Float.parseFloat(tag.toString());
         } catch (NumberFormatException e) {
+            // 静默可忽略：数值/日期解析失败按既定默认值回退，调用方以默认值继续、无数据丢失（批G处置）
+
             return null;
         }
     }
@@ -250,11 +260,17 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         applySpeed(value);
     }
 
+    /** 选择签字重（金框统一批）：素白＋选中加粗，磨砂支不落（与适配器既有口径同形）。 */
+    private void chipBold(TextView view) {
+        view.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && view.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+    }
+
     private void setSpeedPresets() {
         float speed = player.getSpeed();
         for (TextView view : speeds) {
             Float tag = parseTagFloat(view);
             view.setSelected(tag != null && Math.abs(tag - speed) < 0.01f);
+            chipBold(view);
         }
     }
 
@@ -263,6 +279,7 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         for (int i = 0; i < scales.size(); i++) {
             scales.get(i).setText(scale[i]);
             scales.get(i).setSelected(scales.get(i).getText().equals(current));
+            chipBold(scales.get(i));
         }
     }
 
@@ -275,15 +292,18 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
         binding.parse.setHasFixedSize(true);
         binding.parse.setItemAnimator(null);
         binding.parse.addItemDecoration(new SpaceItemDecoration(8));
-        binding.parse.setAdapter(new ParseAdapter(this, ViewType.DARK));
+        ParseAdapter parseAdapter = new ParseAdapter(this, ViewType.DARK);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) parseAdapter.setSubai(true);
+        binding.parse.setAdapter(parseAdapter);
     }
 
     private void setScale(View view) {
         Integer tag = parseTagInt(view);
         if (tag == null) return;
-        for (TextView textView : scales) textView.setSelected(false);
+        for (TextView textView : scales) { textView.setSelected(false); chipBold(textView); }
         if (requireActivity() instanceof Listener) ((Listener) requireActivity()).onScale(tag);
         view.setSelected(true);
+        chipBold((TextView) view);
     }
 
     private void setEpisodeColumn(int column) {
@@ -294,8 +314,11 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     private void setEpisodeColumn() {
         int column = PlayerSetting.getEpisodeColumn();
         binding.episodeColumn1.setSelected(column == 1);
+        chipBold(binding.episodeColumn1);
         binding.episodeColumn2.setSelected(column == 2);
+        chipBold(binding.episodeColumn2);
         binding.compactEpisodeTitle.setSelected(Setting.isCompactEpisodeTitle());
+        chipBold(binding.compactEpisodeTitle);
         // 读源头可用性（集数≥2＋用户按钮设置），不镜像竖屏行裁定压过的选集按钮显隐
         boolean visible = PlayerButtonSetting.isVisible(PlayerButtonSetting.EPISODES) && isMultiEpisode();
         binding.episodeColumnText.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -305,12 +328,14 @@ public class ControlDialog extends BaseBottomSheetDialog implements ParseAdapter
     private void setCompactEpisodeTitle() {
         Setting.putCompactEpisodeTitle(!Setting.isCompactEpisodeTitle());
         binding.compactEpisodeTitle.setSelected(Setting.isCompactEpisodeTitle());
+        chipBold(binding.compactEpisodeTitle);
         if (requireActivity() instanceof Listener) ((Listener) requireActivity()).onCompactEpisodeTitleChanged();
     }
 
     private void active(View view, TextView target) {
         target.performClick();
         view.setSelected(target.isSelected());
+        chipBold((TextView) view);
     }
 
     private void click(TextView view, TextView target) {

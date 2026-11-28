@@ -23,10 +23,13 @@
         android:scaleType="fitCenter"
         android:visibility="gone" />
 
+    <!-- W3 件7：窗高写死 447dp 后滚动区改权重承接（满形态下恰为原 maxHeight 320dp）：
+         带图形态图区占高时滚动区自动收窄、正文内滚，确认钮不被挤出框外 -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:layout_marginTop="8dp"
+        android:layout_weight="1"
         android:maxHeight="320dp">
 
         <TextView

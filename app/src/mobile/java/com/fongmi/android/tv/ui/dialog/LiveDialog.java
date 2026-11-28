@@ -79,17 +79,22 @@ public class LiveDialog extends BaseBottomSheetDialog implements LiveAdapter.OnC
     @Override
     public void onStart() {
         super.onStart();
-        configureWindow(getDialog());
+        // 窗摆位已在 onCreateDialog 对本地 dialog 落定（原此处 configureWindow 重落一遍已摘）
         if (adapter.getItemCount() == 0) dismiss();
     }
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogLiveBinding.inflate(inflater, container, false);
+        // 两套主题分离（W4）：根背景＋内里 padding 均变 → 双布局。素白＝现行布局；
+        // 磨砂＝b2fbac5e5 老布局 dialog_live_old（id／类型全等核过；根底 shape_dialog_control_glass_panel 由布局自带，dialogSheet 磨砂空转不覆盖）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) return binding = DialogLiveBinding.inflate(inflater, container, false);
+        return binding = DialogLiveBinding.bind(inflater.inflate(R.layout.dialog_live_old, container, false));
     }
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         adapter = new LiveAdapter(this);
         adapter.setAction(!isFull());
         binding.recycler.setAdapter(adapter);
@@ -183,7 +188,11 @@ public class LiveDialog extends BaseBottomSheetDialog implements LiveAdapter.OnC
     }
 
     private void fillDrawer() {
-        binding.getRoot().setBackgroundResource(R.drawable.shape_dialog_control_glass_panel);
+        // 根面按态落（切主题全量复查补）：drawer 是整高侧栏，initView 的 dialogSheet
+        // 给根盖的是底部表框、形态不对，须在此换回本形态的面板面——磨砂＝基线深玻璃
+        // （dialog_live_old 根自带同值，此为同值重申）；素白＝dialog_live 布局自带的
+        // xc_dialog_light。此前无条件写深玻璃，素白 drawer 刚盖的新框被老面覆盖＝反串实锤。
+        binding.getRoot().setBackgroundResource(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.drawable.xc_dialog_light : R.drawable.shape_dialog_control_glass_panel);
         binding.getRoot().getChildAt(0).setBackgroundResource(R.drawable.shape_dialog_control_glass_scrim);
         ViewGroup.LayoutParams params = binding.recycler.getLayoutParams();
         if (params instanceof LinearLayoutCompat.LayoutParams layoutParams) {

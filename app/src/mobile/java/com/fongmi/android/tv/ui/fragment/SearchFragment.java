@@ -91,7 +91,7 @@ public class SearchFragment extends BaseFragment implements WordAdapter.OnClickL
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return mBinding = FragmentSearchBinding.inflate(getLayoutInflater());
+        return mBinding = com.xingchen.tv.theme.SkinSwap.isSubai() ? FragmentSearchBinding.inflate(getLayoutInflater()) : FragmentSearchBinding.bind(inflater.inflate(R.layout.fragment_search_old, container, false));
     }
 
     @Override
@@ -99,6 +99,30 @@ public class SearchFragment extends BaseFragment implements WordAdapter.OnClickL
         setRecyclerView();
         refreshAiHint();
         checkKeyword();
+        applySkin();
+        // 顶栏面连满状态栏区只限素白（他 2026-11-23 定版：状态栏跟顶栏面走）：
+        // 宿主 activity_search 已摘 fits（片段铺满整窗），素白顶行面由本行自己
+        // 吃掉顶部占用、亮面一直顶到屏幕上沿。磨砂没有顶栏、全壁纸：宿主顶垫
+        // 由 SearchActivity 在磨砂下恢复（177 本形），本行不吃占用（他同日
+        // 10:08 亲裁：只撤磨砂侧）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(mBinding.searchHeader);
+    }
+
+    /** 本页皮面按当前皮（磨砂／素白）重绘：页面底（SkinSwap 统一口径，触发点照 VodFragment：initView／onResume／切回可见）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(mBinding.getRoot());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        applySkin();
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden) applySkin();
     }
 
     /** AI 提示行：仅配置了智能搜片服务商时显示 */
@@ -107,8 +131,10 @@ public class SearchFragment extends BaseFragment implements WordAdapter.OnClickL
         mBinding.aiHint.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && !mAiParsing) {
             mBinding.aiHint.setText("✨ 试试说：周星驰的喜剧电影");
-            // 与布局同值：原 #8A9199 浅灰压任意壁纸发飘，现布局已垫浅玻璃胶囊、字色改深灰 #464B53（S3-1）
-            mBinding.aiHint.setTextColor(0xFF464B53);
+            // 字色按皮分清、与各自布局同值：素白＝稿金 #B8862E（fragment_search 布局），
+            // 磨砂＝它自己的原值深灰 #464B53（fragment_search_old 布局）。原写法无分皮
+            // 写死深灰，运行时把素白布局的金盖回深灰、素白下没真落（第五轮修复件 1）。
+            mBinding.aiHint.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? 0xFFB8862E : 0xFF464B53);
         }
     }
 
@@ -123,7 +149,6 @@ public class SearchFragment extends BaseFragment implements WordAdapter.OnClickL
 
     @Override
     protected void initEvent() {
-        mBinding.back.setOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
         mBinding.sourceSettings.setOnClickListener(v -> onSourceSettings());
         mBinding.clearHistory.setOnClickListener(v -> onClearHistory());
         mBinding.keyword.setOnEditorActionListener((textView, actionId, event) -> {
@@ -151,14 +176,21 @@ public class SearchFragment extends BaseFragment implements WordAdapter.OnClickL
                 .setMessage(R.string.dialog_delete_search_history)
                 .setNegativeButton(R.string.dialog_negative, null)
                 .setPositiveButton(R.string.dialog_positive, (d, which) -> mRecordAdapter.clear())
-                .show();
+                .create();
+        // 定版时机与高（W6 补漏 2026-11-24 口径）：原先 .show() 之后才钉宽、高留
+        // WRAP_CONTENT——现改 show 之前一次落定：宽 320dp 写死；高按终宽实测
+        // 窗面后写死为该实测值（文案恒定＝短框定高）；居中显式落。
         if (dialog.getWindow() != null) {
             android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
             lp.width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
-            lp.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+            android.view.View decor = dialog.getWindow().getDecorView();
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            lp.height = decor.getMeasuredHeight();
             lp.gravity = android.view.Gravity.CENTER;
             dialog.getWindow().setAttributes(lp);
         }
+        dialog.show();
     }
 
     @Override

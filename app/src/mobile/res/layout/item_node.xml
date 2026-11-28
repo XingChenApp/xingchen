@@ -1,75 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 节点行（赛博朋克深色）：勾选框+名称+协议+改名/删除，文字一律亮色高对比 -->
+<!-- 节点行·素白（B 稿 15 .lrow）：平铺无卡、padding 11/20、底发丝线左缩 20
+     （xc_row_hairline_b）；勾选 .cbox 20×20（xc_node_cbox_subai）；名称 .ln
+     14.5sp/600/#191A1D、协议 .ls 11.5sp/#8B8E94 上距 2；延迟 .health 11sp/700
+     （三档色由 NodeListActivity 素白支落：ok #3D8B4F／slow #B8862E／dead #C0392B）；
+     行尾钮 .rowbtns .rb 12sp/600/#5F6267 padding 6/7、删除红 #C0392B。
+     磨砂/现行＝item_node_old.xml（改前逐字存），两布局 id/类型全等。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    android:background="@drawable/xc_cyber_card"
+    android:background="@drawable/xc_row_hairline_b"
     android:gravity="center_vertical"
-    android:minHeight="56dp"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:paddingStart="20dp"
+    android:paddingTop="11dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="11dp">
 
     <CheckBox
         android:id="@+id/cb_node"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginRight="8dp" />
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="12dp"
+        android:background="@null"
+        android:button="@drawable/xc_node_cbox_subai"
+        android:minWidth="0dp"
+        android:minHeight="0dp" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical">
+
         <TextView
             android:id="@+id/tv_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold"
+            android:ellipsize="end"
             android:singleLine="true"
-            android:ellipsize="end" />
+            android:textColor="#191A1D"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
         <TextView
             android:id="@+id/tv_proto"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="#D7DEE8"
-            android:textSize="12sp"
+            android:ellipsize="end"
             android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
-            android:id="@+id/tv_delay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:textColor="#8B8E94"
+            android:textSize="11.5sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_delay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/tv_rename"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingLeft="12dp"
-        android:paddingRight="6dp"
+        android:paddingStart="7dp"
         android:paddingTop="6dp"
+        android:paddingEnd="7dp"
         android:paddingBottom="6dp"
         android:text="改名"
-        android:textColor="#29B6F6"
-        android:textSize="13sp" />
+        android:textColor="#5F6267"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tv_delete"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingLeft="6dp"
-        android:paddingRight="12dp"
+        android:paddingStart="7dp"
         android:paddingTop="6dp"
+        android:paddingEnd="7dp"
         android:paddingBottom="6dp"
         android:text="删除"
-        android:textColor="#FF6B6B"
-        android:textSize="13sp" />
+        android:textColor="#C0392B"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
 </LinearLayout>

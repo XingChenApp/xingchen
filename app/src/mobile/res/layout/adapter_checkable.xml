@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.appcompat.widget.AppCompatCheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/checkbox"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp"
-    android:textColor="#121417"
-    android:textSize="13sp" />
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    android:textColor="#191A1D"
+    android:textSize="12.5sp"
+    app:buttonTint="#B8862E" />

@@ -195,6 +195,7 @@ public final class CompatFfmpegAudioRenderer extends DecoderAudioRenderer<Ffmpeg
                     format.sampleRate, channelConfig, pcmEncoding)
                     != AudioTrack.ERROR_BAD_VALUE;
         } catch (RuntimeException ignored) {
+            // Silent by design: this is a capability probe; an unreadable buffer size means the format is not proven playable.
             return false;
         }
     }

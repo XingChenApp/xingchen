@@ -4,9 +4,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/shape_shell_proxy_dialog"
+    android:background="@drawable/xc_dialog_light"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="14dp">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -24,7 +27,8 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/shape_danmaku_search_keyword"
+            android:background="@drawable/xc_dlg_input_bg"
+            android:foreground="@drawable/xc_search_rings_r9"
             android:drawablePadding="8dp"
             android:gravity="center_vertical"
             android:hint="@string/site_search_hint"
@@ -34,11 +38,11 @@
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:singleLine="true"
-            android:textColor="#121417"
-            android:textColorHint="#3A3F45"
-            android:textSize="14sp"
+            android:textColor="#191A1D"
+            android:textColorHint="#8B8E94"
+            android:textSize="13sp"
             app:drawableStartCompat="@drawable/ic_site_search"
-            app:drawableTint="@color/dialog_outlined_button_text" />
+            app:drawableTint="#8B8E94" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/block"
@@ -49,7 +53,7 @@
             android:padding="0dp"
             android:scaleType="center"
             android:src="@drawable/ic_site_hidden"
-            app:tint="@color/dialog_outlined_button_text" />
+            app:tint="#191A1D" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/search"
@@ -60,7 +64,7 @@
             android:padding="0dp"
             android:scaleType="center"
             android:src="@drawable/ic_site_single_column"
-            app:tint="@color/dialog_outlined_button_text" />
+            app:tint="#191A1D" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -88,8 +92,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:gravity="center"
-        android:textColor="#121417"
-        android:textSize="14sp"
+        android:textColor="#5F6267"
+        android:textSize="12.5sp"
         android:visibility="gone"
         tools:text="源正在加载中…" />
 

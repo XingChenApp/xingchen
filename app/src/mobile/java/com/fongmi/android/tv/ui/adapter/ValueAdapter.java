@@ -33,7 +33,12 @@ public class ValueAdapter extends RecyclerView.Adapter<ValueAdapter.ViewHolder> 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterValueBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题彻底分开（切主题全量复查补）：值签按态选——素白＝现行 adapter_value
+        // （金框统一批：xc_chip_twin_bg）；磨砂＝adapter_value_old（b2fbac5e5 基线：玻璃签
+        // selector_filter_glass_chip＋14sp）。此前无分流，磨砂下筛选签是新样子＝串皮实锤。
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? AdapterValueBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)
+                : AdapterValueBinding.bind(LayoutInflater.from(parent.getContext()).inflate(com.fongmi.android.tv.R.layout.adapter_value_old, parent, false)));
     }
 
     @Override
@@ -41,6 +46,7 @@ public class ValueAdapter extends RecyclerView.Adapter<ValueAdapter.ViewHolder> 
         Value item = mItems.get(position);
         holder.binding.text.setText(item.getN());
         holder.binding.text.setSelected(item.isSelected());
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.text.setOnClickListener(v -> onItemClick(item));
     }
 

@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.playback;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.cloud.SecurePrefs;
 import com.github.catvod.utils.Prefers;
 import com.google.gson.reflect.TypeToken;
 
@@ -18,9 +19,17 @@ public final class PlaybackRemoteSyncStore {
     private PlaybackRemoteSyncStore() {
     }
 
+    // 整表 JSON 含每条配置的 token，是凭证：准存储走加密轨 SecurePrefs
+    // （2026-11-22 明文凭证同型补账，照 AiStore 件4 形）——值级加密、键名与
+    // 公共读口不变，默认 SP 里的旧明文经迁移形收口（写加密→回读校验→删
+    // 明文，校验不过保留明文并留痕）。
+    private static String readJson() {
+        return SecurePrefs.readMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_CONFIG);
+    }
+
     public static synchronized List<RemoteSyncConfig> list() {
         try {
-            List<RemoteSyncConfig> configs = App.gson().fromJson(Prefers.getString(KEY_CONFIG), LIST_TYPE);
+            List<RemoteSyncConfig> configs = App.gson().fromJson(readJson(), LIST_TYPE);
             return configs == null ? new ArrayList<>() : normalize(configs);
         } catch (Exception e) {
             return new ArrayList<>();
@@ -28,7 +37,7 @@ public final class PlaybackRemoteSyncStore {
     }
 
     public static synchronized void save(List<RemoteSyncConfig> configs) {
-        Prefers.put(KEY_CONFIG, App.gson().toJson(normalize(configs)));
+        SecurePrefs.writeMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_CONFIG, App.gson().toJson(normalize(configs)));
     }
 
     public static synchronized void upsert(RemoteSyncConfig config) {

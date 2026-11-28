@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogLiveEpgBinding;
 import com.fongmi.android.tv.setting.LiveEpgSetting;
 import com.fongmi.android.tv.ui.adapter.LiveEpgAdapter;
@@ -56,11 +57,17 @@ public class LiveEpgDialog extends BaseBottomSheetDialog implements LiveEpgAdapt
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogLiveEpgBinding.inflate(inflater, container, false);
+        // 两套主题分离（W4）：根背景＋内里（字色／输入框底／分隔线）均变 → 双布局。素白＝现行布局
+        // （含工作区小修：金字 #B8862E 改黑 #191A1D，只在素白侧）；磨砂＝b2fbac5e5 老布局
+        // dialog_live_epg_old（白／金字为基线形态、不跟改黑；id／类型全等核过）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) return binding = DialogLiveEpgBinding.inflate(inflater, container, false);
+        return binding = DialogLiveEpgBinding.bind(inflater.inflate(R.layout.dialog_live_epg_old, container, false));
     }
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         binding.input.setText(LiveEpgSetting.getUrl());
         binding.recycler.setHasFixedSize(false);
         binding.recycler.setItemAnimator(null);

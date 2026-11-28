@@ -11,6 +11,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Epg;
 import com.fongmi.android.tv.bean.EpgData;
 import com.fongmi.android.tv.databinding.AdapterLiveProgramItemBinding;
+import com.xingchen.tv.theme.SkinSwap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +50,9 @@ public class LiveProgramAdapter extends RecyclerView.Adapter<LiveProgramAdapter.
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterLiveProgramItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题分离（W4b）：素白＝现行布局（保留工作区小修）；磨砂＝b2fbac5e5 老布局 adapter_live_program_item_old（id／类型全等，W4 已核）。
+        if (SkinSwap.isSubai()) return new ViewHolder(AdapterLiveProgramItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(AdapterLiveProgramItemBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_live_program_item_old, parent, false)));
     }
 
     @Override

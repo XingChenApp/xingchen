@@ -93,6 +93,7 @@ public class ScanTask {
                 }
             }));
         } catch (RejectedExecutionException ignored) {
+            // 静默可忽略：任务被执行器拒绝与执行完同账：计数照常递减归零触发 finish，不漏收口
             if (count != null && count.decrementAndGet() == 0) finish();
         }
     }
@@ -125,6 +126,7 @@ public class ScanTask {
                 }
             }
         } catch (Exception ignored) {
+            // 静默可忽略：单个网络接口枚举失败即用已收集地址继续：扫描结果以设备是否被发现可见，不误报已扫完
         }
         return new ArrayList<>(ips);
     }
@@ -145,6 +147,7 @@ public class ScanTask {
                 if (listener != null) listener.onFind(device.save());
             });
         } catch (Exception ignored) {
+            // 静默可忽略：发现回调投递失败即走 lost() 摘除该设备：条目不会以半成品形态留在名单里
             if (source != null) lost(source);
         }
     }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 素白专属：插件页签选中态（稿 .ptabs button.on：白实底、圆角 999；稿的轻投影在 Android 侧以签容器内白面对比等价呈现）。只供 PluginActivity 素白支代码引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="#FFFFFF" />
+</shape>

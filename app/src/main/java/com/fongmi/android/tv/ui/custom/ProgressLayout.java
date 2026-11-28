@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 
 import com.fongmi.android.tv.databinding.ViewEmptyBinding;
 import com.fongmi.android.tv.databinding.ViewProgressBinding;
@@ -18,6 +19,9 @@ public class ProgressLayout extends RelativeLayout {
 
     private static final String TAG_PROGRESS = "ProgressLayout.TAG_PROGRESS";
 
+    /** 空态副文案槽的 tag（只素白 view_empty 有此槽；磨砂 view_empty_old 无，查找恒落空）。 */
+    public static final String TAG_EMPTY_SUB = "empty_subtext";
+
     public enum State {
         CONTENT, PROGRESS, EMPTY
     }
@@ -25,6 +29,8 @@ public class ProgressLayout extends RelativeLayout {
     private List<View> mContentViews;
     private View mProgressView;
     private View mEmptyView;
+    private TextView mEmptySubView;
+    private CharSequence mEmptySubText;
     private State mState;
 
     public ProgressLayout(Context context) {
@@ -49,15 +55,32 @@ public class ProgressLayout extends RelativeLayout {
 
     private void ensureEmptyView() {
         if (mEmptyView != null) return;
-        mEmptyView = ViewEmptyBinding.inflate(LayoutInflater.from(getContext())).getRoot();
+        // 空态件双布局分流（照树内双布局选法）：素白＝view_empty（新样子），
+        // 磨砂＝view_empty_old（原整件）；两份根类型与 @id/text 全等，行为不动。
+        mEmptyView = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? ViewEmptyBinding.inflate(LayoutInflater.from(getContext())).getRoot()
+                : LayoutInflater.from(getContext()).inflate(com.fongmi.android.tv.R.layout.view_empty_old, null);
         mEmptyView.setTag(TAG_PROGRESS);
         mEmptyView.setVisibility(GONE);
         addView(mEmptyView, centerParams());
+        View sub = mEmptyView.findViewWithTag(TAG_EMPTY_SUB);
+        mEmptySubView = sub instanceof TextView ? (TextView) sub : null;
+        if (mEmptySubView != null && mEmptySubText != null) mEmptySubView.setText(mEmptySubText);
+    }
+
+    /** 空态副文案供值：先存后套（空态件未建时存着、建时套上）；磨砂件无此槽，调用无副作用。 */
+    public void setEmptySubText(CharSequence text) {
+        mEmptySubText = text;
+        if (mEmptySubView != null) mEmptySubView.setText(text);
     }
 
     private void ensureProgressView() {
         if (mProgressView != null) return;
-        mProgressView = ViewProgressBinding.inflate(LayoutInflater.from(getContext())).getRoot();
+        // 加载圈双布局分流（照空态件同法）：素白＝view_progress_subai（浅面金线圆底＋金圈），
+        // 磨砂＝view_progress 原形（黑60圆底＋白圈）逐值不动。
+        mProgressView = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? LayoutInflater.from(getContext()).inflate(com.fongmi.android.tv.R.layout.view_progress_subai, null)
+                : ViewProgressBinding.inflate(LayoutInflater.from(getContext())).getRoot();
         mProgressView.setTag(TAG_PROGRESS);
         mProgressView.setVisibility(GONE);
         addView(mProgressView, centerParams());

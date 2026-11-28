@@ -3288,7 +3288,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             return;
         }
         if (recordHistory) codeAndHeader = null;
-        // 红果定根诊断：只记空/非空不记内容；fromLazy=懒解析回灌（recordHistory=false）
+        // 定根诊断：只记空/非空不记内容；fromLazy=懒解析回灌（recordHistory=false）
         SpiderDebug.log("hk", "collect-check rule=%s pos=%d fromLazy=%b codeAndHeaderEmpty=%b",
                 articleListRule == null ? "" : articleListRule.getTitle(), position, !recordHistory,
                 TextUtils.isEmpty(codeAndHeader));
@@ -4232,7 +4232,7 @@ public class HkArticleFragment extends Fragment implements HkArticleListModel.Ca
             // 代价：极少数首页本身即一部剧集列表的规则，点封面也只剩点中一条。
             boolean byHomeOnly = collect && !listHost;
             boolean singleOnly = byPlayDataOnly || byHomeOnly;
-            // 红果定根诊断：记 collect 定值与实际走的分支（单播/单集章节/收全选集），不记地址内容
+            // 定根诊断：记 collect 定值与实际走的分支（单播/单集章节/收全选集），不记地址内容
             SpiderDebug.log("hk", "collect-branch collect=%b byPlayDataOnly=%b byHomeOnly=%b branch=%s", collect, byPlayDataOnly, byHomeOnly,
                     singleOnly ? "single-chapter" : (!collect ? "single" : "chapters"));
             // 电台问询（媒体支补问，与下方非媒体支的问询前置同口径）：媒体门

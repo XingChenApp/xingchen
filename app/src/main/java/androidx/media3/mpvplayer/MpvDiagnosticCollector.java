@@ -174,7 +174,7 @@ final class MpvDiagnosticCollector {
         if (failed) { partialFailure(); health(); }
     }
 
-    private static Long integer(String value) { try { return value == null ? null : Long.valueOf(value); } catch (NumberFormatException ignored) { return null; } }
+    private static Long integer(String value) { try { return value == null ? null : Long.valueOf(value); } catch (NumberFormatException ignored) { /* Silent by design: a non-numeric diagnostic value is reported as absent (null). */ return null; } }
 
     synchronized void event(int event, long propertyGeneration) {
         if (event == MPVLib.MpvEvent.MPV_EVENT_START_FILE) {
@@ -323,7 +323,7 @@ final class MpvDiagnosticCollector {
     }
     private static boolean selected(Object value) {
         if (value instanceof Number n) return n.longValue() > 0;
-        try { return value != null && Long.parseLong(value.toString()) > 0; } catch (NumberFormatException ignored) { return false; }
+        try { return value != null && Long.parseLong(value.toString()) > 0; } catch (NumberFormatException ignored) { /* Silent by design: a non-numeric value cannot be selected, so it answers false. */ return false; }
     }
 
     private void health() {

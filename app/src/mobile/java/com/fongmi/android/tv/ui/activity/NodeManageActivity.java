@@ -42,19 +42,34 @@ public class NodeManageActivity extends BaseActivity {
         activity.startActivity(new Intent(activity, NodeManageActivity.class));
     }
 
-    // 节点管理页底 #0B0E14 深色，白色图标（BaseActivity 默认已改深色图标，这里盖回）。
+    // 现行支底 #0B0E14 深色用白色图标（原形不变）；素白底浅、用深色图标（BaseActivity 默认口径）。
     @Override
     protected boolean useDarkSystemIcons() {
-        return false;
+        return com.xingchen.tv.theme.SkinSwap.isSubai();
     }
 
     protected ViewBinding getBinding() {
-        binding = ActivityNodeManageBinding.inflate(getLayoutInflater());
+        // 两套主题彻底分开（双布局，照 HistoryActivity 模板）：素白＝现行 activity_node_manage
+        // （顶栏亮面＋平铺行）；磨砂/现行＝activity_node_manage_old（赛博朋克自有皮改前逐字存
+        // ＋toolbar GONE 占位）。两布局 id/类型逐个全等，同一 binding 通用。
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityNodeManageBinding.inflate(getLayoutInflater()) : ActivityNodeManageBinding.bind(getLayoutInflater().inflate(com.fongmi.android.tv.R.layout.activity_node_manage_old, null, false));
         return binding;
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／现行清底）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        applySkin();
+        // 顶栏配套只限素白（照 HistoryActivity）：根顶垫摘掉、顶栏亮面吃状态栏区；现行支无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
         refreshSubInput();
         binding.swGlobal.setChecked(ClashSettings.isGlobalMode(this));
         binding.swGlobal.setOnCheckedChangeListener((btn, checked) -> {
@@ -111,6 +126,7 @@ public class NodeManageActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         refreshAll();
     }
 
@@ -243,6 +259,7 @@ public class NodeManageActivity extends BaseActivity {
                 try {
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (Exception ignored) {
+                    android.util.Log.e("NodeManageActivity", "NodeManageActivity.importSubFiles failed", ignored);
                 }
                 try {
                     List<SubParser.NodeDraft> drafts = SubParser.parse(readUriText(uri));
@@ -285,6 +302,7 @@ public class NodeManageActivity extends BaseActivity {
                 if (name != null && !name.isEmpty()) return name;
             }
         } catch (Exception ignored) {
+            android.util.Log.e("NodeManageActivity", "NodeManageActivity.subFileName failed", ignored);
         }
         String seg = uri.getLastPathSegment();
         return seg == null ? "" : seg;
@@ -365,6 +383,7 @@ public class NodeManageActivity extends BaseActivity {
                 try {
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (Exception ignored) {
+                    android.util.Log.e("NodeManageActivity", "NodeManageActivity.refreshLocalSub failed", ignored);
                 }
                 try {
                     List<SubParser.NodeDraft> drafts = SubParser.parse(readUriText(uri));

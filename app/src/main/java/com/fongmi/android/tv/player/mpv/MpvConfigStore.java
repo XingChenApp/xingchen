@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.player.mpv;
 
+import android.util.Log;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
@@ -30,6 +31,8 @@ import java.util.UUID;
 import java.util.Locale;
 
 public final class MpvConfigStore {
+
+    private static final String TAG = "MpvConfigStore";
 
     private static final String KEY_NAME = "mpv_config_name";
     private static final String KEY_SOURCE = "mpv_config_source";
@@ -119,6 +122,7 @@ public final class MpvConfigStore {
             try {
                 writeCustomButtons(buttons);
             } catch (IOException ignored) {
+                Log.e(TAG, "persist custom buttons failed", ignored);
             }
         }
     }
@@ -130,6 +134,7 @@ public final class MpvConfigStore {
             if (source.delete()) return true;
             target.delete();
         } catch (IOException ignored) {
+            // 可忽略：拷贝迁移失败已删半成品目标并以 return false 告知调用方，源文件仍在。
             target.delete();
         }
         return false;
@@ -210,6 +215,7 @@ public final class MpvConfigStore {
                 String expected = defaultConfig();
                 if (!TextUtils.equals(readText(file), expected)) writeText(expected);
             } catch (IOException ignored) {
+                Log.e(TAG, "restore default mpv config failed", ignored);
             }
         }
     }
@@ -599,6 +605,7 @@ public final class MpvConfigStore {
             File current = targetFile(target);
             if (current.isFile()) writeTextChecked(profileSnapshot(target, id), readText(current));
         } catch (IOException ignored) {
+            Log.e(TAG, "copy config snapshot failed id=" + id, ignored);
         }
     }
 
@@ -662,12 +669,14 @@ public final class MpvConfigStore {
                 button.onStartup = "";
                 changed = true;
             } catch (IOException ignored) {
+                Log.e(TAG, "save script file failed", ignored);
             }
         }
         if (changed) {
             try {
                 writeCustomButtons(buttons);
             } catch (IOException ignored) {
+                Log.e(TAG, "persist custom buttons after script save failed", ignored);
             }
         }
     }
@@ -786,6 +795,7 @@ public final class MpvConfigStore {
             output.write(data);
             output.flush();
         } catch (IOException ignored) {
+            Log.e(TAG, "write bytes failed file=" + file, ignored);
         }
     }
 
@@ -851,6 +861,7 @@ public final class MpvConfigStore {
                 profile.time = longValue(object, "time");
                 profiles.add(profile);
             } catch (Throwable ignored) {
+                // 可忽略：单条 profile 记录损坏只跳过该条，其余记录照常解析，是定义回落。
             }
         }
         return profiles;
@@ -932,6 +943,7 @@ public final class MpvConfigStore {
                 item.time = longValue(object, "time");
                 items.add(item);
             } catch (Throwable ignored) {
+                // 可忽略：单条历史记录损坏只跳过该条，其余记录照常解析，是定义回落。
             }
         }
         return items;
@@ -1044,6 +1056,7 @@ public final class MpvConfigStore {
         try {
             return parseCustomButtonsJson(readText(file));
         } catch (IOException ignored) {
+            Log.e(TAG, "read custom buttons failed", ignored);
             return new ArrayList<>();
         }
     }
@@ -1070,6 +1083,7 @@ public final class MpvConfigStore {
                 result.add(button);
             }
         } catch (Throwable ignored) {
+            // 可忽略：按钮配置解析失败回已解析部分/空表，播放器按无自定义按钮运行，不挡主链。
         }
         return result;
     }
@@ -1226,6 +1240,7 @@ public final class MpvConfigStore {
             migrateManagedScripts();
             writeCustomButtonScript(customButtons());
         } catch (IOException ignored) {
+            Log.e(TAG, "ensure custom button script failed", ignored);
         }
     }
 
@@ -1310,6 +1325,7 @@ public final class MpvConfigStore {
                     longContent = button.enabled && "long".equals(trigger) ? scriptContent : "";
                     startupContent = !button.enabled ? scriptContent : "";
                 } catch (IOException ignored) {
+                    // 可忽略：单个按钮脚本读不到只跳过该按钮（continue），其余按钮照常生成。
                     continue;
                 }
             }

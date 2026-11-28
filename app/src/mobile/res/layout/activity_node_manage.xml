@@ -1,318 +1,424 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 节点管理页：赛博朋克深色风格（深色底 + 霓虹描边卡片）。
-     文字一律高对比亮色：标题 #FFFFFF 粗体、正文 #D7DEE8，不许发灰发暗 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 节点管理页·素白（B 稿 15 代理主页）：顶栏亮面 xc_bar_face_top 盖状态栏区（配套在
+     NodeManageActivity：rootTopToBar＋barEatsStatusArea，仅素白支）；标题「代理」
+     @style/XcPageTitle（协调裁定 20sp/bold/#191A1D）；页内无返回箭头；
+     页面底 SkinSwap.pageBackground（xc_home_page_bg）；拆卡平铺：分组题 .group-t
+     12sp/600/#8B8E94/字距 .12，行 .srow（padding 13/20、底发丝线左缩 20＝
+     xc_row_hairline_b），行题 .sl 15.5sp/600/#191A1D、副 .ss 12sp/#5F6267 上距 2；
+     输入 .pinput（xc_ai_input_subai、13.5sp、hint #8B8E94）；钮排 .pbtns（闲置
+     xc_dlg_btn_idle／主钮 xc_dlg_btn_dark_subai、13.5sp/600）；开关照稿 .switch
+     （xc_ui_switch_thumb/track 47×28）。
+     磨砂/现行＝activity_node_manage_old.xml（赛博朋克自有皮改前逐字存），两布局 id/类型全等。 -->
+<androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:fillViewport="true"
-    android:background="#0B0E14">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingTop="48dp"
-        android:paddingBottom="24dp">
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
+        app:title="代理"
+        app:titleTextAppearance="@style/XcPageTitle" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:text="代理"
-            android:textColor="#FFD700"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_cyber_card"
-            android:gravity="center_vertical"
-            android:minHeight="64dp"
-            android:orientation="horizontal"
-            android:padding="15dp">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="节点开关"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tv_node_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="未启用"
-                    android:textColor="#D7DEE8"
-                    android:textSize="13sp" />
-            </LinearLayout>
-            <Switch
-                android:id="@+id/sw_node"
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:thumb="@drawable/xc_switch_thumb" />
-        </LinearLayout>
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="节点"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_cyber_card"
-            android:gravity="center_vertical"
-            android:minHeight="64dp"
-            android:orientation="horizontal"
-            android:padding="15dp">
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="内核"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tv_kernel_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="未下载"
-                    android:textColor="#D7DEE8"
-                    android:textSize="13sp" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="节点开关"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_node_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="未启用"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/sw_node"
+                    android:layout_width="47dp"
+                    android:layout_height="28dp"
+                    android:showText="false"
+                    android:switchMinWidth="47dp"
+                    android:thumb="@drawable/xc_ui_switch_thumb"
+                    android:track="@drawable/xc_ui_switch_track" />
             </LinearLayout>
-        </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
-            android:text="订阅"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:orientation="horizontal">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="内核"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_kernel_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="未下载"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingTop="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="订阅"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
             <EditText
                 android:id="@+id/et_sub_url"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginRight="6dp"
-                android:background="@drawable/xc_cyber_card"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/xc_ai_input_subai"
                 android:hint="输入订阅地址"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#9AA4B5"
-                android:textSize="14sp"
-                android:padding="12dp"
-                android:singleLine="true" />
-            <Button
-                android:id="@+id/btn_pick_sub_file"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:background="@drawable/xc_btn_primary"
-                android:text="选文件"
-                android:textColor="#0C0E12"
-                android:textSize="14sp" />
-        </LinearLayout>
+                android:paddingStart="13dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="13dp"
+                android:paddingBottom="11dp"
+                android:singleLine="true"
+                android:textColor="#191A1D"
+                android:textColorHint="#8B8E94"
+                android:textSize="13.5sp" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:orientation="horizontal">
-            <Button
-                android:id="@+id/btn_save_sub"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginRight="6dp"
-                android:background="@drawable/xc_btn_primary"
-                android:text="保存订阅地址"
-                android:textColor="#0C0E12"
-                android:textSize="14sp" />
-            <Button
-                android:id="@+id/btn_refresh_sub"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginLeft="6dp"
-                android:background="@drawable/xc_btn_primary"
-                android:text="刷新订阅"
-                android:textColor="#0C0E12"
-                android:textSize="14sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
-            android:text="粘贴导入"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/et_import"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/xc_cyber_card"
-            android:gravity="top"
-            android:hint="每行一个节点链接，支持 vless/vmess/ss/trojan/hysteria2/tuic 等"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#9AA4B5"
-            android:textSize="14sp"
-            android:padding="12dp"
-            android:inputType="textMultiLine" />
-
-        <Button
-            android:id="@+id/btn_import"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_btn_primary"
-            android:text="导入"
-            android:textColor="#0C0E12"
-            android:textSize="14sp" />
-
-        <LinearLayout
-            android:id="@+id/card_node_list"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_btn_primary"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:minHeight="64dp"
-            android:orientation="horizontal"
-            android:padding="15dp">
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="节点列表"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tv_node_list_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="还没有节点"
-                    android:textColor="#1B2431"
-                    android:textSize="13sp"
-                    android:singleLine="true"
-                    android:ellipsize="end" />
-            </LinearLayout>
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_chev_v2" />
-        </LinearLayout>
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="14dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_cyber_card"
-            android:gravity="center_vertical"
-            android:minHeight="64dp"
-            android:orientation="horizontal"
-            android:padding="15dp">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
+                <Button
+                    android:id="@+id/btn_pick_sub_file"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="全部走节点"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/xc_dlg_btn_idle"
+                    android:minHeight="0dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="选文件"
+                    android:textColor="#191A1D"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
-                <TextView
-                    android:layout_width="wrap_content"
+
+                <Button
+                    android:id="@+id/btn_save_sub"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="没有指定来源的流量也走节点"
-                    android:textColor="#D7DEE8"
-                    android:textSize="13sp" />
+                    android:layout_marginStart="5dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/xc_dlg_btn_idle"
+                    android:minHeight="0dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="保存订阅地址"
+                    android:textColor="#191A1D"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_refresh_sub"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/xc_dlg_btn_idle"
+                    android:minHeight="0dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="刷新订阅"
+                    android:textColor="#191A1D"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-            <Switch
-                android:id="@+id/sw_global"
+
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:thumb="@drawable/xc_switch_thumb" />
-        </LinearLayout>
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingTop="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="粘贴导入"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-        <LinearLayout
-            android:id="@+id/card_policy"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_cyber_card"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:minHeight="64dp"
-            android:orientation="horizontal"
-            android:padding="15dp">
+            <EditText
+                android:id="@+id/et_import"
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/xc_ai_input_subai"
+                android:gravity="top"
+                android:hint="每行一个节点链接，支持 vless/vmess/ss/trojan/hysteria2/tuic 等"
+                android:inputType="textMultiLine"
+                android:paddingStart="13dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="13dp"
+                android:paddingBottom="11dp"
+                android:textColor="#191A1D"
+                android:textColorHint="#8B8E94"
+                android:textSize="13.5sp" />
+
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="按源定向"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tv_policy_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="默认全部直连"
-                    android:textColor="#D7DEE8"
-                    android:textSize="13sp"
-                    android:singleLine="true"
-                    android:ellipsize="end" />
-            </LinearLayout>
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_chev_v2" />
-        </LinearLayout>
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="14dp">
 
-    </LinearLayout>
-</ScrollView>
+                <Button
+                    android:id="@+id/btn_import"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/xc_dlg_btn_dark_subai"
+                    android:minHeight="0dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="导入"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingTop="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="走向"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/card_node_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="节点列表"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_node_list_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="还没有节点"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="全部走节点"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/sw_global"
+                    android:layout_width="47dp"
+                    android:layout_height="28dp"
+                    android:showText="false"
+                    android:switchMinWidth="47dp"
+                    android:thumb="@drawable/xc_ui_switch_thumb"
+                    android:track="@drawable/xc_ui_switch_track" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_policy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="按源定向"
+                        android:textColor="#191A1D"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_policy_sub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="默认全部直连"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</androidx.appcompat.widget.LinearLayoutCompat>

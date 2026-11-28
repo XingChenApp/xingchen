@@ -3,20 +3,20 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/xc_dialog_batch_bg"
+    android:background="@drawable/xc_dialog_light"
     android:orientation="vertical"
-    android:paddingLeft="24dp"
-    android:paddingTop="16dp"
-    android:paddingRight="24dp"
-    android:paddingBottom="16dp">
+    android:paddingLeft="14dp"
+    android:paddingTop="12dp"
+    android:paddingRight="14dp"
+    android:paddingBottom="14dp">
 
     <androidx.appcompat.widget.AppCompatTextView
         android:id="@+id/title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="批量下载"
-        android:textColor="#121417"
-        android:textSize="17sp"
+        android:textColor="#191A1D"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
     <androidx.appcompat.widget.AppCompatTextView
@@ -24,8 +24,14 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="#3A3F45"
-        android:textSize="13sp" />
+        android:textColor="#8B8E94"
+        android:textSize="11sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:background="#17191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -43,8 +49,9 @@
             android:minWidth="0dp"
             android:paddingStart="2dp"
             android:text="全选"
-            android:textColor="#121417"
-            android:textSize="14sp" />
+            android:textColor="#191A1D"
+            android:textSize="12.5sp"
+            app:buttonTint="#B8862E" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/selectedCount"
@@ -52,8 +59,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:textColor="#3A3F45"
-            android:textSize="13sp" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -75,25 +82,29 @@
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/btnCancel"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/xc_btn_cancel"
+            android:background="@drawable/xc_dlg_btn_idle"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
             android:gravity="center"
             android:text="取消"
-            android:textColor="#121417"
-            android:textSize="15sp" />
+            android:textColor="#191A1D"
+            android:textSize="13sp" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/btnStart"
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="12dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
             android:layout_weight="1"
-            android:background="@drawable/xc_btn_primary"
+            android:background="@drawable/xc_dlg_btn_primary"
             android:gravity="center"
             android:text="开始下载"
-            android:textColor="#121417"
-            android:textSize="15sp"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>

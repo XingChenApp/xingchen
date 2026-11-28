@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -42,7 +44,10 @@ public final class OffsetDialog {
     }
 
     private static DialogOffsetBinding inflate(LayoutInflater inflater, ViewGroup container) {
-        return DialogOffsetBinding.inflate(inflater, container, false);
+        DialogOffsetBinding binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogOffsetBinding.inflate(inflater, container, false) : DialogOffsetBinding.bind(inflater.inflate(R.layout.dialog_offset_old, container, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次（BottomSheet/SideSheet 两形态共用此膨胀点）
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        return binding;
     }
 
     public static final class BottomSheet extends BaseBottomSheetDialog {

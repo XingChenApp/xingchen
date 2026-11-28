@@ -342,6 +342,7 @@ public class Thunder implements Source.Extractor {
             try {
                 info = gateway.taskStatus(task);
             } catch (Exception ignored) {
+                // 可忽略：轮询单轮取状态失败按信息缺席继续下一轮，逐轮留痕会刷屏；循环终局以可见错（失败/超时未下到字节）收口。
             }
             if (info != null) {
                 lastStatus = info.taskStatus();
@@ -439,6 +440,7 @@ public class Thunder implements Source.Extractor {
                 try {
                     parentInfo = gateway.taskStatus(task);
                 } catch (Exception ignored) {
+                    // 可忽略：父任务状态单轮取不到按缺席继续轮询，子任务状态才是本轮主判据；逐轮留痕会刷屏，终局有超时可见错。
                 }
                 ThunderGateway.StatusEx info = null;
                 boolean btReadFailed = false;
@@ -685,7 +687,8 @@ public class Thunder implements Source.Extractor {
                             if (!mark.exists()) {
                                 try {
                                     mark.createNewFile();
-                                } catch (Exception ignored) {
+                                } catch (Exception markErr) {
+                                    SpiderDebug.log("thunder", "zero-byte mark create failed err=%s", String.valueOf(markErr.getMessage()));
                                 }
                                 SpiderDebug.log("thunder", "zero-byte task marked for clean rebuild");
                             }
@@ -693,6 +696,9 @@ public class Thunder implements Source.Extractor {
                     }
                     if (info.taskStatus() == 2 || info.taskStatus() == 3) return;
                 } catch (Exception e) {
+                    // 轮询线程就此终止必须留痕：旧形静默 return，线程死了没人知道，
+                    // 磁力任务只剩卡在等待/0% 没任何报错。终止点写明原因即为出口。
+                    SpiderDebug.log("thunder", "progress log stopped err=%s", String.valueOf(e.getMessage()));
                     return;
                 }
             }
@@ -749,6 +755,7 @@ public class Thunder implements Source.Extractor {
             try {
                 runtime().deleteTask(taskId);
             } catch (Exception ignored) {
+                // 可忽略：exit 删任务失败无后果——字段已清、随后 releaseQuietly 照走，退出期任务随运行时消亡。
             }
             taskId = null;
         }
@@ -855,6 +862,7 @@ public class Thunder implements Source.Extractor {
                 try {
                     info = ThunderGateway.get().taskStatus(taskId);
                 } catch (Exception ignored) {
+                    // 可忽略：轮询单轮取状态失败按未完成继续等（100 轮×100ms），逐轮留痕会刷屏；真等不到由下方超时抛可见错收口。
                 }
                 // 网关签名上可返 null（现行 native 路恒非 null，此为契约防线）：
                 // 照相邻 waitTorrentTask 父状态的口径——null 本轮跳过、继续等，
@@ -875,6 +883,7 @@ public class Thunder implements Source.Extractor {
                 String[] parts = url.split("\\|");
                 if (parts.length > 2 && !parts[2].isEmpty()) return java.net.URLDecoder.decode(parts[2], "UTF-8");
             } catch (Exception ignored) {
+                // 可忽略：ed2k 名解析失败回原 url 作名称，是定义回落，不影响取链。
             }
             return url;
         }

@@ -16,6 +16,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.databinding.DialogLiveLineBinding;
 import com.fongmi.android.tv.ui.adapter.LiveLineAdapter;
@@ -78,7 +79,10 @@ public class LiveLineDialog extends BaseBottomSheetDialog implements LiveLineAda
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogLiveLineBinding.inflate(inflater, container, false);
+        // 两套主题分离（W4）：根背景＋内里（padding／标题字色／分隔线）均变 → 双布局。素白＝现行布局；
+        // 磨砂＝b2fbac5e5 老布局 dialog_live_line_old（id／类型全等核过）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) return binding = DialogLiveLineBinding.inflate(inflater, container, false);
+        return binding = DialogLiveLineBinding.bind(inflater.inflate(R.layout.dialog_live_line_old, container, false));
     }
 
     @Override
@@ -96,6 +100,8 @@ public class LiveLineDialog extends BaseBottomSheetDialog implements LiveLineAda
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         if (channel == null) return;
         int ratio = ResUtil.isLand(requireContext()) ? 46 : 58;
         binding.title.setText(channel.getShow());

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分类项底（乙款，用户 2026-11-23 看图亲选）：与海报框 xc_home_twin_frame 同一套
+     双线语言——外圈深线 1dp＋衬层 2dp #FDFCF9＋内圈金线 1dp，圆角方形
+     （外 8 / 衬 7 / 金 6，非胶囊）。未选：外线 rgba(25,26,29,.38)、
+     金线 rgba(184,134,46,.55)、无填充；选中：外线转实墨 #191A1D、
+     金线转正金 #B8862E、底带浅暖填充 #FFFDF6。最上层保留 ripple 按压反馈
+     （同海报框）。原「选中金点」案废止。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="8dp" />
+                    <solid android:color="#FFFDF6" />
+                    <stroke android:width="1dp" android:color="#191A1D" />
+                </shape>
+            </item>
+            <item
+                android:bottom="1dp"
+                android:left="1dp"
+                android:right="1dp"
+                android:top="1dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="7dp" />
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="2dp" android:color="#FDFCF9" />
+                </shape>
+            </item>
+            <item
+                android:bottom="3dp"
+                android:left="3dp"
+                android:right="3dp"
+                android:top="3dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="6dp" />
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="1dp" android:color="#B8862E" />
+                </shape>
+            </item>
+            <item>
+                <ripple android:color="?attr/colorControlHighlight">
+                    <item android:id="@android:id/mask">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@android:color/white" />
+                            <corners android:radius="8dp" />
+                        </shape>
+                    </item>
+                </ripple>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="8dp" />
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="1dp" android:color="#61191A1D" />
+                </shape>
+            </item>
+            <item
+                android:bottom="1dp"
+                android:left="1dp"
+                android:right="1dp"
+                android:top="1dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="7dp" />
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="2dp" android:color="#FDFCF9" />
+                </shape>
+            </item>
+            <item
+                android:bottom="3dp"
+                android:left="3dp"
+                android:right="3dp"
+                android:top="3dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="6dp" />
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="1dp" android:color="#8CB8862E" />
+                </shape>
+            </item>
+            <item>
+                <ripple android:color="?attr/colorControlHighlight">
+                    <item android:id="@android:id/mask">
+                        <shape android:shape="rectangle">
+                            <solid android:color="@android:color/white" />
+                            <corners android:radius="8dp" />
+                        </shape>
+                    </item>
+                </ripple>
+            </item>
+        </layer-list>
+    </item>
+</selector>

@@ -81,6 +81,7 @@ public final class PanAccountInfo {
             try {
                 space = d.storageSummary();
             } catch (Exception ignored) {
+                SpiderDebug.log("panacct", "quark storage summary failed error=%s", String.valueOf(ignored));
             }
             PanAuth.putQuarkSpace(space);
             SpiderDebug.log("panacct", "quark vip=%s space=%s", d.getVipText(), space);

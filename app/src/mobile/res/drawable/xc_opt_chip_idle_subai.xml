@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 页内选项 chip·素白闲置（B 稿 .opts button）：填充 rgba(25,26,29,.05)、圆角 999；只供素白布局/素白支引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="#0D191A1D" />
+</shape>

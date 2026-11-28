@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.AdapterRestoreBinding;
 import com.fongmi.android.tv.utils.AppBackup;
 import com.fongmi.android.tv.utils.FileUtil;
@@ -64,7 +65,8 @@ public class RestoreAdapter extends RecyclerView.Adapter<RestoreAdapter.ViewHold
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterRestoreBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 行按态分流（与 DeviceAdapter 同口径）：素白＝adapter_restore（发丝线行），磨砂＝adapter_restore_old（基线浅面行）。
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterRestoreBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterRestoreBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_restore_old, parent, false)));
     }
 
     @Override

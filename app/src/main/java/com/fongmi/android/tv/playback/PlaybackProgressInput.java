@@ -169,6 +169,7 @@ public class PlaybackProgressInput {
                 JsonElement value = object.get(key);
                 if (value != null && !value.isJsonNull()) return value.getAsString();
             } catch (Exception ignored) {
+                // 可忽略：单个字段类型不符只跳过该键，继续试下一个键/保持现值，是解析定义回落；逐键留痕会刷屏。
             }
         }
         return current;
@@ -181,6 +182,7 @@ public class PlaybackProgressInput {
                 JsonElement value = object.get(key);
                 if (value != null && !value.isJsonNull()) return value.getAsLong();
             } catch (Exception ignored) {
+                // 可忽略：单个字段类型不符只跳过该键，继续试下一个键/保持现值，是解析定义回落；逐键留痕会刷屏。
             }
         }
         return current;
@@ -191,6 +193,7 @@ public class PlaybackProgressInput {
             String[] parts = safe(key).split(AppDatabase.SYMBOL);
             return parts.length > index ? parts[index] : "";
         } catch (Exception e) {
+            // 可忽略：分段/数值解析失败按默认值处理，是本解析器的定义回落，调用方据默认值走默认路。
             return "";
         }
     }

@@ -231,6 +231,7 @@ import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.ListenableFutureTask;
 import com.google.common.util.concurrent.MoreExecutors;
+import com.xingchen.tv.theme.SkinSwap;
 
 public class VideoActivity extends PlaybackActivity implements Clock.Callback, CustomKeyDown.Listener, TrackDialog.Listener, ControlDialog.Listener, DanmakuDialog.Host, FlagAdapter.OnClickListener, EpisodeAdapter.OnClickListener, EpisodeGroupAdapter.OnClickListener, QualityAdapter.OnClickListener, QuickAdapter.OnClickListener, ParseAdapter.OnClickListener, CastDialog.Listener, InfoDialog.Listener {
 
@@ -295,6 +296,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private boolean mKaraokeResultShown;
     private boolean mUserExitedFullscreenForThisVideo;
     private boolean mShortDramaMode;
+    private String mDetailTypeName;
     private boolean mContentExpanded = false;
     // 外部 VIEW 本地媒体认领中（独立外部门投递）：权限门未回前 checkId 让路
     private boolean mExternalClaimPending;
@@ -359,6 +361,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private String mArtworkRequestOwner;
     private Vod mPendingDetailVod;
     private boolean mPendingDetailDeferLists;
+    // 详情槽的归属键：暂存时记下当时的 historyKey，消费时与当前页比对，
+    // 不合即弃槽（换片串片定罪链，见 consumePendingOnServiceReady）。
+    private String mPendingDetailOwner;
     private long detailFinishTime;
     private long detailOpenTime; // 详情页打开时刻（checkId 入口），供「点开→发起请求」计时
     private boolean markEpisodeRender;
@@ -371,6 +376,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private String mPendingPlayKey;
     private String mPendingPlayFlag;
     private String mPendingPlayUrl;
+    // 待点火三元组的归属键：与详情槽同口径，暂存时同记、消费时比对、弃槽留痕。
+    private String mPendingPlayOwner;
     private Result mPreparsedHistoryResult;
     private String mPreparsedHistorySpec;
     private ListenableFuture<Result> mPreparsedHistoryFuture; // 在途预解析：getPlayer 可等待复用，消灭双跑
@@ -439,6 +446,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private PiP mPiP;
     private float mSpeedUpOriginSpeed = 1f;
     private boolean mSpeedUpActive = false;
+    private String mContextWallUrl;
+    private String mContextWallLockedUrl;
     private String playHealthKey;
     private long detailStartTime;
     private long mDetailParseSeq;
@@ -733,6 +742,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // 猫源配置站点的动作项：点击的本意是开网页，直接开页，详情页压根不创建（默影视 CatActionContentHandler 同口径，星辰无该分发框架，落在开始点总口）
         if (com.fongmi.android.tv.api.CatAction.openWebsite(key, id, pic)) return;
         ImgUtil.preload(activity, pic);
+        // 背景墙预加载（原官形）：只在素白档＋墙开关开时预取，磨砂不取
+        if (SkinSwap.isSubai() && Setting.isPlaybackArtworkWall() && !TextUtils.isEmpty(wallPic) && !TextUtils.equals(wallPic, pic)) ImgUtil.preload(activity, wallPic);
         Intent intent = new Intent(activity, VideoActivity.class);
         intent.putExtra("collect", collect);
         intent.putExtra("mark", mark);
@@ -884,7 +895,10 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     @Override
     protected ViewBinding getBinding() {
-        return mBinding = ActivityVideoBinding.inflate(getLayoutInflater());
+        // 两套主题彻底分开：素白＝现行 activity_video；磨砂＝老样子 activity_video_old（b2fbac5e5，含黑罩 scrim 与基线 meta 值）。
+        // R.layout.activity_video_old 经资源限定符自动选 layout/ 或 layout-land/ 版，根 tag 与现行同口径（port/land）。
+        if (SkinSwap.isSubai()) return mBinding = ActivityVideoBinding.inflate(getLayoutInflater());
+        return mBinding = ActivityVideoBinding.bind(getLayoutInflater().inflate(R.layout.activity_video_old, null, false));
     }
 
     @Override
@@ -1003,6 +1017,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     protected void initView(Bundle savedInstanceState) {
         initHistory();
         super.initView(savedInstanceState);
+        applySkin();
         // 外部本地媒体直达（独立外部门投递的原始 VIEW 意图）：先置认领中挡住
         // 首轮 checkId，认领本体排到页面建完再跑——权限已授予时回调是同步的，
         // 若在 initView 半途经 onNewIntent 重入，选集适配器还没建好会踩空
@@ -1172,7 +1187,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.reverse.setOnClickListener(view -> onReverse());
         mBinding.name.setOnLongClickListener(view -> onChange());
         mBinding.content.setOnLongClickListener(view -> onCopy());
-        mBinding.control.back.setOnClickListener(view -> onBack());
+        // 返回箭头（照基线恢复接线＋磨砂门控）：仅磨砂可见可点，素白恒 GONE 不出面
+        mBinding.control.back.setVisibility(SkinSwap.isSubai() ? View.GONE : View.VISIBLE);
+        if (!SkinSwap.isSubai()) mBinding.control.back.setOnClickListener(view -> onBack());
         mBinding.control.info.setOnClickListener(view -> onInfo());
         mBinding.control.keep.setOnClickListener(view -> onKeep());
         mBinding.control.osdDiagnostics.setOnClickListener(view -> onOsdDiagnostics());
@@ -1259,7 +1276,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private WindowInsetsCompat setStatusBar(WindowInsetsCompat insets) {
-        int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+        // 顶部占用走 BaseActivity.topBarInset（状态栏与小窗窗框取大者），小窗下不塌零
+        int top = topBarInset(insets);
         Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
         int bottom = nav.bottom;
         mStatusBarInset = top;
@@ -1613,6 +1631,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             mBinding.video.setLayoutParams(new RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
         } else {
             applyAudioStageLayout(mAudioStageVisible);
+            restoreContextWall();
         }
     }
 
@@ -1653,6 +1672,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private void checkId() {
         detailOpenTime = System.currentTimeMillis();
         mShortDramaMode = getIntent().getBooleanExtra("short_drama", false);
+        mDetailTypeName = null;
         // 短剧模式：一进来就直接全屏，不闪详情页
         if (mShortDramaMode) {
             getWindow().getDecorView().post(() -> {
@@ -1762,6 +1782,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 try {
                     scopeRule = new com.google.gson.Gson().fromJson(scopeJson, HkRule.class);
                 } catch (Throwable ignored) {
+                    // 可忽略：作用域规则 JSON 解析失败回落库中规则本体（方法头注定版口径），分流照常
                 }
             }
             HkRule effRule = null;
@@ -2465,6 +2486,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (service() == null) {
             mPendingDetailVod = item;
             mPendingDetailDeferLists = deferLists;
+            mPendingDetailOwner = getHistoryKey();
             return;
         }
         bindDetailService(item, deferLists);
@@ -2473,6 +2495,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     /** 阶段一：纯 UI 渲染。不碰 PlaybackService / Player，服务未连上时也可先画。 */
     private void renderDetailUi(Vod item, boolean deferLists) {
         mAiVod = item; // P3：记录当前影片，供 AI 剧情问答
+        mDetailTypeName = item.getTypeName();
         if (!mShortDramaMode) mShortDramaMode = isShortDramaType(item.getTypeName());
         item.checkPic(getPic());
         item.checkName(getName());
@@ -2482,8 +2505,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (!deferLists) mFlagAdapter.addAll(item.getFlags());
         App.removeCallbacks(mR4);
         checkHistoryUi(item);
-        // 详情页背景恒全局星辰壁纸：海报墙已整套摘除，contextWall 恒隐
-        hideContextWall();
+        // 详情页背景：素白＝海报墙（原官形，restoreContextWall 内含皮门＋设置门）；磨砂＝恒全局星辰壁纸，contextWall 恒隐
+        if (SkinSwap.isSubai()) restoreContextWall();
+        else hideContextWall();
         setAudioStageVisible(shouldUseImmersiveAudio());
         mBinding.progressLayout.showContent();
         if (!deferLists) renderFlagSelection(item);
@@ -2619,7 +2643,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // 导演/演员等字段可能带 [a=cr:{...}]名字[/a] 标记（源数据原样），照上游 setText 的做法过 buildClickable：
         // 标记转成可点名字（点击按标记里的规则走搜索），不再把标记原文当纯文本显示。
         mBinding.meta.setText(Sniffer.buildClickable(target, this::clickableSpan), TextView.BufferType.SPANNABLE);
-        mBinding.meta.setLinkTextColor(Color.WHITE);
+        // meta 链色按态：素白＝现行墨色；磨砂＝b2fbac5e5 基线 Color.WHITE（老布局自带 white_60/12sp 字面，链色由代码落、故在此分支）。
+        mBinding.meta.setLinkTextColor(SkinSwap.isSubai() ? 0xFF191A1D : android.graphics.Color.WHITE);
         CustomMovement.bind(mBinding.meta);
     }
 
@@ -2658,7 +2683,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     private void getPlayer(Flag flag, Episode episode) {
         // 切集不盖图：滑动预览层在切集成立时立即撤下，下一集已由预下备好、切过来直接起播出画
         hideSwitchCover();
-        mBinding.control.title.setText(getPlaybackControlTitle(episode));
+        if (!TextUtils.equals(mBinding.control.title.getText(), getPlaybackControlTitle(episode))) mBinding.control.title.setText(getPlaybackControlTitle(episode));
         playerStartTime = System.currentTimeMillis();
         beginPlayHealth();
         String playFlag = getEpisodePlayFlag(flag, episode);
@@ -2747,6 +2772,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mPendingPlayKey = key;
         mPendingPlayFlag = flag;
         mPendingPlayUrl = url;
+        mPendingPlayOwner = getHistoryKey();
         Notify.show("播放器服务未就绪，服务就绪后自动播放");
         showProgress();
     }
@@ -2808,6 +2834,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             String videoTitle = mBinding.name.getText().toString();
             SubtitleManager.autoMatch(player(), videoTitle);
         } catch (Throwable ignored) {
+            // 可忽略：字幕自动匹配是可选增强，失败不影响起播；逐集调用，加日志会刷屏
         }
     }
 
@@ -2878,6 +2905,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         try {
             rs = ReadingGate.extract(result);
         } catch (Throwable t) {
+            // 可忽略：抽取失败按判不中处理，回 false 落原分发（fail-open）
             return false;
         }
         if (rs == null) return false;
@@ -2961,6 +2989,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             Site site = VodConfig.get().getSite(getKey());
             if (site != null && !TextUtils.isEmpty(site.getName())) return site.getName();
         } catch (Throwable ignored) {
+            // 可忽略：站名取不到回空串，仅少一个显示名，无其他后果
         }
         return "";
     }
@@ -2991,6 +3020,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             startDetailReadingProbe(key, eps, "detail-judge:" + v.reason);
             return true;
         } catch (Throwable t) {
+            // 可忽略：判定异常复位改道旗后回 false 落原分发（fail-open）
             mReadingDetailDiverting = false;
             return false;
         }
@@ -3086,6 +3116,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 }
             }
         } catch (Throwable ignored) {
+            // 可忽略：章节查询失败回 null，调用方按无章节表处理
         }
         return null;
     }
@@ -3101,6 +3132,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 return mEpisodeAdapter.getItems();
             }
         } catch (Throwable ignored) {
+            // 可忽略：选集列表取不到回 null，改道不触发、原分发照常
         }
         return null;
     }
@@ -3158,7 +3190,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         List<Danmaku> siteDanmakus = result.getDanmaku();
         // 直达播放（115/本地/推送）不经 getPlayer，标题在此统一补刷，否则标题文本一直为空、
         // setSizeText 按「无标题」把它保持隐藏，小窗顶栏只剩分辨率一行。
-        mBinding.control.title.setText(getPlaybackControlTitle());
+        // 等值守卫（与详情标题 mBinding.name 同口径）：普通解析路标题已由 getPlayer 写过，
+        // 同值再写会触发 TextView 重建排版、跑马灯归零重滚，故值没变就不写。
+        if (!TextUtils.equals(mBinding.control.title.getText(), getPlaybackControlTitle())) mBinding.control.title.setText(getPlaybackControlTitle());
         setSizeText();
         startPlayer(getHistoryKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata());
         Episode playEpisode = getEpisode();
@@ -3195,6 +3229,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                     try {
                         return player().getPosition();
                     } catch (Throwable e) {
+                        // 可忽略：预加载探针高频轮询，读不到回 -1 即无进度数据，闸门按未达处理
                         return -1;
                     }
                 }
@@ -3204,6 +3239,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                     try {
                         return player().getDuration();
                     } catch (Throwable e) {
+                        // 可忽略：预加载探针高频轮询，读不到回 -1 即无时长数据
                         return -1;
                     }
                 }
@@ -3213,6 +3249,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                     try {
                         return player().getBufferedPercentage();
                     } catch (Throwable e) {
+                        // 可忽略：预加载探针高频轮询，读不到回 -1 即无缓冲数据
                         return -1;
                     }
                 }
@@ -3222,12 +3259,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                     try {
                         return player().isLoading();
                     } catch (Throwable e) {
+                        // 可忽略：预加载探针高频轮询，读不到回 false 即未在加载
                         return false;
                     }
                 }
             }, mShortDramaMode, mQualityAdapter.getPosition());
             mNextPreloader.preload(getKey(), playFlag, next);
         } catch (Throwable ignored) {
+            // 可忽略：预加载是尽力而为，失败下一集冷起，不影响当前播放
         }
     }
 
@@ -3243,10 +3282,21 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         boolean consumed = false;
         Vod detail = mPendingDetailVod;
         if (detail != null) {
+            String detailOwner = mPendingDetailOwner;
+            boolean deferLists = mPendingDetailDeferLists;
             mPendingDetailVod = null;
-            // 阶段一（纯 UI）已在数据到达时画过，这里只补阶段二（需要播放器服务的部分）
-            bindDetailService(detail, mPendingDetailDeferLists);
-            consumed = true;
+            mPendingDetailOwner = null;
+            mPendingDetailDeferLists = false;
+            if (TextUtils.equals(detailOwner, getHistoryKey())) {
+                // 阶段一（纯 UI）已在数据到达时画过，这里只补阶段二（需要播放器服务的部分）
+                bindDetailService(detail, deferLists);
+                consumed = true;
+            } else {
+                // 槽是上一片攒下的、页面已经换片：弃槽留痕，不许拿旧片在新页
+                // 点火、落新页的历史键；consumed 保持 false，onServiceConnected
+                // 随后回落本页 checkId 正路，新片点火不被吞。
+                SpiderDebug.log("video-flow", "pending detail dropped, owner=%s current=%s", detailOwner, getHistoryKey());
+            }
         }
         // 上游 onPlaybackServiceReady 语义在本树的对应关系：
         // ①先渲染已缓冲 metadata：本树无服务前 metadata 缓冲（metadata 在 setPlayer／
@@ -3259,16 +3309,23 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             String key = mPendingPlayKey;
             String flag = mPendingPlayFlag;
             String url = mPendingPlayUrl;
+            String playOwner = mPendingPlayOwner;
             mPendingPlayKey = null;
             mPendingPlayFlag = null;
             mPendingPlayUrl = null;
-            if (service() != null && !player().isEmpty() && TextUtils.equals(url, player().getUrl())) {
+            mPendingPlayOwner = null;
+            if (!TextUtils.equals(playOwner, getHistoryKey())) {
+                // 与详情槽同口径：待点火请求是上一片攒下的，弃槽留痕，
+                // consumed 保持 false，回落本页 checkId 正路。
+                SpiderDebug.log("video-flow", "pending play dropped, owner=%s current=%s key=%s", playOwner, getHistoryKey(), key);
+            } else if (service() != null && !player().isEmpty() && TextUtils.equals(url, player().getUrl())) {
                 SpiderDebug.log("video-flow", "pending play already served by session, preload only key=%s", key);
                 preloadNextEpisode();
+                consumed = true;
             } else {
                 playDirect(key, flag, url);
+                consumed = true;
             }
-            consumed = true;
         }
         if (consumed && !player().isEmpty()) {
             refreshLyrics();
@@ -3985,6 +4042,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 HkFavoriteStore.addOrUpdate(fav);
             }
         } catch (Throwable ignored) {
+            // 可忽略：老收藏补封面是顺手补存，失败下次打开再补，收藏本体不受影响
         }
     }
 
@@ -4142,6 +4200,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 }
             }
         } catch (Exception ignored) {
+            // 可忽略：浏览器探针查询失败按候选为空处理，后续按有接者放行交系统选框
         }
         if (browsers.isEmpty()) return true;
         for (android.content.pm.ResolveInfo info : targets) {
@@ -4241,7 +4300,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         @androidx.annotation.NonNull
         @Override
         public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(@androidx.annotation.NonNull android.view.ViewGroup parent, int viewType) {
-            android.view.View v = android.view.LayoutInflater.from(parent.getContext()).inflate(R.layout.item_download_thread, parent, false);
+            android.view.View v = android.view.LayoutInflater.from(parent.getContext()).inflate(SkinSwap.isSubai() ? R.layout.item_download_thread : R.layout.item_download_thread_old, parent, false);
             return new androidx.recyclerview.widget.RecyclerView.ViewHolder(v) {};
         }
 
@@ -4268,7 +4327,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                                                           java.util.function.Consumer<DownloadQualityChoice> onPick) {
         android.app.Dialog dialog = new android.app.Dialog(this);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_download_quality);
+        dialog.setContentView(SkinSwap.isSubai() ? R.layout.dialog_download_quality : R.layout.dialog_download_quality_old); // 磨砂＝b2fbac5e5 老框
         android.view.Window window = dialog.getWindow();
         if (window != null) {
             // 居中框统一口径：居中＋宽在代码写死 320dp，不靠系统自适应
@@ -4284,18 +4343,42 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         androidx.recyclerview.widget.RecyclerView recycler = dialog.findViewById(R.id.recycler);
         recycler.setLayoutManager(new LinearLayoutManager(this));
         recycler.setAdapter(adapter);
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图（recycler 的父级即布局根）调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame((android.view.View) recycler.getParent());
         dialog.findViewById(R.id.cancel).setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
-        // 列表封顶 380dp 写死（出处＝本布局 dialog_download_quality.xml 既有 maxHeight 定值，与线程框同法）：
-        // RecyclerView 测量不认 maxHeight 属性、封顶不生效，条目多时框会被全量测高撑大，故改由代码封顶、超出框内滚动
+        // 列表高度 show 前定版（fix16 订正项20b 恒值）：恢复 HEAD 老样子语义——列表高＝
+        // 内容实高与 380dp 上限取小（上限出处＝两皮布局 dialog_download_quality[_old].xml
+        // 既有 maxHeight 定值、两皮同值），超出条目在框内滚动；不再无条件写死 380（恒值版
+        // 在选项少时框内留大片空白）。落点仍在 show 前、不恢复 HEAD 的 show 后 post 回改。
+        // 实高逐条实测：用本适配器建行、绑真数据，按列表终宽（窗宽 320dp 减布局根左右
+        // padding、取根视图实值）EXACTLY＋高度 UNSPECIFIED 量每行高求和（行布局
+        // item_download_thread[_old] 由适配器按皮 inflate、量法照 DownloadActivity 线程框
+        // 定式；列表无分隔线/条目边距，RecyclerView 自身上下 padding 两皮布局均为 0、仍计入）。
+        // 任一行量不到（实高<=0）或无条目即整段回退：不动 lp、保留布局原 wrap_content。
+        // 其余落点（窗宽 320dp/窗高 WRAP/CENTER）一字未动；两皮共用本段、同值。
         int capPx = (int) (380 * getResources().getDisplayMetrics().density);
-        recycler.post(() -> {
-            if (recycler.getHeight() <= capPx) return;
+        android.view.View root = (android.view.View) recycler.getParent();
+        int listWidthPx = (int) (320 * getResources().getDisplayMetrics().density)
+                - root.getPaddingStart() - root.getPaddingEnd();
+        int contentPx = recycler.getPaddingTop() + recycler.getPaddingBottom();
+        boolean measured = adapter.getItemCount() > 0 && listWidthPx > 0;
+        for (int i = 0; measured && i < adapter.getItemCount(); i++) {
+            androidx.recyclerview.widget.RecyclerView.ViewHolder holder = adapter.onCreateViewHolder(recycler, adapter.getItemViewType(i));
+            adapter.onBindViewHolder(holder, i);
+            holder.itemView.measure(
+                    android.view.View.MeasureSpec.makeMeasureSpec(listWidthPx, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            int rowPx = holder.itemView.getMeasuredHeight();
+            if (rowPx <= 0) measured = false;
+            else contentPx += rowPx;
+        }
+        if (measured && contentPx > 0) {
             android.view.ViewGroup.LayoutParams lp = recycler.getLayoutParams();
-            lp.height = capPx;
+            lp.height = Math.min(contentPx, capPx);
             recycler.setLayoutParams(lp);
-            if (preselect > 0) recycler.scrollToPosition(preselect);
-        });
+        }
+        if (preselect > 0) recycler.scrollToPosition(preselect);
+        dialog.show();
         return adapter;
     }
 
@@ -4483,7 +4566,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     /** 更多面板：9 宫格，每格接现有行为方法（定稿口径 4；与详情选集区旧 onMore() 同名冲突故改名） */
     private void onMorePanel() {
-        DialogPlayerMoreBinding binding = DialogPlayerMoreBinding.inflate(getLayoutInflater());
+        DialogPlayerMoreBinding binding = SkinSwap.isSubai() ? DialogPlayerMoreBinding.inflate(getLayoutInflater()) : DialogPlayerMoreBinding.bind(getLayoutInflater().inflate(R.layout.dialog_player_more_old, null, false)); // 磨砂＝b2fbac5e5 老框
+        // 底部表框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         BottomSheetDialog dialog = new BottomSheetDialog(this);
         // 底部面板进出统一口径：滑上滑下＋淡入淡出 200ms（与 BaseBottomSheetDialog 基类同一套）
         if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(R.style.XcBottomSheetSlide);
@@ -5329,6 +5414,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         try {
             type = Integer.parseInt(tag.toString());
         } catch (NumberFormatException e) {
+            // 可忽略：标签非数字即非轨道钮点击，直接返回不弹窗
             return;
         }
         TrackDialog dialog = TrackDialog.create().type(type).player(player());
@@ -6226,6 +6312,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             try {
                 if (mKaraokePitchDialog.isShowing()) mKaraokePitchDialog.dismiss();
             } catch (Exception ignored) {
+                // 可忽略：关弹窗收尾，失败后弹窗引用随即置空，无后续依赖
             }
         }
         mKaraokePitchDialog = null;
@@ -6577,15 +6664,26 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mClock.setCallback(null);
         clearLyrics();
         clearKaraokeState();
-        if (mFlagAdapter.isEmpty()) return;
-        if (mEpisodeAdapter.isEmpty()) return;
+        // 收口汇合点：交棒给播放取数链的，下拉圈由结果回调（setPlayer
+        // 一族）收，本方法不碰；没交棒的没有任何后续回调会来收圈，
+        // 汇到这一行当场收。旧形两处 return 直接返回、尾支落空也无人
+        // 收，下拉圈就永远挂着。
+        if (!restartPlayer()) mBinding.swipeLayout.setRefreshing(false);
+    }
+
+    // 重新取播：交棒成功返回 true；无线路／无选集／无当前线路／无可播
+    // 集任一不成立返回 false（判定与旧 onRefresh 逐环同）。
+    private boolean restartPlayer() {
+        if (mFlagAdapter.isEmpty()) return false;
+        if (mEpisodeAdapter.isEmpty()) return false;
         Flag flag = getFlag();
-        if (flag != null) {
-            // 播放入口的显式缺省：无选中时播第 1 集（旧 getEpisode 回落的唯一合法用途，挪到这里明写）
-            Episode episode = getEpisode();
-            if (episode == null && !flag.getEpisodes().isEmpty()) episode = flag.getEpisodes().get(0);
-            if (episode != null) getPlayer(flag, episode);
-        }
+        if (flag == null) return false;
+        // 播放入口的显式缺省：无选中时播第 1 集（旧 getEpisode 回落的唯一合法用途，挪到这里明写）
+        Episode episode = getEpisode();
+        if (episode == null && !flag.getEpisodes().isEmpty()) episode = flag.getEpisodes().get(0);
+        if (episode == null) return false;
+        getPlayer(flag, episode);
+        return true;
     }
 
     private boolean onResetToggle() {
@@ -6826,6 +6924,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 if (cached != null) return cached;
             }
         } catch (Exception ignored) {
+            // 可忽略：方向判定第一级缓存取不到，落第二级元数据判定（定版三级链）
         }
         try {
             // 2) 播放器元数据：宽高已知时才准；未知时 isPortrait() 恒返回 false，不可信，必须落到第 3 步启发式
@@ -6833,6 +6932,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 return player().isPortrait();
             }
         } catch (Exception ignored) {
+            // 可忽略：方向判定第二级元数据取不到，落第三级启发式（定版三级链）
         }
         // 3) 启发式：短剧默认竖屏
         return mShortDramaMode;
@@ -6932,7 +7032,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             cover.animate().cancel();
             cover.setAlpha(1f);
             cover.setVisibility(View.VISIBLE);
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            android.util.Log.e("VideoActivity", "fullscreen fade cover install failed", e);
         }
     }
 
@@ -7029,7 +7130,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         mBinding.control.info.setVisibility(player().isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.control.center.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         mBinding.control.bottom.setVisibility(isLock() ? View.GONE : View.VISIBLE);
-        mBinding.control.back.setVisibility(isLock() ? View.GONE : View.VISIBLE);
+        mBinding.control.back.setVisibility(!SkinSwap.isSubai() && !isLock() ? View.VISIBLE : View.GONE);
         mBinding.control.top.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         View controlRoot = mBinding.control.getRoot();
         if (controlRoot.getVisibility() != View.VISIBLE || controlRoot.getAlpha() < 1f) XcFadeTransition.fadeIn(controlRoot);
@@ -7096,6 +7197,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // 只钉住写进历史行的字串不随签名轮换翻动
         if (mHistory != null) mHistory.setVodPic(stablePic(mHistory.getVodPic(), url));
         loadArtwork(url, mPlaybackEpisodeKey);
+        setContextWall(getContextWall());
     }
 
     /** 封面写侧归一（history-fav 账 2-3/4-2）：同图仅查询串不同（签名/时效参数轮换）时保留已存字串——
@@ -7156,6 +7258,76 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     private boolean isCurrentArtworkRequest(String url, String owner) {
         return TextUtils.equals(mArtworkRequestUrl, url) && TextUtils.equals(mArtworkRequestOwner, owner);
+    }
+
+    private String getContextWall() {
+        if (!TextUtils.isEmpty(getWallPic())) return getWallPic();
+        return mHistory == null ? "" : mHistory.getWallPic();
+    }
+
+    private String lockContextWall(String url) {
+        String wall = Objects.toString(url, "");
+        if (mContextWallLockedUrl == null && !TextUtils.isEmpty(wall)) mContextWallLockedUrl = wall;
+        return mContextWallLockedUrl == null ? wall : mContextWallLockedUrl;
+    }
+
+    /** 背景墙启用门（原官形＋皮门）：原启用条件 Setting.isPlaybackArtworkWall 之上
+     *  只在素白档放行；磨砂档恒关、墙恒隐（2026-11-11 定版在磨砂侧原样保留）。 */
+    private boolean isContextWallEnabled() {
+        return Setting.isPlaybackArtworkWall() && SkinSwap.isSubai();
+    }
+
+    private void setContextWall(String url) {
+        if (!isContextWallEnabled()) {
+            mContextWallUrl = "";
+            hideContextWall();
+            return;
+        }
+        String wall = lockContextWall(url);
+        if (TextUtils.isEmpty(wall)) {
+            mContextWallUrl = "";
+            hideContextWall();
+            return;
+        }
+        if (Objects.equals(mContextWallUrl, wall)) return;
+        mContextWallUrl = wall;
+        resetContextWallAlpha();
+        if (isGone(mBinding.contextWall)) {
+            mBinding.contextWall.setBackgroundColor(0xFF000000);
+            mBinding.contextWall.setVisibility(View.VISIBLE);
+        }
+        ImgUtil.load(this, wall, new CustomTarget<>() {
+            @Override
+            public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
+                if (!Objects.equals(mContextWallUrl, wall)) return;
+                resetContextWallAlpha();
+                mBinding.contextWall.setBackgroundColor(0x00000000);
+                ImgUtil.setWithTransition(mBinding.contextWall, resource, transition);
+                mBinding.contextWall.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onLoadFailed(@Nullable Drawable errorDrawable) {
+                if (!Objects.equals(mContextWallUrl, wall)) return;
+                mContextWallUrl = "";
+                hideContextWall();
+            }
+        });
+    }
+
+    private void restoreContextWall() {
+        if (!isContextWallEnabled()) return;
+        String wall = getContextWall();
+        if (TextUtils.isEmpty(wall)) {
+            hideContextWall();
+        } else if (Objects.equals(mContextWallUrl, wall) && mBinding.contextWall.getDrawable() != null) {
+            resetContextWallAlpha();
+            mBinding.contextWall.setBackgroundColor(Color.TRANSPARENT);
+            mBinding.contextWall.setVisibility(View.VISIBLE);
+        } else {
+            mContextWallUrl = "";
+            setContextWall(wall);
+        }
     }
 
     private void resetContextWallAlpha() {
@@ -7316,11 +7488,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         setText(mBinding.content, R.string.detail_content, getContent());
         updateContentFold();
         setDetailLyrics(getContent());
-        // 详情页背景恒全局星辰壁纸（窗口底），不拿海报/剧照当整页背景（共用页，所有源一致）
-        hideContextWall();
-        if (!getPic().isEmpty()) {
-            if (mHistory != null) mHistory.setVodPic(getPic());
-            loadArtwork(getPic(), mPlaybackEpisodeKey);
+        if (SkinSwap.isSubai()) {
+            // 素白：背景墙照原官形——有封面走 setArtwork（连带铺墙），无封面有墙图直接铺墙
+            if (!getPic().isEmpty()) setArtwork(getPic());
+            else if (!getWallPic().isEmpty()) setContextWall(getWallPic());
+        } else {
+            // 磨砂：详情页背景恒全局星辰壁纸（窗口底），不拿海报/剧照当整页背景（共用页，所有源一致）
+            hideContextWall();
+            if (!getPic().isEmpty()) {
+                if (mHistory != null) mHistory.setVodPic(getPic());
+                loadArtwork(getPic(), mPlaybackEpisodeKey);
+            }
         }
     }
 
@@ -7430,7 +7608,17 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 : Keep.find(getHistoryKey()) != null;
         mBinding.control.keep.setImageResource(kept ? R.drawable.ic_player_star_on : R.drawable.ic_player_star);
         mBinding.audioKeepAction.setSelected(kept);
-        if (mBinding.keepBtn != null) mBinding.keepBtn.setIconResource(kept ? R.drawable.ic_control_keep_on : R.drawable.ic_control_keep_off);
+        if (mBinding.keepBtn != null) {
+            mBinding.keepBtn.setIconResource(kept ? R.drawable.ic_control_keep_on : R.drawable.ic_control_keep_off);
+            // 详情区收藏钮 on 态（补缺：原 checkKeepImg 只换图标、无颜色口径）：
+            // 收藏后图标转暖金 #B8862E（非文字金，保留），字恒墨 #191A1D（2026-11-23 他令：黄字改黑字）；未收藏图标回布局墨色。
+            int keepColor = kept ? 0xFFB8862E : 0xFF191A1D;
+            // 字色/图标染属素白新样子口径（175 批新增，工作区改为字恒墨）；磨砂基线（b2fbac5e5）只有换图标、无此两行，不落。
+            if (SkinSwap.isSubai()) {
+                mBinding.keepBtn.setTextColor(0xFF191A1D);
+                mBinding.keepBtn.setIconTint(android.content.res.ColorStateList.valueOf(keepColor));
+            }
+        }
     }
 
     private void checkLockImg() {
@@ -7476,7 +7664,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         if (id) mHistory.replace(getHistoryKey());
         if (name) mHistory.setVodName(item.getName());
         if (name && !TextUtils.equals(mBinding.name.getText(), item.getName())) mBinding.name.setText(item.getName());
-        if (name) mBinding.control.title.setText(getPlaybackControlTitle());
+        if (name && !TextUtils.equals(mBinding.control.title.getText(), getPlaybackControlTitle())) mBinding.control.title.setText(getPlaybackControlTitle());
         if (name) updateAudioStageText();
         updateFlag(getFlag(), item.getFlags());
         if (pic) setArtwork(item.getPic());
@@ -7710,6 +7898,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             if (swatch == null) swatch = palette.getDominantSwatch();
             return swatch == null ? Color.rgb(255, 111, 145) : swatch.getRgb();
         } catch (Exception ignored) {
+            // 可忽略：封面取色失败回默认色，与无封面时同值
             return Color.rgb(255, 111, 145);
         } finally {
             if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
@@ -8435,8 +8624,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 behavior.setDraggable(draggable);
             }
         }
-        dialog.show();
+        // 窗底/暗度在 show 之前落定（旧法 show 后才清，首帧带窗底与暗度闪一拍）
         applyAudioSheetWindowGlass(dialog);
+        dialog.show();
     }
 
     private void showCompactPlaybackSheet(BottomSheetDialog dialog) {
@@ -8448,13 +8638,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void showCompactPlaybackSheet(BottomSheetDialog dialog, boolean draggable, boolean drawerAtStart) {
-        showAudioSheet(dialog, draggable, drawerAtStart);
+        // 暗度在 show 之前落定（旧法在 showAudioSheet 出框后才清，首帧带暗度闪一拍）；
+        // 窗底与模糊旗由 showAudioSheet 内的 glass 落定、同为 show 前，终值不变
         Window window = dialog.getWindow();
-        if (window == null) return;
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.dimAmount = 0f;
-        window.setAttributes(params);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        if (window != null) {
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0f;
+            window.setAttributes(params);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        showAudioSheet(dialog, draggable, drawerAtStart);
     }
 
     private void showAudioDrawerSheet(BottomSheetDialog dialog, boolean atStart) {
@@ -8491,8 +8684,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 behavior.setDraggable(false);
             }
         }
-        dialog.show();
+        // 窗底/暗度在 show 之前落定（旧法 show 后才清，首帧带窗底与暗度闪一拍）
         applyAudioSheetWindowGlass(dialog);
+        dialog.show();
     }
 
     private void applyAudioSheetWindowGlass(BottomSheetDialog dialog) {
@@ -8535,13 +8729,16 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
     }
 
     private void showAudioBackgroundSheet(BottomSheetDialog dialog) {
-        showAudioSheet(dialog);
+        // 暗度在 show 之前落定（旧法出框后才清，首帧带暗度闪一拍）；窗底由
+        // showAudioSheet 内的 glass 落定、同为 show 前，终值不变
         Window window = dialog.getWindow();
-        if (window == null) return;
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.dimAmount = 0f;
-        window.setAttributes(params);
-        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        if (window != null) {
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0f;
+            window.setAttributes(params);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        showAudioSheet(dialog);
     }
 
     private void updateLyricsResultList(String[] labels) {
@@ -8894,7 +9091,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         try {
             com.fongmi.android.tv.ai.asr.AiAsrController.get()
                     .bindSubtitleView(mBinding.exo.getSubtitleView());
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            android.util.Log.e("VideoActivity", "bind AiAsr subtitle view failed", e);
+        }
         bindAiAsrMpvProvider();
         SubtitleDialog.create().view(mBinding.exo.getSubtitleView()).player(player()).show(this);
         hideControl();
@@ -8914,6 +9113,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                             try {
                                 return player() != null && player().isMpv();
                             } catch (Exception e) {
+                                // 可忽略：MPV 信息供给器读数，失败回 false 即按非 MPV 处理，调用方按无信息跳过
                                 return false;
                             }
                         }
@@ -8924,6 +9124,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                                 com.fongmi.android.tv.player.engine.PlaySpec spec = player().getSpec();
                                 return spec == null ? null : spec.getUrl();
                             } catch (Exception e) {
+                                // 可忽略：MPV 信息供给器读数，失败回 null，采集方按无地址跳过
                                 return null;
                             }
                         }
@@ -8934,6 +9135,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                                 com.fongmi.android.tv.player.engine.PlaySpec spec = player().getSpec();
                                 return spec == null ? null : spec.getHeaders();
                             } catch (Exception e) {
+                                // 可忽略：MPV 信息供给器读数，失败回 null，采集方按无请求头处理
                                 return null;
                             }
                         }
@@ -8944,6 +9146,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                                 androidx.media3.common.Player p = player().getPlayer();
                                 return p == null ? 0 : p.getCurrentPosition();
                             } catch (Exception e) {
+                                // 可忽略：MPV 信息供给器读数，失败回 0，漂移校正按起点处理
                                 return 0;
                             }
                         }
@@ -8954,11 +9157,14 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                                 androidx.media3.common.Player p = player().getPlayer();
                                 return p != null && p.isPlaying();
                             } catch (Exception e) {
+                                // 可忽略：MPV 信息供给器读数，失败回 false，影子播放器按暂停镜像
                                 return false;
                             }
                         }
                     });
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            android.util.Log.e("VideoActivity", "bind AiAsr mpv provider failed", e);
+        }
     }
 
     @Override
@@ -8977,7 +9183,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         // AI 本地字幕 MPV 影子采集同步（每秒）：漂移校正 + 播放状态镜像 + 内核切换自愈
         try {
             com.fongmi.android.tv.ai.asr.AiAsrController.get().syncMpvShadow();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            // 可忽略：每秒时钟回调里的影子同步，失败只影响 AI 字幕影子采集、播放本体照常；加日志会刷屏
+        }
         if (mLyrics != null) mLyrics.update(player());
         if (mKaraoke != null) mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());
         position = mHistory.getPosition();
@@ -9446,7 +9654,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 long dur = player().getDuration();
                 if (dur > 0 && pos > dur) pos = dur;
                 controller().seekTo(pos);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiSeekBy failed", e);
             }
         });
     }
@@ -9467,7 +9676,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             int dir = delta > 0 ? android.media.AudioManager.ADJUST_RAISE
                     : android.media.AudioManager.ADJUST_LOWER;
             am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, android.media.AudioManager.FLAG_SHOW_UI);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            android.util.Log.e("VideoActivity", "adjustVolume failed", e);
         }
     }
 
@@ -9487,7 +9697,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             try {
                 player().addSpeed(0.25f);
                 saveDefaultSpeed();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiSpeedUp failed", e);
             }
         });
     }
@@ -9498,7 +9709,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             try {
                 player().subSpeed(0.25f);
                 saveDefaultSpeed();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiSpeedDown failed", e);
             }
         });
     }
@@ -9509,7 +9721,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             try {
                 player().setSpeed(speed);
                 saveDefaultSpeed();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiSetSpeed failed", e);
             }
         });
     }
@@ -9534,7 +9747,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             if (b < 0.05f) b = 0.05f;
             lp.screenBrightness = b;
             getWindow().setAttributes(lp);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            android.util.Log.e("VideoActivity", "adjustBrightness failed", e);
         }
     }
 
@@ -9546,7 +9760,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 com.fongmi.android.tv.setting.DanmakuSetting.putShow(show);
                 checkDanmakuImg();
                 showDanmaku();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiDanmakuSet failed", e);
             }
         });
     }
@@ -9560,7 +9775,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 int vis = sv.getVisibility();
                 boolean show = mode == 1 || (mode == -1 && vis != android.view.View.VISIBLE);
                 sv.setVisibility(show ? android.view.View.VISIBLE : android.view.View.GONE);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiSubtitleSet failed", e);
             }
         });
     }
@@ -9595,7 +9811,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                     controller.disable(this);
                     com.fongmi.android.tv.utils.Notify.show("AI 本地字幕已关闭");
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiAsr toggle failed", e);
             }
         });
     }
@@ -9610,7 +9827,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 int idx = n - 1;
                 if (idx < 0 || idx >= items.size()) return;
                 onItemClick(items.get(idx));
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiPlayEpisode failed", e);
             }
         });
     }
@@ -9620,7 +9838,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         runOnUiThread(() -> {
             try {
                 onCast();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiCast failed", e);
             }
         });
     }
@@ -9630,7 +9849,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         runOnUiThread(() -> {
             try {
                 downloadCurrentEpisode();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("VideoActivity", "aiDownloadEpisode failed", e);
             }
         });
     }
@@ -9642,6 +9862,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         try {
             if (mAiVod != null && !TextUtils.isEmpty(mAiVod.getName())) return mAiVod.getName();
         } catch (Exception ignored) {
+            // 可忽略：片名读不到回退 intent 名，AI 上下文不少关键字段
         }
         return getName();
     }
@@ -9661,6 +9882,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
                 Episode ep = getEpisode();
                 if (ep != null) appendAiMeta(sb, "当前集", ep.getName());
             } catch (Exception ignored) {
+                // 可忽略：当前集读不到跳过该字段，元数据其余字段照常拼
             }
             appendAiMeta(sb, "类型", v.getTypeName());
             appendAiMeta(sb, "年份", v.getYear());
@@ -9669,6 +9891,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             appendAiMeta(sb, "演员", v.getActor());
             appendAiMeta(sb, "简介", v.getContent());
         } catch (Exception ignored) {
+            // 可忽略：元数据读取中断回已拼部分，AI 上下文降级不阻断问答
         }
         return sb.toString();
     }
@@ -9867,7 +10090,12 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
 
     @Override
     public boolean isPageSwipeEnabled() {
-        return mShortDramaMode && isFullscreen();
+        if (!mShortDramaMode || !isFullscreen()) return false;
+        if (!TextUtils.isEmpty(mDetailTypeName)
+                && (mDetailTypeName.contains("电影")
+                || (mDetailTypeName.contains("剧") && !com.fongmi.android.tv.utils.ShortDramaHelper.isShortDramaCategoryName(mDetailTypeName)))) return false;
+        if (player() != null && player().getVideoWidth() > 0 && player().getVideoHeight() > 0) return player().isPortrait();
+        return isPort();
     }
 
     @Override
@@ -10053,14 +10281,22 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             hideSheet();
         } else {
             showDanmaku();
+            restoreContextWall();
             if (isStop()) finish();
         }
         updateDiscMenuTools();
     }
 
+    /** 页面换皮（统一落码·播放页）：根底走 SkinSwap.pageBackground，initView 与 onResume 各调一次。 */
+    private void applySkin() {
+        SkinSwap.pageBackground(mBinding.getRoot());
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        restoreContextWall();
+        applySkin();
         if (mAudioStageVisible) restorePlaybackArtwork();
         if (mAudioStageVisible) applyAudioBackground();
         syncLyricsPlaybackState();
@@ -10179,6 +10415,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
             try {
                 mBatchDownloadDialog.dismiss();
             } catch (Throwable ignored) {
+                // 可忽略：销毁时关批量下载窗收尾，失败窗口随页面销毁
             }
             mBatchDownloadDialog = null;
         }
@@ -10190,7 +10427,9 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, C
         try {
             com.fongmi.android.tv.ai.asr.AiAsrController.get().onPlayerRelease(this);
             com.fongmi.android.tv.ai.asr.AiAsrController.get().unbind();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            // 可忽略：销毁时释放 AI 字幕收尾，失败随页面消亡、无后续依赖
+        }
         if (mCustomButtonPlayer != null) {
             mCustomButtonPlayer.removeCustomButtonStateListener(mCustomButtonStateListener);
             mCustomButtonPlayer = null;

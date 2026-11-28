@@ -41,6 +41,10 @@ public class NeteaseClient {
     private static final int MIN_SCORE = 58;
     private static final Pattern YRC_LINE = Pattern.compile("^\\[(\\d+),(\\d+)](.*)$");
     private static final Pattern YRC_WORD = Pattern.compile("\\((\\d+),(\\d+),\\d+\\)([^()]*)");
+    // 与 LyricsParser 的 TIME 同形：mergeTimedText 收辅助行只认这种时间标记。
+    // auxToLrc 的直收判据必须与它一致，不许用 hasTimedLine——后者还认括号逐字
+    // 行头（YRC 形），那种文本合并器吃不下、必须走 auxToLrc 的转换支。
+    private static final Pattern LRC_TIME = Pattern.compile("\\[(?:\\d{1,3}:\\d{2}|\\d{1,3})(?:[.:]\\d{1,3})?]");
     private static final OkHttpClient CLIENT = OkHttp.client()
             .newBuilder()
             .connectTimeout(10, TimeUnit.SECONDS)
@@ -286,7 +290,7 @@ public class NeteaseClient {
 
     private String auxToLrc(String lyric) {
         if (TextUtils.isEmpty(lyric)) return "";
-        if (LyricsParser.hasTimedLine(lyric)) return lyric;
+        if (LRC_TIME.matcher(lyric).find()) return lyric;
         StringBuilder builder = new StringBuilder();
         for (String raw : lyric.replace("\r", "").split("\n")) {
             String line = raw.trim();

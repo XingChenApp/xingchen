@@ -1,4 +1,4 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#FA243C" />
+    <solid android:color="#000000" /> <!-- 原瓜子红 #FA243C，2026-11-23 他令换黑白配（本件现无消费者，记名） -->
     <corners android:radius="20dp" />
 </shape>

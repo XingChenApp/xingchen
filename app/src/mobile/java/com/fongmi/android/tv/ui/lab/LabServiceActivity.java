@@ -90,22 +90,28 @@ public class LabServiceActivity extends AppCompatActivity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
 
         // 标题行：服务名＋右侧金字环境名（字直接落在壁纸上，带衬影）
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(18), dp(9) + LabSkin.statusBarHeight(this), dp(18), dp(20));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(9), dp(18), dp(20));
+            LabSkin.barTop(nav);
+        }
         navTitle = new TextView(this);
         navTitle.setTextSize(24);
         navTitle.setTextColor(LabSkin.WALL_TITLE);
         navTitle.getPaint().setFakeBoldText(true);
         LabSkin.halo(navTitle);
+        LabSkin.titleStyle(navTitle);
         navTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         nav.addView(navTitle);
         navEnv = new TextView(this);
         navEnv.setTextSize(13);
-        navEnv.setTextColor(LabSkin.GOLD_TAG);
+        navEnv.setTextColor(LabSkin.subai() ? LabSkin.GOLD : LabSkin.GOLD_TAG);
         navEnv.getPaint().setFakeBoldText(true);
         LabSkin.halo(navEnv);
         nav.addView(navEnv);
@@ -156,19 +162,26 @@ public class LabServiceActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(18), 0, dp(18), 0);
         card.setLayoutParams(lp);
+        if (LabSkin.subai()) {
+            // 素白拆大卡平铺：摘面、左右浮距清零、内边距对稿 .srow 左右 20
+            card.setBackground(null);
+            card.setPadding(dp(20), dp(6), dp(20), dp(6));
+            lp.setMargins(0, 0, 0, 0);
+            card.setLayoutParams(lp);
+        }
 
         // 状态徽
         TextView chip = new TextView(this);
-        chip.setTextSize(12);
+        chip.setTextSize(LabSkin.subai() ? 11 : 12);
         chip.getPaint().setFakeBoldText(true);
         if (running) {
             chip.setText("● 运行中");
-            chip.setTextColor(LabSkin.GREEN_ON_DARK);
-            chip.setBackground(LabSkin.chipRun(this));
+            chip.setTextColor(LabSkin.subai() ? LabSkin.OK_GREEN : LabSkin.GREEN_ON_DARK);
+            chip.setBackground(LabSkin.subai() ? LabSkin.chipRunSubai(this) : LabSkin.chipRun(this));
         } else {
             chip.setText("已停止");
-            chip.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
-            chip.setBackground(LabSkin.chipStop(this));
+            chip.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
+            chip.setBackground(LabSkin.subai() ? LabSkin.chipStopSubai(this) : LabSkin.chipStop(this));
         }
         chip.setPadding(dp(14), dp(6), dp(14), dp(6));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
@@ -183,8 +196,8 @@ public class LabServiceActivity extends AppCompatActivity {
             TextView addrBox = new TextView(this);
             addrBox.setText(theAddr);
             addrBox.setTextSize(13);
-            addrBox.setTextColor(LabSkin.TEXT_ON_DARK);
-            addrBox.setBackground(LabSkin.addrBox(this));
+            addrBox.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+            addrBox.setBackground(LabSkin.subai() ? null : LabSkin.addrBox(this));
             addrBox.setPadding(dp(12), dp(11), dp(12), dp(11));
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -199,11 +212,11 @@ public class LabServiceActivity extends AppCompatActivity {
         // 停止/启动大钮（稿 .bigbtn）
         final TextView big = new TextView(this);
         big.setText(running ? "停止" : "启动");
-        big.setTextSize(16);
+        big.setTextSize(LabSkin.subai() ? 15 : 16);
         big.getPaint().setFakeBoldText(true);
         big.setGravity(Gravity.CENTER);
-        big.setTextColor(LabSkin.TEXT_ON_DARK);
-        big.setBackground(LabSkin.btnBigDark(this));
+        big.setTextColor(LabSkin.subai() ? 0xFFFFFFFF : LabSkin.TEXT_ON_DARK);
+        big.setBackground(LabSkin.subai() ? LabSkin.bigBtnSubai(this) : LabSkin.btnBigDark(this));
         big.setPadding(0, dp(11), 0, dp(11));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -228,8 +241,8 @@ public class LabServiceActivity extends AppCompatActivity {
                         // 起跑成功：原地翻状态（徽→运行中、大钮→停止可点），不整页重绘
                         runOnUiThread(() -> {
                             chip.setText("● 运行中");
-                            chip.setTextColor(LabSkin.GREEN_ON_DARK);
-                            chip.setBackground(LabSkin.chipRun(LabServiceActivity.this));
+                            chip.setTextColor(LabSkin.subai() ? LabSkin.OK_GREEN : LabSkin.GREEN_ON_DARK);
+                            chip.setBackground(LabSkin.subai() ? LabSkin.chipRunSubai(LabServiceActivity.this) : LabSkin.chipRun(LabServiceActivity.this));
                             big.setText("停止");
                             big.setEnabled(true);
                             surfaceStartOutput(s);
@@ -254,19 +267,19 @@ public class LabServiceActivity extends AppCompatActivity {
         LinearLayout logRow = new LinearLayout(this);
         logRow.setOrientation(LinearLayout.HORIZONTAL);
         logRow.setGravity(Gravity.CENTER_VERTICAL);
-        logRow.setBackground(LabSkin.logRowDark(this));
+        logRow.setBackground(LabSkin.subai() ? null : LabSkin.logRowDark(this));
         logRow.setPadding(dp(18), dp(13), dp(18), dp(13));
         TextView logT = new TextView(this);
         logT.setText("运行记录");
-        logT.setTextSize(15);
-        logT.setTextColor(LabSkin.TEXT_ON_DARK);
+        logT.setTextSize(LabSkin.subai() ? 15.5f : 15);
+        logT.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         logT.getPaint().setFakeBoldText(true);
         logT.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         logRow.addView(logT);
         TextView chev = new TextView(this);
         chev.setText("›");
         chev.setTextSize(15);
-        chev.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        chev.setTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.TEXT_ON_DARK_DIM);
         logRow.addView(chev);
         logRow.setClickable(true);
         logRow.setFocusable(true);
@@ -279,8 +292,8 @@ public class LabServiceActivity extends AppCompatActivity {
         TextView warn = new TextView(this);
         warn.setText("导入时有没对上的地方，启动前看一眼：\n" + needsReview);
         warn.setTextSize(13);
-        warn.setTextColor(LabSkin.COUNT_YELLOW);
-        warn.setBackground(LabSkin.glassDark(this));
+        warn.setTextColor(LabSkin.subai() ? LabSkin.GOLD : LabSkin.COUNT_YELLOW);
+        warn.setBackground(LabSkin.subai() ? LabSkin.tileSubai(this) : LabSkin.glassDark(this));
         warn.setPadding(dp(18), dp(12), dp(18), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -316,11 +329,11 @@ public class LabServiceActivity extends AppCompatActivity {
     private TextView yellowButton(String text) {
         TextView b = new TextView(this);
         b.setText(text);
-        b.setTextSize(16);
+        b.setTextSize(LabSkin.subai() ? 14.5f : 16);
         b.getPaint().setFakeBoldText(true);
         b.setGravity(Gravity.CENTER);
-        b.setTextColor(LabSkin.ON_YELLOW);
-        b.setBackground(LabSkin.buttonYellow(this));
+        b.setTextColor(LabSkin.subai() ? 0xFF2A1E05 : LabSkin.ON_YELLOW);
+        b.setBackground(LabSkin.subai() ? LabSkin.goldBtnSubai(this) : LabSkin.buttonYellow(this));
         b.setPadding(0, dp(14), 0, dp(14));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -394,11 +407,11 @@ public class LabServiceActivity extends AppCompatActivity {
     private TextView utilBtn(String text) {
         TextView b = new TextView(this);
         b.setText(text);
-        b.setTextSize(14);
+        b.setTextSize(LabSkin.subai() ? 13 : 14);
         b.getPaint().setFakeBoldText(true);
         b.setGravity(Gravity.CENTER);
-        b.setTextColor(LabSkin.TEXT_ON_DARK);
-        b.setBackground(LabSkin.rowDark(this));
+        b.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        b.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.rowDark(this));
         b.setPadding(0, dp(13), 0, dp(13));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
@@ -449,19 +462,19 @@ public class LabServiceActivity extends AppCompatActivity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setBackground(LabSkin.rowDark(this));
+        head.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.rowDark(this));
         head.setPadding(dp(16), dp(13), dp(16), dp(13));
         TextView ht = new TextView(this);
         ht.setText("高级");
-        ht.setTextSize(14);
-        ht.setTextColor(LabSkin.TEXT_ON_DARK);
+        ht.setTextSize(LabSkin.subai() ? 12 : 14);
+        ht.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         ht.getPaint().setFakeBoldText(true);
         ht.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         head.addView(ht);
         final TextView chev = new TextView(this);
         chev.setText("▸");
         chev.setTextSize(14);
-        chev.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        chev.setTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.TEXT_ON_DARK_DIM);
         head.addView(chev);
         adv.addView(head);
 
@@ -534,7 +547,7 @@ public class LabServiceActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(LabSkin.rowDark(this));
+        row.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.rowDark(this));
         row.setPadding(dp(14), dp(11), dp(14), dp(11));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -545,22 +558,22 @@ public class LabServiceActivity extends AppCompatActivity {
 
         TextView name = new TextView(this);
         name.setText(c.name == null ? c.id : c.name);
-        name.setTextSize(14);
-        name.setTextColor(LabSkin.TEXT_ON_DARK);
+        name.setTextSize(LabSkin.subai() ? 14.5f : 14);
+        name.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         name.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         row.addView(name);
 
         boolean running = LabRunner.isCommandRunning(this, pkgId, c.id);
         TextView go = new TextView(this);
         go.setText(running ? "停止" : "运行");
-        go.setTextSize(13);
+        go.setTextSize(LabSkin.subai() ? 11.5f : 13);
         go.getPaint().setFakeBoldText(true);
         if (running) {
-            go.setTextColor(LabSkin.TEXT_ON_DARK);
-            go.setBackground(LabSkin.dialogNeutral(this));
+            go.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+            go.setBackground(LabSkin.subai() ? LabSkin.flatBtnSubai(this) : LabSkin.dialogNeutral(this));
         } else {
-            go.setTextColor(LabSkin.ON_YELLOW);
-            go.setBackground(LabSkin.capsuleYellow(this));
+            go.setTextColor(LabSkin.subai() ? 0xFFFFFFFF : LabSkin.ON_YELLOW);
+            go.setBackground(LabSkin.subai() ? LabSkin.capsuleGoldSubai(this) : LabSkin.capsuleYellow(this));
         }
         go.setPadding(dp(16), dp(6), dp(16), dp(6));
         go.setClickable(true);
@@ -589,8 +602,8 @@ public class LabServiceActivity extends AppCompatActivity {
         TextView row = new TextView(this);
         row.setText((cl.title == null || cl.title.isEmpty()) ? "操作" : cl.title);
         row.setTextSize(14);
-        row.setTextColor(LabSkin.TEXT_ON_DARK);
-        row.setBackground(LabSkin.rowDark(this));
+        row.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        row.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.rowDark(this));
         row.setPadding(dp(14), dp(11), dp(14), dp(11));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -847,7 +860,7 @@ public class LabServiceActivity extends AppCompatActivity {
         TextView swLab = new TextView(this);
         swLab.setText("开机自动运行");
         swLab.setTextSize(15);
-        swLab.setTextColor(LabSkin.TEXT_ON_DARK);
+        swLab.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         swLab.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         Switch sw = new Switch(this);
         sw.setChecked(old != null && old.autoExecute);
@@ -859,7 +872,7 @@ public class LabServiceActivity extends AppCompatActivity {
         TextView gateHint = new TextView(this);
         gateHint.setText("这个开关开着时，星辰一启动就会把这条命令拉起来");
         gateHint.setTextSize(12);
-        gateHint.setTextColor(LabSkin.HINT_ON_DARK);
+        gateHint.setTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.HINT_ON_DARK);
         gateHint.setPadding(0, 0, 0, dp(8));
         box.addView(gateHint);
 
@@ -909,9 +922,9 @@ public class LabServiceActivity extends AppCompatActivity {
     private View advRow(String label, RowAction action) {
         TextView t = new TextView(this);
         t.setText(label + " ›");
-        t.setTextSize(14);
-        t.setTextColor(LabSkin.TEXT_ON_DARK);
-        t.setBackground(LabSkin.rowDark(this));
+        t.setTextSize(LabSkin.subai() ? 14.5f : 14);
+        t.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        t.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.rowDark(this));
         t.setPadding(dp(16), dp(13), dp(16), dp(13));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -927,7 +940,7 @@ public class LabServiceActivity extends AppCompatActivity {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextSize(12);
-        t.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        t.setTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.TEXT_ON_DARK_DIM);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(6);

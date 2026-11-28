@@ -88,10 +88,10 @@ public class ShieldWebViewDialog extends BaseAlertDialog {
         if (dialog == null || dialog.getWindow() == null) return;
         Window window = dialog.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * 0.92f), ResUtil.dp2px(620));
-        params.width = Math.max(width, ResUtil.dp2px(320));
-        int height = Math.round(ResUtil.getScreenHeight(requireContext()) * 0.85f);
-        params.height = height;
+        // 宽写死 331dp（C1 钉死批：原公式 min(屏宽×0.92, 620dp) 下限 320dp，在 360dp 竖屏下 =331.2→331）
+        params.width = ResUtil.dp2px(331);
+        // 高：原屏高×0.85 百分比无 dp 换算基线，改既有「屏高−留白」定式（屏高−96dp），WebView 区随余高伸缩不裁切
+        params.height = ResUtil.getScreenHeight(requireContext()) - ResUtil.dp2px(96);
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
@@ -99,8 +99,24 @@ public class ShieldWebViewDialog extends BaseAlertDialog {
         window.setLayout(params.width, params.height);
     }
 
+    /** 素白支（照 PanLoginDialog 素白支定式）：框走 SkinSwap 素白框、标题墨／提示次灰、
+     *  幽灵钮浅底墨字、完成钮墨底白字、关闭叉翻墨。磨砂支不进本法、深框原样一字不动；
+     *  只换皮，验证流程／回调／窗口尺寸不变。 */
+    private void applySubaiSkin() {
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) return;
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        binding.tvTitle.setTextColor(0xFF191A1D);
+        binding.tvHint.setTextColor(0xFF5F6267);
+        binding.btnReload.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_idle);
+        binding.btnReload.setTextColor(0xFF191A1D);
+        binding.btnDone.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_primary);
+        binding.btnDone.setTextColor(0xFFFFFFFF);
+        binding.ivClose.setImageTintList(android.content.res.ColorStateList.valueOf(0xFF191A1D));
+    }
+
     @Override
     protected void initView() {
+        applySubaiSkin();
         binding.tvTitle.setText(ShieldBypass.providerName(providerId) + " 需要验证");
         setupWebView();
         binding.webview.loadUrl(verifyUrl);
@@ -143,6 +159,8 @@ public class ShieldWebViewDialog extends BaseAlertDialog {
         try {
             cm.flush();
         } catch (Throwable ignored) {
+            // 可忽略：flush 是落盘加速动作，失败后紧接着的 getCookie 仍照常读
+            // 内存罐，拿不到 Cookie 有其自己的提示出口，不在此处重复留痕。
         }
         // 用 WebView 实际 URL（可能发生跳转），为空才回退 verifyUrl
         String actualUrl = binding.webview != null && !TextUtils.isEmpty(binding.webview.getUrl())
@@ -175,6 +193,7 @@ public class ShieldWebViewDialog extends BaseAlertDialog {
                 binding.webview.destroy();
             }
         } catch (Throwable ignored) {
+            // 可忽略：销毁期拆 WebView 的拆除动作，失败无后续使用者。
         }
         super.onDestroyView();
     }

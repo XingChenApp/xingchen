@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 界面设置页壁纸缩略图·素白（稿 [data-theme="subai"] .wp-slot .ph：background #f1efe8、border rgba(25,26,29,.08)、radius 11px） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="11dp" />
+    <solid android:color="#F1EFE8" />
+    <stroke android:width="1dp" android:color="#14191A1D" />
+</shape>

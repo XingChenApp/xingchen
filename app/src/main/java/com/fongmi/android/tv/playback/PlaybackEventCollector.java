@@ -111,6 +111,7 @@ public final class PlaybackEventCollector {
         try {
             key = player == null || player.isReleased() ? null : player.getKey();
         } catch (Exception ignored) {
+            // 可忽略：取播放器 key 失败按无 key 处理，后续由 PlaybackRuntime.currentHistoryFor 决定；本路只是 webhook 记录旁路，不吞主操作。
         }
         return PlaybackRuntime.currentHistoryFor(key);
     }

@@ -38,7 +38,7 @@ import java.util.List;
 @Database(entities = {Keep.class, Site.class, Live.class, Track.class, Config.class, Device.class, History.class, PlaybackDeleteTombstone.class, DownloadRecord.class}, version = AppDatabase.VERSION)
 public abstract class AppDatabase extends RoomDatabase {
 
-    public static final int VERSION = 46;
+    public static final int VERSION = 47;
     public static final String NAME = "tv";
     public static final String SYMBOL = "@@@";
 
@@ -73,7 +73,8 @@ public abstract class AppDatabase extends RoomDatabase {
                 cleanOld();
             } catch (Exception e) {
                 SpiderDebug.log("backup", "local create failed error=%s", e.getMessage());
-                App.post(callback::error);
+                String msg = e.getMessage();
+                App.post(() -> callback.error(msg));
             }
         });
     }
@@ -92,7 +93,8 @@ public abstract class AppDatabase extends RoomDatabase {
                 });
             } catch (Exception e) {
                 SpiderDebug.log("backup", "local restore failed file=%s error=%s", file == null ? "" : file.getAbsolutePath(), e.getMessage());
-                App.post(callback::error);
+                String msg = e.getMessage();
+                App.post(() -> callback.error(msg));
             }
         });
     }
@@ -153,6 +155,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 .addMigrations(Migrations.MIGRATION_43_44)
                 .addMigrations(Migrations.MIGRATION_44_45)
                 .addMigrations(Migrations.MIGRATION_45_46)
+                .addMigrations(Migrations.MIGRATION_46_47)
                 .allowMainThreadQueries().build();
     }
 

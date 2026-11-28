@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页底栏贴底平铺面·素白（2026-11-23 定版）：栏面 #FEFDFB（比页面底亮一档），
+     与内容区分隔＝顶边 1dp 发丝线 rgba(25,26,29,.07)＋柔和投影——投影以栏内顶缘
+     10dp 渐变影带等价实现（自顶缘 rgba(25,26,29,.12) 向下化开），对应定版稿
+     box-shadow 的可见部分。只在素白档生效：activity_home 布局自带＋
+     SkinSwap.bottomBar 素白支重申；磨砂走 activity_home_old 的 xc_bottombar_pill，
+     本图零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FEFDFB" />
+        </shape>
+    </item>
+    <item android:gravity="top" android:height="10dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#1F191A1D"
+                android:endColor="#00191A1D"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item android:gravity="top" android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#12191A1D" />
+        </shape>
+    </item>
+</layer-list>

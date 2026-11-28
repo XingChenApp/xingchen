@@ -1,31 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 关键词行·素白（B 稿 16 .lrow）：平铺发丝线行，词 14.5sp/600 墨＋红色「删除」12.5sp/600。
+     磨砂走 item_adblock_keyword_old.xml（原形逐字），两布局 id/类型逐个全等。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/xc_setcard_v2"
+    android:background="@drawable/xc_row_hairline_b"
     android:gravity="center_vertical"
-    android:minHeight="56dp"
     android:orientation="horizontal"
-    android:padding="12dp"
-    android:layout_marginBottom="8dp">
+    android:paddingStart="20dp"
+    android:paddingTop="11dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="11dp">
+
     <TextView
         android:id="@+id/tv_keyword"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textColor="#0C0E12"
-        android:textSize="15sp"
+        android:ellipsize="end"
         android:singleLine="true"
-        android:ellipsize="end" />
+        android:textColor="#191A1D"
+        android:textSize="14.5sp"
+        android:textStyle="bold" />
+
     <TextView
         android:id="@+id/tv_delete"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
+        android:paddingStart="2dp"
         android:paddingTop="6dp"
+        android:paddingEnd="2dp"
         android:paddingBottom="6dp"
         android:text="删除"
-        android:textColor="#E5484D"
-        android:textSize="13sp" />
+        android:textColor="#C0392B"
+        android:textSize="12.5sp"
+        android:textStyle="bold" />
 </LinearLayout>

@@ -46,6 +46,7 @@ public class SearchSuggest {
                 }
             }
         } catch (Exception ignored) {
+            // 静默可忽略：建议词响应解析失败即返回已收集条目（可为空）：搜索页以无建议呈现，是可见结果
         }
         return items;
     }
@@ -71,11 +72,13 @@ public class SearchSuggest {
             JsonObject args = item.getAsJsonObject("action").getAsJsonObject("actionArgs");
             title = args.getAsJsonObject("search_keyword").getAsJsonPrimitive("strVal").getAsString();
         } catch (Exception ignored) {
+            // 静默可忽略：该条目首选字段路径取不到即试下方第二路径，是既定的字段回退序
         }
         if (!TextUtils.isEmpty(title)) return clean(title);
         try {
             title = item.getAsJsonObject("cell_info").getAsJsonPrimitive("title").getAsString();
         } catch (Exception ignored) {
+            // 静默可忽略：该条目第二字段路径也取不到即标题为空，clean 后返回空串，调用方按无标题丢弃
         }
         return clean(title);
     }

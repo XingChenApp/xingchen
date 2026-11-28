@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 扫码页顶栏关闭叉（B 稿 14 节：20dp、描边 2dp 圆头、深色面字色 #F2F1EC）。
+     叉是允许的关闭钮、不算返回箭头（他顶栏铁律的明示例外，稿 14 节同口径）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6,6 L18,18 M18,6 L6,18"
+        android:strokeColor="#F2F1EC"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+</vector>

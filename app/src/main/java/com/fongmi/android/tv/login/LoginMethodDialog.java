@@ -8,7 +8,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
@@ -37,6 +36,7 @@ public class LoginMethodDialog extends DialogFragment {
     }
 
     private OnPick onPick;
+    private boolean subai;
     private LoginManager.LoginCallback callback;
 
     public static LoginMethodDialog create() {
@@ -77,10 +77,11 @@ public class LoginMethodDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.max(dp(300), Math.min(metrics.widthPixels - dp(48), dp(400)));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 宽两皮同钉 320dp（W2 件3：素白支原已钉 320，磨砂支原公式 max(300,min(屏宽-48,400)) 改同值写死）
+        params.width = dp(320);
+        // 高写死 468dp（C1 钉死批，只钉高、宽不动：内距 18+18＋头行 36＋副题 4+20+12＋方式列表滚动区定高 360，列表在 ScrollView 内滚）
+        params.height = dp(468);
         params.gravity = Gravity.CENTER;
         window.setAttributes(params);
     }
@@ -89,13 +90,16 @@ public class LoginMethodDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(18));
-        root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
+        subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        // 素白支：框走素白框资源；磨砂支维持 LoginGlassDrawable 深玻璃一字不动（三家共用逻辑不动）
+        if (subai) root.setBackgroundResource(R.drawable.xc_dlg_frame_subai);
+        else root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
 
         root.addView(createHeader(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)));
 
         TextView sub = new TextView(requireContext());
         sub.setText("选择登录方式");
-        sub.setTextColor(Color.parseColor("#B3FFFFFF"));
+        sub.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         sub.setTextSize(14);
         sub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -122,7 +126,7 @@ public class LoginMethodDialog extends DialogFragment {
     private LinearLayout createHeader() {
         TextView title = new TextView(requireContext());
         title.setText("115 登录");
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
@@ -141,7 +145,7 @@ public class LoginMethodDialog extends DialogFragment {
         close.setInsetBottom(0);
         close.setCornerRadius(dp(18));
         close.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        close.setTextColor(Color.parseColor("#B3FFFFFF"));
+        close.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         close.setStrokeWidth(0);
         close.setOnClickListener(v -> dismissAllowingStateLoss());
 
@@ -157,14 +161,14 @@ public class LoginMethodDialog extends DialogFragment {
     private LinearLayout createCard(LoginMethod m) {
         TextView tvTitle = new TextView(requireContext());
         tvTitle.setText(m.title());
-        tvTitle.setTextColor(Color.WHITE);
+        tvTitle.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
         tvTitle.setTextSize(16);
         tvTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         tvTitle.setSingleLine(true);
 
         TextView tvDesc = new TextView(requireContext());
         tvDesc.setText(m.desc());
-        tvDesc.setTextColor(Color.parseColor("#B3FFFFFF"));
+        tvDesc.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         tvDesc.setTextSize(13);
         tvDesc.setSingleLine(true);
 
@@ -180,14 +184,14 @@ public class LoginMethodDialog extends DialogFragment {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(16), dp(12), dp(16), dp(12));
-        card.setBackground(round(Color.parseColor("#3A3F45"), 14));
+        card.setBackground(round(Color.parseColor(subai ? "#0D191A1D" : "#3A3F45"), 14));
         card.setClickable(true);
         card.setFocusable(true);
         card.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
         TextView arrow = new TextView(requireContext());
         arrow.setText("›");
-        arrow.setTextColor(Color.parseColor("#B3FFFFFF"));
+        arrow.setTextColor(Color.parseColor(subai ? "#8B8E94" : "#B3FFFFFF"));
         arrow.setTextSize(22);
         card.addView(arrow, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 

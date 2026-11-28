@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.adapter;
 
+import com.fongmi.android.tv.R;
+
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -42,14 +44,16 @@ public class QualityAdapter extends RecyclerView.Adapter<QualityAdapter.ViewHold
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterQualityBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterQualityBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterQualityBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_quality_old, parent, false)));
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         holder.binding.text.setText(result.getUrl().n(position));
         holder.binding.text.setOnClickListener(v -> onItemClick(position));
-        holder.binding.text.setSelected(result.getUrl().getPosition() == position);
+        boolean selected = result.getUrl().getPosition() == position;
+        holder.binding.text.setSelected(selected);
+        holder.binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
     }
 
     private void onItemClick(int position) {

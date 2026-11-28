@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.utils;
 
 import android.os.Handler;
+import android.util.Log;
 import android.os.Looper;
 import android.text.TextUtils;
 
@@ -96,6 +97,7 @@ public class VideoDimensionFetcher {
                     }
                 }
             } catch (Exception ignored) {
+                Log.w("VideoDimensionFetcher", "dimension fetch failed url=" + url, ignored);
             }
         });
     }
@@ -163,6 +165,7 @@ public class VideoDimensionFetcher {
                     try {
                         bw = Long.parseLong(bm.group(1));
                     } catch (Exception ignored) {
+                        // 静默可忽略：带宽数字解析失败即保持 bw 缺省，该变体按无带宽信息参与比较，不影响其余变体
                     }
                 }
                 if (bw >= bestBw) {

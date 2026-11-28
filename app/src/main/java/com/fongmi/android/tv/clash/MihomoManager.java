@@ -99,6 +99,7 @@ com.github.catvod.crawler.SpiderDebug.log("clash", "kernel boot-restore FAILED, 
 try {
 stopSync();
 } catch (Throwable ignored) {
+    // 静默可忽略：boot 恢复失败已在外层 Log.w＋SpiderDebug 双留痕，此处只是停核清理，失败不改变已定的关开关降级结果
 }
 // 静默降级：开关置回关，下次启动不再尝试
 ClashSettings.setEnabled(app, false);
@@ -196,6 +197,7 @@ while ((line = reader.readLine()) != null) {
 Log.d(TAG, "kernel: " + line);
 }
 } catch (Throwable ignored) {
+    // 静默可忽略：内核输出排空线程读失败只丢该行日志，内核运行状态由进程存活与端口探测判定，不受影响
 }
 }, "mihomo-output-drain");
 t.setDaemon(true);
@@ -218,6 +220,7 @@ Thread.currentThread().interrupt();
 }
 if (process.isAlive()) process.destroyForcibly();
 } catch (Throwable ignored) {
+    // 静默可忽略：停核清理：destroy 失败后 finally 仍置空 process 句柄，停止结果由其后 Log.i(mihomo stopped) 与 isRunning 判定表达
 } finally {
 process = null;
 }
@@ -235,6 +238,7 @@ s.connect(new InetSocketAddress("127.0.0.1", port), 800);
 s.close();
 return true;
 } catch (Exception ignored) {
+    // 静默可忽略：端口探活语义即如此：连不上＝未就绪，循环重试后由 ensureRunning 返回 false 并已在调用处留痕
 }
 try {
 Thread.sleep(400);
@@ -261,6 +265,7 @@ if (l!= null) {
 try {
 l.onStarted();
 } catch (Throwable ignored) {
+    // 静默可忽略：监听器回调异常不许反噬内核状态机：started 状态已先行落定，回调方自理
 }
 }
 }
@@ -274,6 +279,7 @@ if (l!= null) {
 try {
 l.onStopped();
 } catch (Throwable ignored) {
+    // 静默可忽略：监听器回调异常不许反噬内核状态机：stopped 状态已先行落定，回调方自理
 }
 }
 }
@@ -287,6 +293,7 @@ if (l!= null) {
 try {
 l.onError(msg);
 } catch (Throwable ignored) {
+    // 静默可忽略：监听器回调异常不许反噬内核状态机：error 状态已先行落定并带 msg 参数，回调方自理
 }
 }
 }

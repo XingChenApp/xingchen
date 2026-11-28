@@ -74,18 +74,25 @@ public class LabHomeActivity extends AppCompatActivity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
 
         // 标题行：实验室（字直接落在壁纸上，带衬影）
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(dp(18), dp(9) + LabSkin.statusBarHeight(this), dp(18), dp(14));
+        if (LabSkin.subai()) {
+            // 素白：顶垫回基线 9dp，状态栏区由 barEats 补；栏面挂亮面
+            head.setPadding(dp(18), dp(9), dp(18), dp(14));
+            LabSkin.barTop(head);
+        }
         TextView h1 = new TextView(this);
         h1.setText("实验室");
         h1.setTextSize(24);
         h1.setTextColor(LabSkin.WALL_TITLE);
         h1.getPaint().setFakeBoldText(true);
         LabSkin.halo(h1);
+        LabSkin.titleStyle(h1);
         h1.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         h1.setOnClickListener(v -> LabSettingActivity.start(this));
         head.addView(h1);
@@ -109,19 +116,19 @@ public class LabHomeActivity extends AppCompatActivity {
         LinearLayout runWrap = new LinearLayout(this);
         runWrap.setOrientation(LinearLayout.HORIZONTAL);
         runWrap.setGravity(Gravity.CENTER_VERTICAL);
-        runWrap.setBackground(LabSkin.pillDark(this));
+        runWrap.setBackground(LabSkin.subai() ? LabSkin.pillSubai(this) : LabSkin.pillDark(this));
         runWrap.setPadding(dp(14), dp(8), dp(14), dp(8));
         runWrap.setLayoutParams(rlp);
         runningPill = new TextView(this);
         runningPill.setText("运行中");
-        runningPill.setTextSize(12);
+        runningPill.setTextSize(LabSkin.subai() ? 12.5f : 12);
         runningPill.getPaint().setFakeBoldText(true);
         runningPill.setTextColor(LabSkin.TEXT_ON_DARK);
         runWrap.addView(runningPill);
         runningNum = new TextView(this);
-        runningNum.setTextSize(12);
+        runningNum.setTextSize(LabSkin.subai() ? 12.5f : 12);
         runningNum.getPaint().setFakeBoldText(true);
-        runningNum.setTextColor(LabSkin.COUNT_YELLOW);
+        runningNum.setTextColor(LabSkin.subai() ? LabSkin.GOLD_BTN : LabSkin.COUNT_YELLOW);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nlp.leftMargin = dp(5);
@@ -129,7 +136,7 @@ public class LabHomeActivity extends AppCompatActivity {
         runWrap.addView(runningNum);
         TextView chev = new TextView(this);
         chev.setText("›");
-        chev.setTextSize(12);
+        chev.setTextSize(LabSkin.subai() ? 12.5f : 12);
         chev.setTextColor(LabSkin.TEXT_ON_DARK);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -155,10 +162,10 @@ public class LabHomeActivity extends AppCompatActivity {
     private TextView pill(String text) {
         TextView p = new TextView(this);
         p.setText(text);
-        p.setTextSize(12);
+        p.setTextSize(LabSkin.subai() ? 12.5f : 12);
         p.getPaint().setFakeBoldText(true);
         p.setTextColor(LabSkin.TEXT_ON_DARK);
-        p.setBackground(LabSkin.pillDark(this));
+        p.setBackground(LabSkin.subai() ? LabSkin.pillSubai(this) : LabSkin.pillDark(this));
         p.setPadding(dp(14), dp(8), dp(14), dp(8));
         p.setClickable(true);
         p.setFocusable(true);
@@ -193,8 +200,9 @@ public class LabHomeActivity extends AppCompatActivity {
         }
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setBackground(LabSkin.glassDark(this));
+        tile.setBackground(LabSkin.subai() ? LabSkin.tileSubai(this) : LabSkin.glassDark(this));
         tile.setPadding(dp(14), dp(17), dp(14), dp(17));
+        if (LabSkin.subai()) tile.setPadding(dp(13), dp(12), dp(13), dp(12)); // 稿 .labtile 内边距 12/13
         // 定宽定高，与环境页服务格同口径（用户点名「卡片固定」）：宽按屏宽算死
         // （tileWidth），高定 114dp。此前同为权重列＋WRAP_CONTENT＋最低高，只因环境
         // 清单恒多项、总有成对行钉住列宽才没拉满（截图 113143 末行单卡 ffmpeg 即
@@ -217,16 +225,18 @@ public class LabHomeActivity extends AppCompatActivity {
         titleRow.setPadding(0, 0, 0, dp(7));
         TextView name = new TextView(this);
         name.setText(LabRegistry.envLabel(env));
-        name.setTextSize(15);
-        name.setTextColor(LabSkin.TEXT_ON_DARK);
+        name.setTextSize(LabSkin.subai() ? 14 : 15);
+        name.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         name.getPaint().setFakeBoldText(true);
         name.setLayoutParams(new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         titleRow.addView(name);
         TextView state = new TextView(this);
         state.setText(installed ? "已安装" : "未安装");
-        state.setTextSize(11);
-        state.setTextColor(installed ? LabSkin.GREEN_ON_DARK : LabSkin.HINT_ON_DARK);
+        state.setTextSize(LabSkin.subai() ? 10.5f : 11);
+        state.setTextColor(LabSkin.subai()
+                ? (installed ? LabSkin.OK_GREEN : LabSkin.INK3)
+                : (installed ? LabSkin.GREEN_ON_DARK : LabSkin.HINT_ON_DARK));
         titleRow.addView(state);
         tile.addView(titleRow);
 
@@ -242,7 +252,7 @@ public class LabHomeActivity extends AppCompatActivity {
         TextView cnt = new TextView(this);
         cnt.setText(svcs.size() + " 个服务");
         cnt.setTextSize(11);
-        cnt.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        cnt.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
         st.addView(cnt);
         tile.addView(st);
         return tile;

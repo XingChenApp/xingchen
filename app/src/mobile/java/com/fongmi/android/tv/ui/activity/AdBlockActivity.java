@@ -49,12 +49,19 @@ public class AdBlockActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityAdblockBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityAdblockBinding.inflate(getLayoutInflater()) : ActivityAdblockBinding.bind(getLayoutInflater().inflate(R.layout.activity_adblock_old, null, false));
         return binding;
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         binding.swAdblock.setChecked(isEnabled(this));
         binding.swAdblock.setOnCheckedChangeListener((btn, checked) -> {
             com.fongmi.android.tv.setting.Setting.putAdblock(checked);
@@ -68,6 +75,17 @@ public class AdBlockActivity extends BaseActivity {
         refreshList();
     }
 
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySkin();
+    }
+
     private void refreshList() {
         List<String> keywords = new ArrayList<>(getKeywords(this));
         adapter.setData(keywords);
@@ -77,12 +95,23 @@ public class AdBlockActivity extends BaseActivity {
     }
 
     private void showAddKeyword() {
+        boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
         EditText input = new EditText(this);
         input.setSingleLine(true);
-        input.setHint("输入广告关键词");
+        input.setHint(subai ? "输入要过滤的关键词" : "输入广告关键词");
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         input.setPadding(pad, pad, pad, pad);
-        new MaterialAlertDialogBuilder(this, com.fongmi.android.tv.R.style.ThemeOverlay_WebHTV_LightDialog)
+        if (subai) {
+            // 稿 16 弹窗组·输入框按态落：墨字 13sp、三级灰提示、rgba(25,26,29,.055) 底圆角 9（xc_dlg_input_bg）。
+            input.setTextColor(0xFF191A1D);
+            input.setHintTextColor(0xFF8B8E94);
+            input.setTextSize(13);
+            input.setBackgroundResource(R.drawable.xc_dlg_input_bg);
+            int padH = (int) (12 * getResources().getDisplayMetrics().density);
+            int padV = (int) (9 * getResources().getDisplayMetrics().density);
+            input.setPadding(padH, padV, padH, padV);
+        }
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this, com.fongmi.android.tv.R.style.ThemeOverlay_WebHTV_LightDialog)
                 .setTitle("添加关键词")
                 .setView(input)
                 .setPositiveButton("添加", (d, w) -> {
@@ -95,7 +124,48 @@ public class AdBlockActivity extends BaseActivity {
                     }
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        if (!subai && dialog.getWindow() != null) {
+            // 磨砂支补宽钉（2026-11-24 C2 批，框面 Material 原形一字不动）：与素白支同宽
+            // 320dp、show 之前落定。高不钉：本框两支都是 Material 构建器自带面板，
+            // 标题行/钮行的度量在 Material 库默认主题里、树内量不出——已停下报回交卷。
+            android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+            lp.width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
+            lp.gravity = android.view.Gravity.CENTER;
+            dialog.getWindow().setAttributes(lp);
+        }
+        if (subai) {
+            // 素白补齐框面（全修批 13-乙）：原先只钉尺寸、外观仍是共用 Material 浅色主题
+            // （白面蓝钮）。照同类已达标素白框定式（CloudDriveActivity/PanLoginActivity 的
+            // attachDialogSkin＋styleDlgButton）：窗底换素白框 xc_dlg_frame_subai
+            // （#FEFDFB 面＋1dp 描边＋16dp 圆角）、钮在 show 后按定式落——主钮
+            // xc_dlg_btn_primary（墨底）白字、闲置钮 xc_dlg_btn_idle（浅底）墨字；
+            // 标题翻墨色 #191A1D。尺寸改在 show 之前落定（宽 320dp 写死＋居中＋高自适应，
+            // 首帧即终态，不再 show 后拽尺寸）；磨砂支一字不动、维持系统自适应＋原主题。
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawableResource(R.drawable.xc_dlg_frame_subai);
+                android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+                lp.width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
+                lp.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+                lp.gravity = android.view.Gravity.CENTER;
+                dialog.getWindow().setAttributes(lp);
+            }
+            dialog.setOnShowListener(d -> {
+                android.widget.Button pos = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
+                if (pos != null) {
+                    pos.setBackgroundResource(R.drawable.xc_dlg_btn_primary);
+                    pos.setTextColor(0xFFFFFFFF);
+                }
+                android.widget.Button neg = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE);
+                if (neg != null) {
+                    neg.setBackgroundResource(R.drawable.xc_dlg_btn_idle);
+                    neg.setTextColor(0xFF191A1D);
+                }
+                TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+                if (title != null) title.setTextColor(0xFF191A1D);
+            });
+        }
+        dialog.show();
     }
 
     private class KeywordAdapter extends RecyclerView.Adapter<KeywordAdapter.Holder> {
@@ -111,7 +181,7 @@ public class AdBlockActivity extends BaseActivity {
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_adblock_keyword, parent, false);
+            View view = LayoutInflater.from(parent.getContext()).inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.item_adblock_keyword : R.layout.item_adblock_keyword_old, parent, false);
             return new Holder(view);
         }
 

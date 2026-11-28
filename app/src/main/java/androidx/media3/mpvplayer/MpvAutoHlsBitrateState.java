@@ -69,6 +69,7 @@ final class MpvAutoHlsBitrateState {
             long parsed = Long.parseLong(value);
             return parsed >= 0 && parsed <= Integer.MAX_VALUE;
         } catch (NumberFormatException ignored) {
+            // Silent by design: this is a validity probe; a non-numeric value is by definition invalid.
             return false;
         }
     }

@@ -3,6 +3,8 @@ package com.fongmi.android.tv.subtitle;
 import android.net.Uri;
 import android.text.TextUtils;
 
+import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.cloud.SecurePrefs;
 import com.github.catvod.utils.Prefers;
 
 import java.util.ArrayList;
@@ -18,7 +20,7 @@ import java.util.Set;
  *
  * 流程：搜索返回的 HTML 命中盾特征 -> 记为 blocked ->
  * 字幕搜索弹窗提示用户 -> 打开 ShieldWebViewDialog 人工过验证 ->
- * 取 CookieManager 的 Cookie 存入 Prefers -> 后续请求自动带 Cookie。
+ * 取 CookieManager 的 Cookie 存入加密轨 SecurePrefs -> 后续请求自动带 Cookie。
  */
 public class ShieldBypass {
 
@@ -99,21 +101,24 @@ public class ShieldBypass {
         }
     }
 
+    // 过盾 Cookie 是站点登录态凭证：准存储走加密轨 SecurePrefs（2026-11-22
+    // 结构账件4），默认 SP 里的旧明文经迁移形收口（写加密→回读校验→删明文）。
+
     /** 取已存的 Cookie（可直接作为 Cookie 请求头） */
     public static String getCookie(String host) {
         if (TextUtils.isEmpty(host)) return "";
-        return Prefers.getString(KEY_PREFIX + host, "");
+        return SecurePrefs.readMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_PREFIX + host);
     }
 
     /** 保存 WebView 验证后拿到的 Cookie */
     public static void saveCookie(String host, String cookie) {
         if (TextUtils.isEmpty(host) || TextUtils.isEmpty(cookie)) return;
-        Prefers.put(KEY_PREFIX + host, cookie);
+        SecurePrefs.writeMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_PREFIX + host, cookie);
     }
 
-    /** 清掉某 host 的 Cookie（验证过期时用） */
+    /** 清掉某 host 的 Cookie（验证过期时用）：加密轨与旧明文双轨一并删 */
     public static void clearCookie(String host) {
-        if (!TextUtils.isEmpty(host)) Prefers.remove(KEY_PREFIX + host);
+        if (!TextUtils.isEmpty(host)) SecurePrefs.removeMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_PREFIX + host);
     }
 
     /** 给请求头注入已存 Cookie（无 Cookie 时不加头） */

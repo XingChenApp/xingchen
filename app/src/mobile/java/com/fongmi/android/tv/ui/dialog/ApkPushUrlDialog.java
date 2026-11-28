@@ -1,10 +1,13 @@
 package com.fongmi.android.tv.ui.dialog;
 
+import android.app.Dialog;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
 
@@ -12,7 +15,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Device;
-import com.fongmi.android.tv.databinding.DialogRemoteTrustTextCommandBinding;
+import com.fongmi.android.tv.databinding.DialogPushTextCommandBinding;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Sniffer;
 import com.fongmi.android.tv.utils.Util;
@@ -34,7 +37,7 @@ public class ApkPushUrlDialog extends BaseAlertDialog {
 
     private final okhttp3.OkHttpClient client = OkHttp.client(Constant.TIMEOUT_SYNC);
     private Device device;
-    private DialogRemoteTrustTextCommandBinding binding;
+    private DialogPushTextCommandBinding binding;
     private Call call;
 
     private ApkPushUrlDialog(Device device) {
@@ -52,7 +55,7 @@ public class ApkPushUrlDialog extends BaseAlertDialog {
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogRemoteTrustTextCommandBinding.inflate(LayoutInflater.from(requireActivity()));
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogPushTextCommandBinding.inflate(LayoutInflater.from(requireActivity())) : DialogPushTextCommandBinding.bind(LayoutInflater.from(requireActivity()).inflate(R.layout.dialog_push_text_command_old, null, false));
     }
 
     @Override
@@ -61,7 +64,33 @@ public class ApkPushUrlDialog extends BaseAlertDialog {
     }
 
     @Override
+    @NonNull
+    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        Dialog dialog = super.onCreateDialog(savedInstanceState);
+        // 居中框尺寸写死（2026-11-24 他亲裁，W6 补漏）：原先本框无任何尺寸落定、
+        // 宽高全靠系统自适应。宽写死 320dp（同类已达标短框定值）；高＝按终宽把
+        // 窗面整体实测一遍后写死为该实测值（短框定高、内容恒定不变），连同
+        // Gravity.CENTER 在 show 之前一次落定，首帧即终态。尺寸两皮同口径：
+        // 同一量法量各自布局，规则不分皮。
+        if (dialog.getWindow() != null) {
+            android.view.Window window = dialog.getWindow();
+            android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            int width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
+            android.view.View decor = window.getDecorView();
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            lp.width = width;
+            lp.height = decor.getMeasuredHeight();
+            lp.gravity = android.view.Gravity.CENTER;
+            window.setAttributes(lp);
+        }
+        return dialog;
+    }
+
+    @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2，七面工单 B-02）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         binding.title.setText(getString(R.string.apk_push_url_target, device == null ? "" : device.getName()));
         binding.inputLayout.setHint(R.string.apk_push_url_hint);
         binding.positive.setText(R.string.apk_push_url_send);

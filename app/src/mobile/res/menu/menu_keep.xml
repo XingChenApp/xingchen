@@ -4,13 +4,13 @@
 
     <item
         android:id="@+id/sync"
-        android:icon="@drawable/ic_action_sync"
+        android:icon="@drawable/ic_action_sync_ink"
         android:title="@string/menu_sync"
         app:showAsAction="always" />
 
     <item
         android:id="@+id/delete"
-        android:icon="@drawable/ic_action_delete"
+        android:icon="@drawable/ic_action_delete_ink"
         android:title="@string/menu_delete"
         app:showAsAction="always" />
 

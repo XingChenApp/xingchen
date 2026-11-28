@@ -107,6 +107,10 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
     private LinkedHashSet<String> urls;
     private WebResourceResponse empty;
     private WebDialog dialog;
+    /** challenge 建窗投递（提为字段：宿主销毁时由 ON_DESTROY 观察者摘除）。 */
+    private final Runnable dialogStarter = () -> showDialog();
+    /** 已绑 ON_DESTROY 观察者的宿主（只绑一次，非判活旗）。 */
+    private android.app.Activity boundHost;
     private Runnable timer;
     private boolean stopped;
     /** 实例一次性：start 只许调一次（全文 stopped 终局语义与代理持有计数都按此定义）。 */
@@ -202,6 +206,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return 0;
             return ClashGate.proxyPortFor(App.get(), SiteApi.proxyKindForKey(key), key);
         } catch (Throwable ignored) {
+            // 可忽略：嗅探代理裁决探针，异常回 0 即直连（设计默认路），无状态可丢。
             return 0;
         }
     }
@@ -240,6 +245,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
             try {
                 ready.run();
             } catch (Throwable ignored) {
+                SpiderDebug.log("webview-parse", "sniff ready load failed error=%s", ignored.getClass().getSimpleName());
             }
             return;
         }
@@ -250,6 +256,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
             ProxyController.getInstance().setProxyOverride(config, command -> App.post(command), () -> onSniffProxyApplied(applyGen));
         } catch (Throwable ignored) {
             // 覆盖装不上就放行直连装载，行为退回改前，不许把会话挂死在等回调上。
+            SpiderDebug.log("webview-parse", "sniff proxy override failed, load direct error=%s", ignored.getClass().getSimpleName());
             onSniffProxyApplied(applyGen);
             return;
         }
@@ -273,6 +280,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
             try {
                 ready.run();
             } catch (Throwable ignored) {
+                SpiderDebug.log("webview-parse", "sniff waiter load failed error=%s", ignored.getClass().getSimpleName());
             }
         }
         if (clear) beginClearSniffProxy();
@@ -301,6 +309,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
         try {
             ProxyController.getInstance().clearProxyOverride(command -> App.post(command), () -> onSniffProxyCleared(clearGen));
         } catch (Throwable ignored) {
+            SpiderDebug.log("webview-parse", "sniff proxy clear failed, continue as cleared error=%s", ignored.getClass().getSimpleName());
             onSniffProxyCleared(clearGen);
             return;
         }
@@ -330,6 +339,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
                 try {
                     waiter.ready.run();
                 } catch (Throwable ignored) {
+                    SpiderDebug.log("webview-parse", "sniff re-acquire ready load failed error=%s", ignored.getClass().getSimpleName());
                 }
             }
         }
@@ -367,7 +377,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
                 String host = request.getUrl().getHost();
                 if (TextUtils.isEmpty(host) || isAd(host)) return empty;
                 Map<String, String> headers = request.getRequestHeaders();
-                if (url.contains("/cdn-cgi/challenge-platform/")) post(() -> showDialog());
+                if (url.contains("/cdn-cgi/challenge-platform/")) post(dialogStarter);
                 boolean player = PLAYER.matcher(url).find();
                 boolean video = isVideoFormat(url) && !isPlaceholderVideoUrl(url);
                 if (SpiderDebug.isEnabled() && (player || video || host.contains("hls") || url.contains("m3u8") || url.contains("mp4") || url.contains("video"))) {
@@ -428,6 +438,8 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
                                 errorResponse == null ? -1 : errorResponse.getStatusCode());
                     }
                 } catch (Throwable ignored) {
+                    // 可忽略：此处包住的本身就是诊断留痕（SpiderDebug 打点），留痕
+                    // 失败无处再留痕，且不许反噬页面错误处理主链。
                 }
             }
 
@@ -601,9 +613,30 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
 
     private void showDialog() {
         if (dialog != null || App.activity() == null) return;
+        bindHostDestroy();
         if (getParent() != null) ((ViewGroup) getParent()).removeView(this);
         dialog = WebDialog.create(this).show();
         App.removeCallbacks(timer);
+    }
+
+    /**
+     * 宿主生死绑定（G1 结构改法，机制＝弹窗侧 ON_DESTROY 观察者）：建窗前给
+     * 宿主挂观察者，宿主销毁即摘未达的 challenge 投递、关窗并销毁本 WebView
+     * ——投递随宿主同灭，showDialog 不再在到达点判活。
+     */
+    private void bindHostDestroy() {
+        android.app.Activity activity = App.activity();
+        if (activity == null || activity == boundHost) return;
+        if (!(activity instanceof androidx.lifecycle.LifecycleOwner)) return;
+        boundHost = activity;
+        ((androidx.lifecycle.LifecycleOwner) activity).getLifecycle().addObserver(new androidx.lifecycle.DefaultLifecycleObserver() {
+            @Override
+            public void onDestroy(@NonNull androidx.lifecycle.LifecycleOwner owner) {
+                removeCallbacks(dialogStarter);
+                hideDialog();
+                destroy();
+            }
+        });
     }
 
     private void hideDialog() {

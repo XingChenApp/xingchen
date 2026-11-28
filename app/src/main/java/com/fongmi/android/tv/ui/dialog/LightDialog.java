@@ -143,9 +143,20 @@ public final class LightDialog {
         Window window = dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        boolean land = ResUtil.isLand(context);
-        params.width = Math.min(Math.round(ResUtil.getScreenWidth(context) * (land ? landFactor : portFactor)), ResUtil.dp2px(maxDp));
+        // 宽写死 324dp（C1 钉死批：默认公式 竖0.9/横0.52、钳 560dp，360dp 竖屏 =324；树内调用方均走默认因子）
+        params.width = ResUtil.dp2px(324);
+        // 高：各调用方内容定长互异（Buffer/Speed/Ua/Appearance/Codec/剪贴板/登录态编辑），共用件无统一定值；
+        // 按终宽实测窗面后写死（非 WRAP、show 前落定，照 SubtitleSearchDialog 令牌框在树定式），长内容由各框自有滚动承接不裁切
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        android.view.View decor = window.getDecorView();
+        if (decor != null) {
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            if (decor.getMeasuredHeight() > 0) params.height = decor.getMeasuredHeight();
+        }
+        // 居中显式落（W4b 项15）：本框族原先只设宽、高与暗度，居中靠 Dialog 窗默认
+        // 重力——明写 Gravity.CENTER，实际位置不变。
+        params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);

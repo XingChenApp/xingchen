@@ -24,7 +24,7 @@
         android:paddingEnd="8dp"
         android:visibility="gone">
 
-        <androidx.recyclerview.widget.RecyclerView
+        <com.fongmi.android.tv.ui.hk.HkMiniappTabsRecyclerView
             android:id="@+id/hk_rv_miniapp_tabs"
             android:layout_width="0dp"
             android:layout_height="match_parent"

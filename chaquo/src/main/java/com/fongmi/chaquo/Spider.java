@@ -184,7 +184,15 @@ public class Spider extends com.github.catvod.crawler.Spider {
      */
     public String homeContent(boolean filter, int homeGen) {
         if (destroyed) return null;
-        return invoke(() -> homeContentInternal(filter, homeGen));
+        long submitAt = System.currentTimeMillis();
+        return invoke(() -> {
+            // 队列等待打点：本行在蜘蛛单线程上开跑时打，wait＝提交到开跑的排队
+            // 时长；总耗时（SiteApi 的 spider call end）减它即 Python 执行时长，
+            // 源不回话时据此分清卡在排队还是卡在执行。
+            SpiderDebug.log("home", "spider queue waited kind=home api=%s wait=%dms",
+                    api, System.currentTimeMillis() - submitAt);
+            return homeContentInternal(filter, homeGen);
+        });
     }
 
     private String homeContentInternal(boolean filter, int homeGen) {
@@ -204,7 +212,12 @@ public class Spider extends com.github.catvod.crawler.Spider {
 
     public String homeVideoContent(int homeGen) {
         if (destroyed) return null;
-        return invoke(() -> homeVideoContentInternal(homeGen));
+        long submitAt = System.currentTimeMillis();
+        return invoke(() -> {
+            SpiderDebug.log("home", "spider queue waited kind=video api=%s wait=%dms",
+                    api, System.currentTimeMillis() - submitAt);
+            return homeVideoContentInternal(homeGen);
+        });
     }
 
     private String homeVideoContentInternal(int homeGen) {

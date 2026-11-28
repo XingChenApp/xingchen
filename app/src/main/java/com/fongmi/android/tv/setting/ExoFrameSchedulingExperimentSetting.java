@@ -27,6 +27,8 @@ public final class ExoFrameSchedulingExperimentSetting {
         try {
             values = Prefers.getPrefers().getAll();
         } catch (Throwable ignored) {
+            // 可忽略：读档失败按「无实验档」处理，resolveAssignment 对空表回未分配
+            // （安全默认），底层 prefs 未被改写，无数据丢失。
             values = Map.of();
         }
         return ExoFrameSchedulingExperimentPolicy.resolveAssignment(
@@ -71,6 +73,7 @@ public final class ExoFrameSchedulingExperimentSetting {
             editor.apply();
             return true;
         } catch (Throwable ignored) {
+            // 可忽略：写档失败以 return false 明示调用方，未落档不产生半成品状态。
             return false;
         }
     }

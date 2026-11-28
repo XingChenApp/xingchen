@@ -15,6 +15,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.ActivityHomeBinding;
 import com.fongmi.android.tv.setting.Setting;
@@ -46,7 +47,6 @@ final class WebHomeChromeController {
     private final HomeActivity activity;
     private final ActivityHomeBinding binding;
     private final Host host;
-    private final int navigationBaseHeight;
     private WindowInsetsCompat insets;
     private WebHomeChromeOptions options;
     private WebHomeViewport viewport;
@@ -58,7 +58,6 @@ final class WebHomeChromeController {
         this.activity = activity;
         this.binding = binding;
         this.host = host;
-        this.navigationBaseHeight = binding.navigation.getLayoutParams().height;
         if (!Setting.isWebHomeFullscreen()) {
             this.mode = WebHomeChrome.NORMAL;
             this.previousMode = WebHomeChrome.NORMAL;
@@ -196,6 +195,18 @@ final class WebHomeChromeController {
         activity.getWindow().setAttributes(params);
     }
 
+    /** 底栏基础高按当前皮现取，不许用构造时的出生值：宿主 HomeActivity 切皮不
+     *  重建、根布局不出新（activity_home 与 activity_home_old 之差就在这条栏的
+     *  高／边距／底／投影），出生值会被 applyLayout 在每次 insets 派发时反复写回，
+     *  切皮后栏高永远停在出生皮那一档（素白出生切磨砂：栏高停在 wrap、矮于老
+     *  布局定版 62dp 约 18dp；磨砂出生切素白：停在 62dp、素白定版是 wrap）。
+     *  两档目标就是两套布局各自的自带值：素白＝wrap_content（内容撑高）、
+     *  磨砂＝@dimen/xc_bottombar_height。出生未切皮时现取与原出生捕获逐值相同。 */
+    private int navigationBaseHeight() {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) return ViewGroup.LayoutParams.WRAP_CONTENT;
+        return activity.getResources().getDimensionPixelSize(R.dimen.xc_bottombar_height);
+    }
+
     private void applyLayout() {
         boolean active = isActive();
         boolean normal = !active || WebHomeChrome.NORMAL.equals(mode);
@@ -210,6 +221,15 @@ final class WebHomeChromeController {
         activity.setNavigationVisible(normal);
         WebHomeViewport current = buildViewport();
         int top = normal ? current.getSafeTop() : 0;
+        // 首页素白顶栏自吃状态栏区（SkinSwap.barEatsStatusArea，179 起）：状态栏高
+        // 已吃进顶栏内顶垫，容器再垫同高就是双算——顶栏被整条压下、上方露出容器
+        // 底色（179 真机报「顶栏上方多了一层状态栏」）。与独立页 rootTopToBar 的
+        // 配套口径一致：点播页在前＋素白＋原生栏在场时摘掉容器顶垫（top 非零只
+        // 发生在 NORMAL 原生栏在场，hidesNativeChrome 再作一道明判）。网页首页
+        // （EDGE/IMMERSIVE 原生栏隐藏、top 本为 0）、设置各页在前（isActive 为
+        // 假）、磨砂（顶栏不吃占用）一律照旧，容器顶垫仍只由本处单一写口。
+        if (top != 0 && isActive() && com.xingchen.tv.theme.SkinSwap.isSubai()
+                && !WebHomeChrome.hidesNativeChrome(mode)) top = 0;
         // 底栏高度永不加底部安全区：那是上游"贴底栏"的延伸语义（栏贴屏幕底边、
         // 高度要吞掉系统导航区）。星辰是悬浮胶囊栏，整栏避让已由 HomeActivity
         // 的边距监听统一处理（基础边距+导航栏高）——这里再把 safeBottom 加进
@@ -221,7 +241,7 @@ final class WebHomeChromeController {
         binding.container.setPadding(0, top, 0, 0);
         binding.navigation.setPadding(0, 0, 0, bottom);
         ViewGroup.LayoutParams params = binding.navigation.getLayoutParams();
-        int height = navigationBaseHeight + bottom;
+        int height = navigationBaseHeight() + bottom;
         if (params.height != height) {
             params.height = height;
             binding.navigation.setLayoutParams(params);

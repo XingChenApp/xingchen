@@ -175,6 +175,8 @@ public final class KernelPerformanceSetting {
             return !"soft".equals(ctx.getSharedPreferences("xingchen", Context.MODE_PRIVATE)
                     .getString("player_decode", "hard"));
         } catch (Throwable ignored) {
+            // 探针失败默认回硬解（放行方向），必须留痕，否则无从知晓本次判定是假的。
+            android.util.Log.e("KernelPerformanceSetting", "player_decode probe failed, defaulting to hard decode", ignored);
             return true;
         }
     }

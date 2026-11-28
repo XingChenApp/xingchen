@@ -171,8 +171,8 @@ public final class LabVarDialog {
         for (LabManifest.LabVar v : vars) {
             TextView label = new TextView(activity);
             label.setText(v.name + (v.required ? " *" : ""));
-            label.setTextSize(14);
-            label.setTextColor(LabSkin.TEXT_ON_DARK);
+            label.setTextSize(LabSkin.subai() ? 9.5f : 14); // 素白值：fix3 映射表无 14/15，按同表比例均值 0.68 推定（14→9.5、15→10）
+            label.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
             label.getPaint().setFakeBoldText(true);
             box.addView(label);
 
@@ -198,9 +198,9 @@ public final class LabVarDialog {
 
             if ("select".equals(type) && v.options != null && !v.options.isEmpty()) {
                 TextView pick = new TextView(activity);
-                pick.setTextSize(15);
-                pick.setTextColor(LabSkin.TEXT_ON_DARK);
-                pick.setBackground(LabSkin.dialogOption(activity));
+                pick.setTextSize(LabSkin.subai() ? 10 : 15);
+                pick.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+                pick.setBackground(LabSkin.subai() ? LabSkin.flatBtnSubai(activity) : LabSkin.dialogOption(activity));
                 pick.setPadding(dp16, dp8, dp16, dp8);
                 String cur = cachedVal != null ? cachedVal : v.defaultValue;
                 pick.setText(labelOf(v, cur));
@@ -233,10 +233,10 @@ public final class LabVarDialog {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             EditText et = new EditText(activity);
-            et.setTextSize(15);
-            et.setTextColor(LabSkin.TEXT_ON_DARK);
-            et.setHintTextColor(LabSkin.HINT_ON_DARK);
-            et.setBackground(LabSkin.darkInput(activity));
+            et.setTextSize(LabSkin.subai() ? 10 : 15);
+            et.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+            et.setHintTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.HINT_ON_DARK);
+            et.setBackground(LabSkin.subai() ? LabSkin.inputSubai(activity) : LabSkin.darkInput(activity));
             et.setPadding(dp16, dp8, dp16, dp8);
             if (v.hint != null) et.setHint(v.hint);
             String init = cachedVal != null ? cachedVal : (v.defaultValue == null ? "" : v.defaultValue);
@@ -257,9 +257,9 @@ public final class LabVarDialog {
             if ("file".equals(type) || "directory".equals(type)) {
                 TextView sel = new TextView(activity);
                 sel.setText("选");
-                sel.setTextSize(14);
-                sel.setTextColor(LabSkin.ON_YELLOW);
-                sel.setBackground(LabSkin.buttonYellow(activity));
+                sel.setTextSize(LabSkin.subai() ? 9.5f : 14);
+                sel.setTextColor(LabSkin.subai() ? 0xFF2A1E05 : LabSkin.ON_YELLOW);
+                sel.setBackground(LabSkin.subai() ? LabSkin.goldBtnSubai(activity) : LabSkin.buttonYellow(activity));
                 sel.setPadding(dp16, dp8, dp16, dp8);
                 boolean dir = "directory".equals(type);
                 sel.setOnClickListener(vv -> {

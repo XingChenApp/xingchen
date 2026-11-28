@@ -104,7 +104,7 @@ public class CastDialog extends BaseAlertDialog implements DeviceAdapter.OnClick
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogDeviceBinding.inflate(getLayoutInflater());
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogDeviceBinding.inflate(getLayoutInflater()) : DialogDeviceBinding.bind(getLayoutInflater().inflate(R.layout.dialog_device_old, null, false));
     }
 
     @Override
@@ -129,20 +129,25 @@ public class CastDialog extends BaseAlertDialog implements DeviceAdapter.OnClick
         if (dialog == null || dialog.getWindow() == null) return;
         Window window = dialog.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
-        boolean land = ResUtil.isLand(requireContext());
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * (land ? 0.6f : 0.94f)), ResUtil.dp2px(700));
-        params.width = Math.max(width, ResUtil.dp2px(340));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 居中框宽高写死（2026-11-24 C2 批）：宽＝原公式 min(屏宽×0.6/0.94,700dp) 下限340
+        // 在竖屏 360dp 下的取值——竖屏 0.94×360＝338 被下限 340 接管→钉 340dp
+        // （横屏原公式参考值＝min(0.6×屏宽,700dp)，本钉按口径只取竖屏值）。
+        // 高＝两皮布局既有 minHeight 380dp（设计定值，两布局同值）；设备列表更长时
+        // RecyclerView 在窗高内滚（窗高即上限），不许撑高、不许裁切。
+        params.width = ResUtil.dp2px(340);
+        params.height = ResUtil.dp2px(380);
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.setAttributes(params);
-        window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setLayout(params.width, params.height);
     }
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         binding.scan.setVisibility(fm ? View.VISIBLE : View.GONE);
         DLNACastManager.get().init(requireActivity());
         DLNACastManager.get().setDeviceListener(this);

@@ -1,273 +1,380 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 服务商编辑页·素白（B 稿 11 中图）：顶栏亮面＋标题 XcPageTitle（标题文字由 Activity 按
+     添加／编辑态写进顶栏，tv_page_title 在本布局 GONE 保留 id）；分组题＋页内输入框
+     （rgba(25,26,29,.055) 圆角 10、13.5sp、内距 11/13）＋协议／模板平铺行＋测试行＋
+     页内底钮行（取消闲置底／保存墨底白字，13.5sp/600、圆角 10、内距 10/0），无卡片。
+     磨砂走 activity_ai_provider_edit_old.xml（原形逐字＋GONE 顶栏占位），两布局 id/类型逐个全等。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:fitsSystemWindows="true">
-    <LinearLayout
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="24dp">
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
+        app:title="添加 AI 服务商"
+        app:titleTextAppearance="@style/XcPageTitle" />
 
-        <TextView
-            android:id="@+id/tv_page_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="添加 AI 服务商"
-            android:textColor="#0C0E12"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="16dp" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="名称"
-            android:textColor="#374151"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp"
-            android:paddingLeft="4dp" />
-        <EditText
-            android:id="@+id/et_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:padding="15dp"
-            android:hint="例如：我的 DeepSeek"
-            android:textColor="#0C0E12"
-            android:textColorHint="#4B5563"
-            android:textSize="15sp"
-            android:singleLine="true" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="协议"
-            android:textColor="#374151"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp"
-            android:paddingLeft="4dp" />
-        <LinearLayout
-            android:id="@+id/card_protocol"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
-            <TextView
-                android:id="@+id/tv_protocol"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="OpenAI 兼容"
-                android:textColor="#0C0E12"
-                android:textSize="15sp" />
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_chev_v2" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="一键模板"
-            android:textColor="#374151"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp"
-            android:paddingLeft="4dp" />
-        <LinearLayout
-            android:id="@+id/card_template"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center_vertical"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
-            <TextView
-                android:id="@+id/tv_template"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="选择模板快速填写"
-                android:textColor="#0C0E12"
-                android:textSize="15sp" />
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_chev_v2" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Base URL"
-            android:textColor="#374151"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp"
-            android:paddingLeft="4dp" />
-        <EditText
-            android:id="@+id/et_base_url"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:padding="15dp"
-            android:hint="https://api.deepseek.com/v1"
-            android:textColor="#0C0E12"
-            android:textColorHint="#4B5563"
-            android:textSize="15sp"
-            android:singleLine="true"
-            android:inputType="textUri" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="API Key"
-            android:textColor="#374151"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp"
-            android:paddingLeft="4dp" />
-        <EditText
-            android:id="@+id/et_api_key"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:padding="15dp"
-            android:hint="sk-..."
-            android:textColor="#0C0E12"
-            android:textColorHint="#4B5563"
-            android:textSize="15sp"
-            android:singleLine="true"
-            android:inputType="textPassword" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="模型"
-            android:textColor="#374151"
-            android:textSize="15sp"
-            android:layout_marginBottom="6dp"
-            android:paddingLeft="4dp" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <EditText
-                android:id="@+id/et_model"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/xc_setcard_v2"
-                android:padding="15dp"
-                android:hint="deepseek-chat"
-                android:textColor="#0C0E12"
-                android:textColorHint="#4B5563"
-                android:textSize="15sp"
-                android:singleLine="true" />
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
             <TextView
-                android:id="@+id/btn_fetch_models"
+                android:id="@+id/tv_page_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/xc_setcard_v2"
-                android:padding="15dp"
-                android:text="获取"
-                android:textColor="#E8A33D"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:clickable="true"
-                android:focusable="true" />
-        </LinearLayout>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="填写 Base URL 和 Key 后点「获取」，从接口拉取可用模型列表选择"
-            android:textColor="#4B5563"
-            android:textSize="14sp"
-            android:layout_marginBottom="14dp"
-            android:paddingLeft="4dp" />
+                android:text="添加 AI 服务商"
+                android:visibility="gone" />
 
-        <LinearLayout
-            android:id="@+id/btn_test"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/xc_setcard_v2"
-            android:orientation="horizontal"
-            android:padding="15dp"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
             <TextView
-                android:id="@+id/tv_test"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="测试连接"
-                android:textColor="#0C0E12"
-                android:textSize="16sp"
+                android:layout_marginTop="12dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="名称"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
                 android:textStyle="bold" />
-        </LinearLayout>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="测试将产生少量 token 调用"
-            android:textColor="#4B5563"
-            android:textSize="14sp"
-            android:layout_marginBottom="14dp"
-            android:paddingLeft="4dp" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-            <TextView
-                android:id="@+id/btn_cancel"
-                android:layout_width="0dp"
+            <EditText
+                android:id="@+id/et_name"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/xc_setcard_v2"
-                android:padding="15dp"
-                android:gravity="center"
-                android:text="取消"
-                android:textColor="#374151"
-                android:textSize="16sp"
-                android:clickable="true"
-                android:focusable="true" />
-            <TextView
-                android:id="@+id/btn_save"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/xc_setcard_v2"
-                android:padding="15dp"
-                android:gravity="center"
-                android:text="保存"
-                android:textColor="#E8A33D"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:clickable="true"
-                android:focusable="true" />
-        </LinearLayout>
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/xc_ai_input_subai"
+                android:hint="例如：我的 DeepSeek"
+                android:paddingStart="13dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="13dp"
+                android:paddingBottom="11dp"
+                android:singleLine="true"
+                android:textColor="#191A1D"
+                android:textColorHint="#8B8E94"
+                android:textSize="13.5sp" />
 
-    </LinearLayout>
-</ScrollView>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="协议"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/card_protocol"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <TextView
+                    android:id="@+id/tv_protocol"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="OpenAI 兼容"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp" />
+
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="一键模板"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/card_template"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <TextView
+                    android:id="@+id/tv_template"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="选择模板快速填写"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp" />
+
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="Base URL"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_base_url"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/xc_ai_input_subai"
+                android:hint="https://api.deepseek.com/v1"
+                android:inputType="textUri"
+                android:paddingStart="13dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="13dp"
+                android:paddingBottom="11dp"
+                android:singleLine="true"
+                android:textColor="#191A1D"
+                android:textColorHint="#8B8E94"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="API Key"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_api_key"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/xc_ai_input_subai"
+                android:hint="sk-..."
+                android:inputType="textPassword"
+                android:paddingStart="13dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="13dp"
+                android:paddingBottom="11dp"
+                android:singleLine="true"
+                android:textColor="#191A1D"
+                android:textColorHint="#8B8E94"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="0.12"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="4dp"
+                android:text="模型"
+                android:textColor="#8B8E94"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- 模型输入框：稿 .pinput 内含右侧「获取」动作字 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/xc_ai_input_subai"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="13dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="13dp"
+                android:paddingBottom="11dp">
+
+                <EditText
+                    android:id="@+id/et_model"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="deepseek-chat"
+                    android:padding="0dp"
+                    android:singleLine="true"
+                    android:textColor="#191A1D"
+                    android:textColorHint="#8B8E94"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:id="@+id/btn_fetch_models"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="2dp"
+                    android:text="获取"
+                    android:textColor="#B8862E"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="12dp"
+                android:text="填写 Base URL 和 Key 后点「获取」，从接口拉取可用模型列表选择"
+                android:textColor="#5F6267"
+                android:textSize="12sp" />
+
+            <!-- 测试连接（稿：金字行＋副） -->
+            <LinearLayout
+                android:id="@+id/btn_test"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/xc_row_hairline_b"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_test"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="测试连接"
+                        android:textColor="#B8862E"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="测试将产生少量 token 调用"
+                        android:textColor="#5F6267"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 页内底钮行（稿 .pbtns：不悬浮） -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp">
+
+                <TextView
+                    android:id="@+id/btn_cancel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/xc_dlg_btn_idle"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="取消"
+                    android:textColor="#191A1D"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_save"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/xc_dlg_btn_dark_subai"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="保存"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

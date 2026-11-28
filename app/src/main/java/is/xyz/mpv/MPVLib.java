@@ -162,6 +162,7 @@ public final class MPVLib {
         try (InputStream ignored = assets.open(assetPath(abi, lib), AssetManager.ACCESS_STREAMING)) {
             return true;
         } catch (IOException ignored) {
+            // Silent by design: this is an existence probe; an unopenable asset is by definition absent.
             return false;
         }
     }

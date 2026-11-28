@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 列表行横缩略图衬底·素白（B 稿 13 .thumb.wide）：74×52、圆角 7dp、底 #DDD8CF
+     （稿 .thumb background 原值）；只供素白行布局（adapter_vod_list）引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="7dp" />
+    <solid android:color="#DDD8CF" />
+</shape>

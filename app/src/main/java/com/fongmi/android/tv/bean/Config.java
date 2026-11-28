@@ -111,8 +111,10 @@ public class Config {
      *   刷新 time，顶替还会自我锁定。</li>
      *   <li>删的正是当前条目（或指针正指着它）时落 {@link #markCleared}：
      *   冷启回空配置，不许任何剩余行顶替生效。</li>
+     *   <li>其名下观看历史与收藏连带删（他亲定口径：真删接口条目连带删
+     *   其名下历史与收藏；与实例 {@link #delete()} 同一把尺，按配置 id 删）。
+     *   撤下（取消在用）不走本方法、历史收藏原地保留，两回事。</li>
      * </ul>
-     * 观看历史与收藏是用户自己的数据，不归本方法管，一条不碰。
      * 猫源 bundle 的落盘与在服务进程由调用方另走 CatSource 的孤儿清理。
      *
      * @param wasCurrent 调用方按内存态判定的「删的是不是当前在用条目」
@@ -120,8 +122,13 @@ public class Config {
      */
     public static boolean deleteEntry(String url, int type, boolean wasCurrent) {
         if (TextUtils.isEmpty(url)) return false;
+        Config target = AppDatabase.get().getConfigDao().find(url, type);
         AppDatabase.get().getConfigDao().delete(url, type);
         if (type == 0) AppDatabase.get().getConfigDao().delete(url, 1);
+        if (target != null) {
+            History.delete(target.getId());
+            Keep.delete(target.getId());
+        }
         boolean pointed = url.equals(Prefers.getString("config_" + type));
         if (pointed) Prefers.remove("config_" + type);
         boolean slotHit = wasCurrent || pointed;

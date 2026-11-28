@@ -9,6 +9,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -96,6 +97,8 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         if (scriptSettingsMode) setupScriptSettings();
         else if (scriptButtonMode) setupScriptButton();
         else if (MpvConfigStore.TARGET_SCRIPTS.equals(target)) setupScriptCreation();
@@ -540,8 +543,11 @@ public class MpvConfigCreateDialog extends BaseAlertDialog {
         if (window == null) return;
         boolean land = ResUtil.isLand(requireContext());
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * (land ? 0.56f : 0.94f)), ResUtil.dp2px(620));
+        // 宽写死 338dp（C1 钉死批：原公式 min(屏宽×(横0.56/竖0.94), 620dp)，360dp 竖屏 =338.4→338；高 WRAP 不在本项钉死范围、登记）
+        params.width = ResUtil.dp2px(338);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 显式居中（第五轮修复件 6）：原靠窗默认居中、位置不错，只补显式性，尺寸形态不动
+        params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);

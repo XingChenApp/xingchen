@@ -120,6 +120,9 @@ public class LutPanelDialog extends BaseBottomSheetDialog {
         root.setOrientation(LinearLayoutCompat.VERTICAL);
         root.setPadding(dp(16), dp(16), dp(9), dp(20));
         root.setBackground(panelBackground());
+        // 素白皮：底部表定式浅面（SkinSwap.dialogSheet＝xc_dlg_sheet_subai 实底 #FEFDFB）；
+        // 磨砂档 dialogSheet 空转，上行深蓝紫渐变面逐值不动。
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(root);
 
         LinearLayoutCompat header = new LinearLayoutCompat(requireContext());
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -167,6 +170,7 @@ public class LutPanelDialog extends BaseBottomSheetDialog {
         tools.addView(dirView);
 
         empty = text(R.string.lut_empty_presets, 14, false);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) empty.setTextColor(0xFF5F6267); // 素白空态行走次墨（DiscMenuDialog 提示行同值）
         empty.setGravity(Gravity.CENTER);
         root.addView(empty, new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
@@ -330,13 +334,22 @@ public class LutPanelDialog extends BaseBottomSheetDialog {
     private MaterialTextView text(int resId, int sp, boolean bold) {
         MaterialTextView view = new MaterialTextView(requireContext());
         if (resId != 0) view.setText(resId);
-        view.setTextColor(0xE6FFFFFF);
+        view.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? 0xFF191A1D : 0xE6FFFFFF); // 素白墨字、磨砂白字逐值不变
         view.setTextSize(sp);
         if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return view;
     }
 
     private void setBackground(MaterialTextView view, boolean selected, boolean focused) {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白支（签与预设行共用）：金线双框——底走 xc_chip_twin_bg（state_selected 出两态）、
+            // 字色 xc_chip_twin_text、选中加粗，照已落一族同式；聚焦不再单独变色。
+            view.setSelected(selected);
+            view.setBackgroundResource(R.drawable.xc_chip_twin_bg);
+            view.setTextColor(androidx.core.content.ContextCompat.getColorStateList(view.getContext(), R.color.xc_chip_twin_text));
+            view.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            return;
+        }
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(selected ? BUTTON_SELECTED_COLOR : focused ? BUTTON_FOCUS_COLOR : BUTTON_COLOR);
         drawable.setStroke(dp(1), selected || focused ? BUTTON_ACTIVE_STROKE_COLOR : BUTTON_STROKE_COLOR);

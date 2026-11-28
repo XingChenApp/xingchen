@@ -607,6 +607,7 @@ public class PlaybackPerformanceSetting {
                     overrideKey(kernel), Collections.emptySet());
             return stored == null ? new HashSet<>() : new HashSet<>(stored);
         } catch (ClassCastException ignored) {
+            android.util.Log.e("PlaybackPerformanceSetting", "overrides read failed (stored type mismatch), returning empty overrides", ignored);
             return new HashSet<>();
         }
     }
@@ -786,12 +787,14 @@ public class PlaybackPerformanceSetting {
                 applyAutoProfile(kernels[index]);
                 Prefers.put(profileKey(kernels[index]), PROFILE_AUTO);
             } catch (Throwable ignored) {
+                android.util.Log.e("PlaybackPerformanceSetting", "auto profile migration failed for one kernel, skipped", ignored);
             }
         }
         if (migrateGlobal) {
             try {
                 Prefers.put(KEY_PROFILE, PROFILE_AUTO);
             } catch (Throwable ignored) {
+                android.util.Log.e("PlaybackPerformanceSetting", "global profile migration write failed", ignored);
             }
         }
         if (PlaybackProfileAbSetting.isEnrolled()) {
@@ -839,6 +842,7 @@ public class PlaybackPerformanceSetting {
                     Prefers.put(profileKey(kernel), PROFILE_RECOMMENDED);
                     rawProfile = PROFILE_RECOMMENDED;
                 } catch (Throwable ignored) {
+                    android.util.Log.e("PlaybackPerformanceSetting", "recommended profile rollback failed for one kernel, continuing", ignored);
                     continue;
                 }
             }
@@ -846,6 +850,7 @@ public class PlaybackPerformanceSetting {
                 try {
                     Prefers.put(KEY_PROFILE, rawProfile);
                 } catch (Throwable ignored) {
+                    android.util.Log.e("PlaybackPerformanceSetting", "profile key write failed during rollback, continuing", ignored);
                     continue;
                 }
             }
@@ -857,6 +862,7 @@ public class PlaybackPerformanceSetting {
         try {
             Prefers.put(KEY_PROFILE, rawProfile(PlayerSetting.getPlayer()));
         } catch (Throwable ignored) {
+            android.util.Log.e("PlaybackPerformanceSetting", "final profile key write failed after rollback", ignored);
         }
     }
 
@@ -866,6 +872,7 @@ public class PlaybackPerformanceSetting {
         try {
             values = Prefers.getPrefers().getAll();
         } catch (Throwable ignored) {
+            android.util.Log.e("PlaybackPerformanceSetting", "profile merge state read failed, treating as unavailable", ignored);
             return PlaybackProfileMergePolicy.resolve(
                     new PlaybackProfileMergePolicy.RawState(
                             "unavailable", null, null));
@@ -892,6 +899,8 @@ public class PlaybackPerformanceSetting {
             editor.apply();
             return true;
         } catch (Throwable ignored) {
+            // 可忽略：写失败以 return false 明示调用方（本函数的布尔结果就是失败
+            // 信号），状态未落盘、下次初始化会重试。
             return false;
         }
     }
@@ -913,6 +922,8 @@ public class PlaybackPerformanceSetting {
                     ? clampProfile(((Number) value).intValue())
                     : clampProfile(fallback);
         } catch (Throwable ignored) {
+            // 可忽略：档位读探针，getAll 失败回调用方给的 fallback 档（设计默认
+            // 值），不改写任何已存档位，无数据丢失。
             return clampProfile(fallback);
         }
     }

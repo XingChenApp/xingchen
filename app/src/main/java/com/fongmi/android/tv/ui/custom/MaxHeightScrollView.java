@@ -27,6 +27,8 @@ public class MaxHeightScrollView extends ScrollView {
                 maxHeightPx = a.getDimensionPixelSize(0, Integer.MAX_VALUE);
                 a.recycle();
             } catch (Throwable ignored) {
+                // 可忽略：maxHeight 属性探针，失败保持不限高默认（Integer.MAX_VALUE），
+                // 面板照常显示、只是不钳高，无数据与功能丢失。
             }
         }
     }
@@ -40,6 +42,8 @@ public class MaxHeightScrollView extends ScrollView {
                 maxHeightPx = a.getDimensionPixelSize(0, Integer.MAX_VALUE);
                 a.recycle();
             } catch (Throwable ignored) {
+                // 可忽略：maxHeight 属性探针，失败保持不限高默认（Integer.MAX_VALUE），
+                // 面板照常显示、只是不钳高，无数据与功能丢失。
             }
         }
     }

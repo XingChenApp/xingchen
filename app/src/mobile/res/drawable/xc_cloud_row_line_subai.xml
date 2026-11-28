@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 平铺行底发丝线·素白（B 稿 .lrow/.srow::after）：rgba(25,26,29,.09)；只供素白布局引用，磨砂零引用。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#17191A1D" />
+</shape>

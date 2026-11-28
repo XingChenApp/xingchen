@@ -105,6 +105,7 @@ final class MpvGpuLoadTracker {
             return count == 0 ? PassSummary.unavailable()
                     : new PassSummary(true, total, count, dominant, dominantNs);
         } catch (Throwable ignored) {
+            // Silent by design: unparseable GPU pass data is reported as an unavailable summary.
             return PassSummary.unavailable();
         }
     }
@@ -114,6 +115,7 @@ final class MpvGpuLoadTracker {
         try {
             return value.getAsLong();
         } catch (RuntimeException ignored) {
+            // Silent by design: a non-numeric JSON value contributes 0.
             return 0;
         }
     }
@@ -123,6 +125,7 @@ final class MpvGpuLoadTracker {
         try {
             return value.getAsString();
         } catch (RuntimeException ignored) {
+            // Silent by design: a non-string JSON value contributes an empty label.
             return "";
         }
     }

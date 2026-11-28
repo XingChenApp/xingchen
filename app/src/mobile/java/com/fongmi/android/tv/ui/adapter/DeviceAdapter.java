@@ -37,7 +37,7 @@ public class DeviceAdapter extends BaseDiffAdapter<Device, DeviceAdapter.ViewHol
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterDeviceBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterDeviceBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false) : AdapterDeviceBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_device_old, parent, false)));
     }
 
     @Override

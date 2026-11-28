@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播信息带底·素白（2026-11-23 定版）：与顶栏面 xc_bar_face_top 同规格——
+     栏面 #FEFDFB、底边 1dp 发丝线 rgba(25,26,29,.07)、栏内底缘 10dp 渐变影带。
+     只在素白档被引用：activity_live 布局自带＋LiveActivity.applySkin 素白支重申；
+     磨砂零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FEFDFB" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="10dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#00191A1D"
+                android:endColor="#1F191A1D"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item android:gravity="bottom" android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#12191A1D" />
+        </shape>
+    </item>
+</layer-list>

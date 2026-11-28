@@ -4,6 +4,17 @@
     "branch": "release-1.11.0-fongmi",
     "commit": "3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d",
     "version": "1.11.0-alpha01-fongmi",
+    "libflac": {
+      "repo": "https://github.com/xiph/flac.git",
+      "commit": "e94ff9f68b8e7dbd3e9f8b1ac18a8eca1914f181",
+      "path": "libraries/decoder_flac/src/main/jni/libflac"
+    },
+    "decoder_flac_artifact": {
+      "coordinate": "androidx.media3:media3-decoder-flac:1.11.0-alpha01-fongmi",
+      "aar_sha256": "27d41413ac5824fa12fa9b99716cd3019d37b082702baa44ba39ca9a015e0d70",
+      "sources_sha256": "485bd4625f81bae925b87e47b8ac8efc2d9f50c50d3f7b82adc05f55dab26e0e",
+      "reason": "Plain publish from the locked tree (no surgical override): upstream decoder_flac lacks the media3.publish plugin, so scripts/build_media_deps.sh adds it (patch_decoder_flac_publish) and fetches the pinned libflac (ensure_libflac) before publishing :lib-decoder-flac. AAR carries jni/{arm64-v8a,armeabi-v7a,x86,x86_64}/libflacJNI.so; arm64 .so strings show 'reference libFLAC git-e94ff9f6 20260719'."
+    },
     "patches": [
       {
         "path": "third_party/patches/media3-exo-avs3-r2.patch",

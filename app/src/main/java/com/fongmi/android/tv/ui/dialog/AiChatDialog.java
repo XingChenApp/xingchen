@@ -52,6 +52,7 @@ public class AiChatDialog extends BaseBottomSheetDialog {
             AiChatDialog d = new AiChatDialog();
             d.show(manager, "ai_chat");
         } catch (Exception ignored) {
+            android.util.Log.e("AiChatDialog", "show failed", ignored);
         }
     }
 
@@ -62,6 +63,7 @@ public class AiChatDialog extends BaseBottomSheetDialog {
             d.autoVoice = true;
             d.show(manager, "ai_chat");
         } catch (Exception ignored) {
+            android.util.Log.e("AiChatDialog", "showWithVoice failed", ignored);
         }
     }
 
@@ -71,8 +73,29 @@ public class AiChatDialog extends BaseBottomSheetDialog {
         return binding;
     }
 
+    /** 素白支（W5 项18）：本框是底部表（BaseBottomSheetDialog），框走 SkinSwap.dialogSheet
+     *  素白表框；题翻墨、输入框换 xc_dlg_input_bg＋墨字、发送钮墨底白字、麦克风/状态条
+     *  换 xc_dlg_btn_idle＋墨字。AI 气泡在素白下换 idle 底墨字，用户气泡蓝底白字两皮自洽留置。
+     *  磨砂不进本法、深玻璃原样。只换皮，对话/语音行为不变。 */
+    private void applySubaiSkin() {
+        if (!com.xingchen.tv.theme.SkinSwap.isSubai()) return;
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
+        binding.tvTitle.setTextColor(0xFF191A1D);
+        binding.etInput.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_input_bg);
+        binding.etInput.setTextColor(0xFF191A1D);
+        binding.etInput.setHintTextColor(0xFF8B8E94);
+        binding.btnSend.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_primary);
+        binding.btnSend.setTextColor(0xFFFFFFFF);
+        binding.btnMic.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_idle);
+        binding.tvMicStatus.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_idle);
+        binding.tvMicStatus.setTextColor(0xFF191A1D);
+        binding.tvWatching.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_idle);
+        binding.tvWatching.setTextColor(0xFF191A1D);
+    }
+
     @Override
     protected void initView() {
+        applySubaiSkin();
         // AI 对话定案：对话期间压低视频声音，弹窗关闭（onDestroyView）恢复
         AiVolumeDuck.duck(requireContext());
         provider = AiStore.getDefault(requireContext());
@@ -101,6 +124,8 @@ public class AiChatDialog extends BaseBottomSheetDialog {
                 binding.tvWatching.setVisibility(View.GONE);
             }
         } catch (Exception ignored) {
+            // 可忽略：「正在看」提示条是附带展示，探针失败只是不显示该条，
+            // 对话功能本身不受影响。
         }
     }
 
@@ -244,6 +269,10 @@ public class AiChatDialog extends BaseBottomSheetDialog {
         if (user) {
             tv.setTextColor(0xFFFFFFFF);
             tv.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_ai_bubble_user);
+        } else if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白支：AI 气泡换闲置钮底＋墨字（磨砂支的 setcard 玻璃卡不在素白出）
+            tv.setTextColor(0xFF191A1D);
+            tv.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_idle);
         } else {
             tv.setTextColor(0xFF0C0E12);
             tv.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_setcard_v2);
@@ -341,6 +370,8 @@ public class AiChatDialog extends BaseBottomSheetDialog {
         try {
             if (recognizer != null) recognizer.stopListening();
         } catch (Exception ignored) {
+            // 可忽略：停聆听是拆除动作，其后 recognizer 在 onDestroyView 统一
+            // destroy，失败无后续使用者。
         }
         listening = false;
         binding.btnMic.setText("🎙");
@@ -357,6 +388,8 @@ public class AiChatDialog extends BaseBottomSheetDialog {
                 binding.tvMicStatus.setText(text);
             }
         } catch (Exception ignored) {
+            // 可忽略：麦克风状态文案是附带展示，失败只是文案不更新，聆听状态
+            // 本身由 listening 旗管理、不受影响。
         }
     }
 
@@ -365,6 +398,7 @@ public class AiChatDialog extends BaseBottomSheetDialog {
         try {
             if (recognizer != null) recognizer.destroy();
         } catch (Exception ignored) {
+            // 可忽略：销毁期拆除动作，其后 recognizer 置 null，失败无后续使用者。
         }
         recognizer = null;
         AiVolumeDuck.restore(getContext());

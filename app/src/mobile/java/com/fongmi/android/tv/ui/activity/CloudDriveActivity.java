@@ -122,8 +122,92 @@ public class CloudDriveActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityCloudDriveBinding.inflate(getLayoutInflater());
+        // 双布局（照 HistoryActivity 模板）：素白＝现行 activity_cloud_drive（顶栏亮面＋拆卡平铺）；
+        // 磨砂＝activity_cloud_drive_old（改前形态逐字存），两布局 id/类型全等、同一 binding 通用。
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? ActivityCloudDriveBinding.inflate(getLayoutInflater())
+                : ActivityCloudDriveBinding.bind(getLayoutInflater().inflate(R.layout.activity_cloud_drive_old, null, false));
         return binding;
+    }
+
+    private boolean subai() {
+        return com.xingchen.tv.theme.SkinSwap.isSubai();
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    /**
+     * 弹窗挂皮分流：磨砂维持 玻璃弹窗 深玻璃原样一字不动；素白不挂深玻璃，
+     * 窗底换素白框（xc_dlg_frame_subai）、显示时把内容翻墨系（applySubaiDialog）。
+     * 本页全部弹窗（稿弹窗组 7 件＋离线任务/文件夹选择器等页内自建件）都走这一口。
+     */
+    private void attachDialogSkin(AlertDialog dialog) {
+        if (!subai()) {
+            return;
+        }
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.xc_dlg_frame_subai);
+            dialog.getWindow().setWindowAnimations(R.style.HkDialogFade);
+        }
+        dialog.setOnShowListener(d -> applySubaiDialog(dialog));
+    }
+
+    /** 已挂 attachDialogSkin 的弹窗在显示后补一次素白收口（自带 OnShow 的弹窗在监听里调本法，同 玻璃弹窗.apply 的接法）；磨砂支回 玻璃弹窗.apply 原样。 */
+    private void applyDialogSkin(AlertDialog dialog) {
+        if (!subai()) {
+            return;
+        }
+        applySubaiDialog(dialog);
+    }
+
+    /** 素白弹窗内容收口：钮按稿 .dbtns 落（主钮墨底白字、危险钮红底白字、闲置钮浅底墨字）；正文按字号分主/次墨色（与 玻璃弹窗 的分档同法、色值换素白系）；输入框已在 makeInput 按态落、不重碰。 */
+    private void applySubaiDialog(AlertDialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        styleDlgButton(dialog, AlertDialog.BUTTON_POSITIVE);
+        styleDlgButton(dialog, AlertDialog.BUTTON_NEGATIVE);
+        styleDlgButton(dialog, AlertDialog.BUTTON_NEUTRAL);
+        View decor = dialog.getWindow().getDecorView();
+        if (decor == null) return;
+        java.util.List<TextView> texts = new java.util.ArrayList<>();
+        collectDlgTexts(decor, texts);
+        float max = 0;
+        for (TextView t : texts) max = Math.max(max, t.getTextSize());
+        for (TextView t : texts) {
+            if (t instanceof EditText) continue;
+            t.setTextColor(t.getTextSize() >= max - 0.5f ? 0xFF191A1D : 0xFF5F6267);
+        }
+    }
+
+    private void collectDlgTexts(View v, java.util.List<TextView> out) {
+        if (v instanceof android.widget.Button) return;
+        // 列表行不入列（W4b 项20a）：搜索/离线任务/文件夹选择三框的行由各自适配器
+        // 按主/副分档落色（主 #191A1D／副 #5F6267，见 SearchAdapter/TaskAdapter/
+        // FolderAdapter 的 subai 支）；若把行也收进本轮「按全框最大字号分档」，行内
+        // 主行（14sp）与副行（13sp）会被框题/输入框的更大字号一起压成同一档
+        // （整片同墨色），故收集到列表容器即止步、不下钻。
+        if (v instanceof android.widget.AbsListView || v instanceof androidx.recyclerview.widget.RecyclerView) return;
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectDlgTexts(g.getChildAt(i), out);
+        }
+    }
+
+    private void styleDlgButton(AlertDialog dialog, int which) {
+        android.widget.Button b = dialog.getButton(which);
+        if (b == null) return;
+        CharSequence text = b.getText();
+        boolean danger = text != null && (text.toString().contains("删除") || text.toString().contains("退出"));
+        if (which == AlertDialog.BUTTON_POSITIVE) {
+            b.setBackgroundResource(danger ? R.drawable.xc_cloud_btn_danger_subai : R.drawable.xc_dlg_btn_primary);
+            b.setTextColor(0xFFFFFFFF);
+        } else {
+            b.setBackgroundResource(R.drawable.xc_dlg_btn_idle);
+            b.setTextColor(0xFF191A1D);
+        }
     }
 
     @Override
@@ -145,6 +229,12 @@ public class CloudDriveActivity extends BaseActivity {
         // （token 按动作缓存、开文件夹共用，预热后正常浏览节奏下一直是热的）。
         if (drive instanceof DrivePikPak) ((DrivePikPak) drive).warmUpCaptcha();
         rootCid = Drive115.ID.equals(drive.getId()) ? "0" : "";
+        applySkin();
+        // 顶栏配套只限素白（照 HistoryActivity）：根顶垫摘掉、顶栏亮面吃状态栏区；磨砂不动。
+        if (subai()) {
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
         binding.toolbar.setTitle(drive.getName());
         // 顶栏只留标题，不放自带返回箭头（布局里 navigationIcon 已删）。
         // 子目录回退走系统返回：BaseActivity 把 OnBackPressedDispatcher 接到 onBackInvoked()，
@@ -168,9 +258,21 @@ public class CloudDriveActivity extends BaseActivity {
             }
         });
         binding.refresh.setOnRefreshListener(this::fetchFiles);
-        // 加载圈配色：默认白底圈与本页深面口径不搭，改深底（#26282C，与登录/网盘弹窗深面同系）＋亮弧（本页深面行主字色），一眼看得清
-        binding.refresh.setProgressBackgroundColorSchemeColor(0xFF26282C);
-        binding.refresh.setColorSchemeColors(0xFFF1F4F5);
+        if (subai()) {
+            // 素白加载圈：亮面底（#FEFDFB）＋深金弧（稿 --gold #B8862E），浅底上看得清
+            binding.refresh.setProgressBackgroundColorSchemeColor(0xFFFEFDFB);
+            binding.refresh.setColorSchemeColors(0xFFB8862E);
+            // 右下动作钮按稿 03：金底（#E9A63B，布局已落）＋白加号＋圆角方形 12dp（形状在代码落，FAB 默认圆形）
+            binding.fab.setBackgroundTintList(ColorStateList.valueOf(0xFFE9A63B));
+            float corner = 12 * getResources().getDisplayMetrics().density;
+            binding.fab.setShapeAppearanceModel(binding.fab.getShapeAppearanceModel().toBuilder()
+                    .setAllCorners(com.google.android.material.shape.CornerFamily.ROUNDED, corner)
+                    .build());
+        } else {
+            // 加载圈配色：默认白底圈与本页深面口径不搭，改深底（#26282C，与登录/网盘弹窗深面同系）＋亮弧（本页深面行主字色），一眼看得清
+            binding.refresh.setProgressBackgroundColorSchemeColor(0xFF26282C);
+            binding.refresh.setColorSchemeColors(0xFFF1F4F5);
+        }
         binding.fab.setOnClickListener(v -> showFabMenu());
         if (fabActions().isEmpty()) binding.fab.setVisibility(View.GONE);
         crumbs.add(new Crumb(rootCid, "根目录"));
@@ -232,7 +334,7 @@ public class CloudDriveActivity extends BaseActivity {
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         layout.addView(input);
         TextView status = new TextView(this);
-        status.setTextColor(0x99FFFFFF);
+        status.setTextColor(subai() ? 0xFF5F6267 : 0x99FFFFFF);
         status.setTextSize(13);
         int padH = (int) (16 * density);
         int padV = (int) (8 * density);
@@ -301,8 +403,10 @@ public class CloudDriveActivity extends BaseActivity {
                 gotoParentDir(file);
             }
         });
+        attachDialogSkin(dialog);
         // 「搜索」钮的点击覆盖与键盘行为在 OnShowListener 里装（系统默认行为会关弹窗、不搜）。
         dialog.setOnShowListener(d -> {
+            applyDialogSkin(dialog);
             // 覆盖「搜索」的默认点击（默认会关弹窗）：改成不关弹窗、就地在弹窗里出结果
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> runSearch(st, input, adapter, status));
@@ -316,8 +420,9 @@ public class CloudDriveActivity extends BaseActivity {
         });
         // 尺寸在 show 之前定版：sizeDialogNow 是手动测量、不依赖出框，在 show 前测得的
         // 自然高与原 OnShow 里测的完全一致——原挂 OnShow 仍是出框后改尺寸（开框乱动的
-        // 共用病根，见 sizeDialogNow 注释），挪到 show 前首帧即终态
-        sizeDialogNow(dialog, 0.7f);
+        // 共用病根，见 sizeDialogNow 注释），挪到 show 前首帧即终态。
+        // 定版分流（W4b 项12）：磨砂走基线 sizeDialogNow、素白走 sizeListDialog 钉死宽。
+        sizeListDialog(dialog, 0.7f);
         dialog.show();
     }
 
@@ -643,13 +748,13 @@ public class CloudDriveActivity extends BaseActivity {
                 TextView tvName = new TextView(CloudDriveActivity.this);
                 tvName.setSingleLine(true);
                 tvName.setEllipsize(TextUtils.TruncateAt.END);
-                tvName.setTextColor(0xFFF1F4F5);
+                tvName.setTextColor(subai() ? 0xFF191A1D : 0xFFF1F4F5);
                 tvName.setTextSize(14);
                 layout.addView(tvName, new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 TextView tvMeta = new TextView(CloudDriveActivity.this);
                 tvMeta.setSingleLine(true);
-                tvMeta.setTextColor(0x99FFFFFF);
+                tvMeta.setTextColor(subai() ? 0xFF5F6267 : 0x99FFFFFF);
                 tvMeta.setTextSize(13);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -662,8 +767,8 @@ public class CloudDriveActivity extends BaseActivity {
             row.tvName.setText(f.getName());
             row.tvMeta.setText(f.isDir() ? "文件夹" : f.getFormatSize());
             // 封面与文件列表同口径（bindRowCover）：文件夹仍是文件夹图标，只给视频行上图；
-            // 弹窗是深面，图标占位着浅色
-            bindRowCover(row.ivThumb, f, 0xFFF1F4F5, () -> refreshCoverRow(f));
+            // 图标占位着色随皮：深面弹窗着浅色、素白浅面着墨色
+            bindRowCover(row.ivThumb, f, subai() ? 0xFF191A1D : 0xFFF1F4F5, () -> refreshCoverRow(f));
             return row.root;
         }
     }
@@ -675,7 +780,9 @@ public class CloudDriveActivity extends BaseActivity {
      * 拽尺寸——框先按系统自然尺寸上屏、下一拍被拽到目标尺寸，开框必跳一跳；冷路径下那一拍
      * 拖得更晚、跳得更明显（与本日队列面板「定位抢跑」同病）。登录链的弹窗（PanLoginDialog、
      * 登录四弹窗）都是在 onStart 里同步 setLayout 定版、没这毛病——照它们的口径收：
-     * 在 OnShowListener 里当场对 decor 做一次 AT_MOST 测量取自然高，同一拍 setLayout 定死。
+     * 对 decor 做一次 AT_MOST 测量取自然高、setLayout 定死；落定时机已由前批（W4b 项12）挪到
+     * show() 之前（手动测量不依赖出框，show 前测得的自然高与出框后同值），首帧即终态——本行
+     * 旧稿写「在 OnShowListener 里当场」是挪前口径，现行以三个调用点为准。
      */
     private void sizeDialogNow(AlertDialog dialog, float maxHeightFraction) {
         Window window = dialog.getWindow();
@@ -704,9 +811,63 @@ public class CloudDriveActivity extends BaseActivity {
         }
     }
 
+    /**
+     * 素白居中框写死（全修批 12＋W4b 尺寸新口径）：宽 320dp（稿值查不到，按同类已达标素白框
+     * 320dp 定式，HistoryActivity/ConfigSourceActivity 先例）、Gravity.CENTER，必须在 show() 之前调
+     * （show 前落定，首帧即终态）；高不再留 WRAP_CONTENT——按终宽实测窗面后写死，实测超上限
+     * （屏高减上下各 48dp）即钉死为上限（本法所钉均为短框，内容在上限内；量法照
+     * SearchFragment 清空框 W6 定式）。
+     * 磨砂支直接返回、维持 AlertDialog 系统自适应原样一字不动。
+     */
+    private void pinSubaiDialog(AlertDialog dialog) {
+        if (!subai() || dialog == null || dialog.getWindow() == null) return;
+        android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+        lp.width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
+        View decor = dialog.getWindow().getDecorView();
+        if (decor != null) {
+            decor.measure(View.MeasureSpec.makeMeasureSpec(lp.width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int cap = getResources().getDisplayMetrics().heightPixels - com.fongmi.android.tv.utils.ResUtil.dp2px(96);
+            if (decor.getMeasuredHeight() > 0) lp.height = Math.min(decor.getMeasuredHeight(), cap);
+        }
+        lp.gravity = Gravity.CENTER;
+        dialog.getWindow().setAttributes(lp);
+    }
+
+    /**
+     * 列表三框（搜索/离线任务/文件夹选择）的定版分流（W4b 项12）：磨砂走基线
+     * sizeDialogNow 原样（宽＝屏宽减 48dp、高封顶屏高 fraction、show 前落定，
+     * 基线时序与尺寸逐字不动）；素白改钉死宽 320dp＋显式 Gravity.CENTER＋
+     * show 前落定，高＝终宽实测自然高与封顶（屏高 fraction，同基线封顶口径）
+     * 取小写死，列表在框内滚动。
+     */
+    private void sizeListDialog(AlertDialog dialog, float maxHeightFraction) {
+        if (!subai()) {
+            sizeDialogNow(dialog, maxHeightFraction);
+            return;
+        }
+        if (dialog == null || dialog.getWindow() == null) return;
+        Window window = dialog.getWindow();
+        View decor = window.getDecorView();
+        if (decor == null) return;
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
+        int maxHeight = (int) (dm.heightPixels * maxHeightFraction);
+        if (maxHeight <= 0) return;
+        decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
+        int height = Math.min(decor.getMeasuredHeight(), maxHeight);
+        android.view.WindowManager.LayoutParams lp = window.getAttributes();
+        lp.width = width;
+        if (height > 0) lp.height = height;
+        lp.gravity = Gravity.CENTER;
+        window.setAttributes(lp);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (binding != null) applySkin();
         activityResumed = true;
         if (firstResume) {
             firstResume = false;
@@ -739,6 +900,22 @@ public class CloudDriveActivity extends BaseActivity {
         resumeRefresh = true;
     }
 
+    /** 稿 .drive-info b 口径（只管素白侧）：用量数字整段染深金 #B8862E＋粗体；磨砂侧不落 span、维持基线纯文本。 */
+    private void styleDriveInfoGold() {
+        if (!subai() || binding.tvDriveInfo.getText() == null) return;
+        String text = binding.tvDriveInfo.getText().toString();
+        android.text.SpannableString ss = new android.text.SpannableString(text);
+        for (int i = 0; i < text.length(); ) {
+            if (!Character.isDigit(text.charAt(i))) { i++; continue; }
+            int j = i;
+            while (j < text.length() && (Character.isDigit(text.charAt(j)) || text.charAt(j) == '.')) j++;
+            ss.setSpan(new android.text.style.ForegroundColorSpan(0xFFB8862E), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            i = j;
+        }
+        binding.tvDriveInfo.setText(ss);
+    }
+
     /** 顶部显示会员状态 + 容量（用户明确要求） */
     private void updateDriveInfo() {
         String vip = "";
@@ -746,12 +923,17 @@ public class CloudDriveActivity extends BaseActivity {
         else if (DriveQuark.ID.equals(drive.getId())) vip = com.fongmi.android.tv.utils.PanAuth.getQuarkVip();
         String vipText = vip.isEmpty() ? "普通用户" : vip;
         binding.tvDriveInfo.setText(vipText);
+        styleDriveInfoGold();
         new Thread(() -> {
             try {
                 String summary = drive.storageSummary();
                 String text = vipText + (summary.isEmpty() ? "" : " · " + summary);
-                runOnUiThread(() -> binding.tvDriveInfo.setText(text));
+                runOnUiThread(() -> {
+                    binding.tvDriveInfo.setText(text);
+                    styleDriveInfoGold();
+                });
             } catch (Exception ignored) {
+                android.util.Log.e("CloudDriveActivity", "CloudDriveActivity.updateDriveInfo failed", ignored);
             }
         }).start();
     }
@@ -893,7 +1075,13 @@ public class CloudDriveActivity extends BaseActivity {
             tv.setTextSize(13);
             tv.setSingleLine(true);
             boolean last = (i == crumbs.size() - 1);
-            tv.setTextColor(last ? 0xFF0C0E12 : 0xFF5A6675);
+            if (subai()) {
+                // 稿 .crumbs：普通级三级灰 #8B8E94、当前级墨 #191A1D＋粗体
+                tv.setTextColor(last ? 0xFF191A1D : 0xFF8B8E94);
+                tv.setTypeface(last ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+            } else {
+                tv.setTextColor(last ? 0xFF0C0E12 : 0xFF5A6675);
+            }
             if (!last) {
                 final int index = i;
                 tv.setClickable(true);
@@ -910,8 +1098,9 @@ public class CloudDriveActivity extends BaseActivity {
     private void addCrumbSeparator() {
         TextView sep = new TextView(this);
         sep.setText("  ›  ");
-        sep.setTextSize(13);
-        sep.setTextColor(0xFF9AA3AF);
+        // 稿 .crumbs .sep：11px 三级灰；磨砂维持基线 13/＃9AA3AF
+        sep.setTextSize(subai() ? 11 : 13);
+        sep.setTextColor(subai() ? 0xFF8B8E94 : 0xFF9AA3AF);
         binding.breadcrumb.addView(sep);
     }
 
@@ -1015,6 +1204,8 @@ public class CloudDriveActivity extends BaseActivity {
                 .setPositiveButton("删除", (d, w) -> doDelete(file))
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -1061,6 +1252,8 @@ public class CloudDriveActivity extends BaseActivity {
                     else if ("删除".equals(action)) confirmDelete(file);
                 })
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -1082,7 +1275,9 @@ public class CloudDriveActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
         keepDialogStill(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -1159,6 +1354,8 @@ public class CloudDriveActivity extends BaseActivity {
                     else if ("离线任务".equals(action)) showTaskListDialog();
                 })
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -1226,11 +1423,14 @@ public class CloudDriveActivity extends BaseActivity {
                 .setNegativeButton("关闭", null);
         if (st.hasMore) builder.setNeutralButton("加载更多", null);
         AlertDialog dialog = builder.create();
+        attachDialogSkin(dialog);
         // 尺寸在 show 之前定版
         // （手动测量不依赖出框，原挂 OnShow 仍是出框后改尺寸），不走 post 拽尺寸
         dialog.setOnShowListener(d -> {
+            applyDialogSkin(dialog);
         });
-        sizeDialogNow(dialog, 0.6f);
+        // 定版分流（W4b 项12）：磨砂走基线 sizeDialogNow、素白走 sizeListDialog 钉死宽。
+        sizeListDialog(dialog, 0.6f);
         dialog.show();
         if (st.hasMore) {
             // 覆盖按钮的默认点击（默认会关弹窗）：改成不关弹窗、就地续拉下一页往后拼接。
@@ -1328,13 +1528,13 @@ public class CloudDriveActivity extends BaseActivity {
                 tvName = new TextView(CloudDriveActivity.this);
                 tvName.setSingleLine(true);
                 tvName.setEllipsize(TextUtils.TruncateAt.END);
-                tvName.setTextColor(0xFFF1F4F5);
+                tvName.setTextColor(subai() ? 0xFF191A1D : 0xFFF1F4F5);
                 tvName.setTextSize(14);
                 row.addView(tvName, new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 tvProgress = new TextView(CloudDriveActivity.this);
                 tvProgress.setSingleLine(true);
-                tvProgress.setTextColor(0x99FFFFFF);
+                tvProgress.setTextColor(subai() ? 0xFF5F6267 : 0x99FFFFFF);
                 tvProgress.setTextSize(13);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1369,6 +1569,8 @@ public class CloudDriveActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -1380,6 +1582,15 @@ public class CloudDriveActivity extends BaseActivity {
         input.setSingleLine(true);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         input.setPadding(pad, pad, pad, pad);
+        if (subai()) {
+            // 稿 .dinput：墨字 13sp、三级灰提示、rgba(25,26,29,.055) 底圆角 9（xc_dlg_input_bg）、内距 9/12
+            input.setTextColor(0xFF191A1D);
+            input.setHintTextColor(0xFF8B8E94);
+            input.setTextSize(13);
+            input.setBackgroundResource(R.drawable.xc_dlg_input_bg);
+            float d = getResources().getDisplayMetrics().density;
+            input.setPadding((int) (12 * d), (int) (9 * d), (int) (12 * d), (int) (9 * d));
+        }
         return input;
     }
 
@@ -1451,7 +1662,7 @@ public class CloudDriveActivity extends BaseActivity {
     private TextView makeTargetRow(TargetFolder target) {
         TextView row = new TextView(this);
         row.setText("保存到：" + target.name + " ›");
-        row.setTextColor(0xFFF1F4F5);
+        row.setTextColor(subai() ? 0xFF191A1D : 0xFFF1F4F5);
         row.setTextSize(14);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         row.setPadding(pad, pad, pad, pad);
@@ -1483,7 +1694,7 @@ public class CloudDriveActivity extends BaseActivity {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(pad, pad, pad, pad);
         TextView tvPath = new TextView(this);
-        tvPath.setTextColor(0x99FFFFFF);
+        tvPath.setTextColor(subai() ? 0xFF5F6267 : 0x99FFFFFF);
         tvPath.setTextSize(13);
         tvPath.setSingleLine(true);
         tvPath.setEllipsize(TextUtils.TruncateAt.START);
@@ -1523,12 +1734,15 @@ public class CloudDriveActivity extends BaseActivity {
             st.path.add(new Crumb(dir.getId(), dir.getName()));
             fetchPickerDirs(st, adapter, tvPath);
         });
+        attachDialogSkin(dialog);
         // 尺寸在 show 之前定版
         // （手动测量不依赖出框：此刻量的是空列表态，与原 OnShow 时量的是同一态、同一高），
         // 不走 post 拽尺寸；目录数据到达后在框内滚动，不再改窗
         dialog.setOnShowListener(d -> {
+            applyDialogSkin(dialog);
         });
-        sizeDialogNow(dialog, 0.6f);
+        // 定版分流（W4b 项12）：磨砂走基线 sizeDialogNow、素白走 sizeListDialog 钉死宽。
+        sizeListDialog(dialog, 0.6f);
         dialog.show();
         fetchPickerDirs(st, adapter, tvPath);
     }
@@ -1643,13 +1857,13 @@ public class CloudDriveActivity extends BaseActivity {
             int base = st.path.size() > 1 ? 1 : 0;
             if (base == 1 && position == 0) {
                 tvName.setText("‹ 上一级");
-                tvName.setTextColor(0x99FFFFFF);
+                tvName.setTextColor(subai() ? 0xFF5F6267 : 0x99FFFFFF);
                 tvArrow.setText("");
             } else {
                 tvName.setText(st.dirs.get(position - base).getName());
-                tvName.setTextColor(0xFFF1F4F5);
+                tvName.setTextColor(subai() ? 0xFF191A1D : 0xFFF1F4F5);
                 tvArrow.setText("›");
-                tvArrow.setTextColor(0x99FFFFFF);
+                tvArrow.setTextColor(subai() ? 0xFF8B8E94 : 0x99FFFFFF);
             }
             return row;
         }
@@ -1678,7 +1892,9 @@ public class CloudDriveActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
         keepDialogStill(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
         // 默认目标来自记忆且不是当前目录时，验一下它还在不在（删了就静默回退当前目录）
         if (!target.cid.equals(currentCid())) verifyTargetFolder(target, targetRow, dialog);
@@ -1723,7 +1939,9 @@ public class CloudDriveActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
         keepDialogStill(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
         if (!target.cid.equals(currentCid())) verifyTargetFolder(target, targetRow, dialog);
     }
@@ -1758,7 +1976,9 @@ public class CloudDriveActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
         keepDialogStill(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -1848,12 +2068,27 @@ public class CloudDriveActivity extends BaseActivity {
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new Holder(ItemCloudFileBinding.inflate(getLayoutInflater(), parent, false));
+            // 行双布局：素白 item_cloud_file（平铺行）／磨砂 item_cloud_file_old（卡面行），id/类型全等
+            return new Holder(subai()
+                    ? ItemCloudFileBinding.inflate(getLayoutInflater(), parent, false)
+                    : ItemCloudFileBinding.bind(getLayoutInflater().inflate(R.layout.item_cloud_file_old, parent, false)));
         }
 
         @Override
         public void onBindViewHolder(@NonNull Holder h, int position) {
             CloudFile file = files.get(position);
+            if (subai()) {
+                // 稿 03 缩略图两形：视频横缩略 74×52、其余（文件夹/音频/其他）图标盒 40×40；磨砂恒 56×56 不动
+                float d = getResources().getDisplayMetrics().density;
+                ViewGroup.LayoutParams lp = h.binding.ivThumb.getLayoutParams();
+                int w = file.isVideo() ? (int) (74 * d) : (int) (40 * d);
+                int hh = file.isVideo() ? (int) (52 * d) : (int) (40 * d);
+                if (lp.width != w || lp.height != hh) {
+                    lp.width = w;
+                    lp.height = hh;
+                    h.binding.ivThumb.setLayoutParams(lp);
+                }
+            }
             h.binding.tvName.setText(file.getName());
             h.binding.tvSize.setText(file.isDir() ? "文件夹" : file.getFormatSize());
             h.binding.ivArrow.setVisibility(file.isDir() ? View.VISIBLE : View.GONE);

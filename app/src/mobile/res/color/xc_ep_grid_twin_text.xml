@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 网格选集字色（state_activated 键）：选中深金 #7A5410、常态墨 #191A1D。
+     单独成文是因为网格字身兼跑马灯的 setSelected（焦点态），字色只许跟 activated 走，
+     不许跟 selected 走，否则未播集获焦也会变金。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#7A5410" android:state_activated="true" />
+    <item android:color="#191A1D" />
+</selector>

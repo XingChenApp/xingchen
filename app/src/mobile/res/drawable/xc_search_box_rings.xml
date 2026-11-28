@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索框·金线双环（他 2026-11-27 亲点搜索框也要加框）：只画双环、不带底——
+     底（填充 #0E191A1D、圆角 999 药丸）仍由 xc_search_box 自家出，本环在素白专用
+     布局 fragment_search.xml 里以 foreground 叠在框面上。叠法照 xc_home_fab_rings：
+     外圈 1dp 浅灰 #B9BDC4、内缩 2dp 贴 1dp 金线 #C6A15B；圆角不套签框 11dp，
+     跟随搜索框原背景实值 999dp（药丸）。磨砂零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="999dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#B9BDC4" />
+        </shape>
+    </item>
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="999dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#C6A15B" />
+        </shape>
+    </item>
+</layer-list>

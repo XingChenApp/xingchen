@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.graphics.drawable.ColorDrawable;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -48,6 +49,8 @@ public class MpvConfigRenameDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         binding.name.setText(name);
         binding.name.setSelection(binding.name.length());
         setupTvFocus();
@@ -108,8 +111,11 @@ public class MpvConfigRenameDialog extends BaseAlertDialog {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * 0.9f), ResUtil.dp2px(480));
+        // 宽写死 324dp（C1 钉死批：原公式 min(屏宽×0.9, 480dp)，360dp 竖屏 =324；高 WRAP 登记）
+        params.width = ResUtil.dp2px(324);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 显式居中（第五轮修复件 6）：原靠窗默认居中、位置不错，只补显式性，尺寸形态不动
+        params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);

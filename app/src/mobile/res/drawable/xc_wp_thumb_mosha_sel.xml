@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 界面设置页壁纸缩略图·磨砂选中（稿 .wp-slot.sel .ph：底同磨砂档＋box-shadow 0 0 0 2px #e9a63b 金环，
+     Android 以外层 2dp 金描边近似） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="11dp" />
+            <solid android:color="#59FFFFFF" />
+            <stroke android:width="1dp" android:color="#8CFFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="11dp" />
+            <solid android:color="#00000000" />
+            <stroke android:width="2dp" android:color="#E9A63B" />
+        </shape>
+    </item>
+</layer-list>

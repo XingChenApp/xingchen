@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 素白开关·钮（47×28 轨 xc_ui_switch_track 的对钮，22dp）：两态钮色照他 2026-11-25
+     亲定——开态白、关态黄 #F0A400（现行两态反过来）；稿 .switch .knob 恒白与此冲突，听他的话。
+     其 box-shadow 0 2px 6px rgba(0,0,0,.25) 在 shape 里无对应法，未落（同旧注）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFF" />
+            <size android:width="22dp" android:height="22dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#F0A400" />
+            <size android:width="22dp" android:height="22dp" />
+        </shape>
+    </item>
+</selector>

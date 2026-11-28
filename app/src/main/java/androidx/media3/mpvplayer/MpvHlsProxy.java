@@ -762,6 +762,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
                 try {
                     stream.close();
                 } catch (Throwable ignored) {
+                    // Silent by design: close failure does not change the original error rethrown below.
                 }
                 if (error instanceof IOException io) throw io;
                 throw new IOException(error);
@@ -906,6 +907,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
             try {
                 input.close();
             } catch (Throwable ignored) {
+                // Silent by design: close failure does not change the original error rethrown below.
             }
             foreground.close();
             if (error instanceof IOException io) throw io;
@@ -1359,6 +1361,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
             if (start < 0 || end < start || start >= length) return null;
             return new Range(start, Math.min(end, length - 1));
         } catch (Throwable ignored) {
+            // Silent by design: an unparseable Range header is treated as no range.
             return null;
         }
     }
@@ -1377,6 +1380,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
             long total = Long.parseLong(totalText);
             return start == 0 && end >= start && end + 1 == total && total == contentLength;
         } catch (Throwable ignored) {
+            // Silent by design: an unparseable Content-Range cannot prove a complete range, so it answers false.
             return false;
         }
     }
@@ -1450,6 +1454,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
                 String value = read <= 0 ? "" : new String(data, 0, read, StandardCharsets.UTF_8).trim();
                 if (!TextUtils.isEmpty(value)) return value;
             } catch (Throwable ignored) {
+                // Silent by design: unreadable MIME metadata falls back to deriving the MIME from the URL below.
             }
         }
         return mediaMimeFromUrl(url, null);
@@ -1882,6 +1887,7 @@ public final class MpvHlsProxy extends NanoHTTPD {
             try {
                 out.close();
             } catch (Throwable ignored) {
+                // Silent by design: closeQuietly is best-effort cleanup; a failed close has no caller-visible effect.
             }
         }
     }

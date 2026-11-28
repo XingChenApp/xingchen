@@ -35,6 +35,10 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
     private DialogLiveControlBinding binding;
     private ActivityLiveBinding parent;
     private List<TextView> scales;
+    // C-01 列表样式开关两钮：两皮布局（素白 dialog_live_control／磨砂 dialog_live_control_old）
+    // 同 id 同类型，两皮 inflate 后都以 findViewById 取、共用同一套接线与选中态刷新。
+    private TextView listTransparent;
+    private TextView listReadable;
 
     public LiveControlDialog() {
         this.scale = ResUtil.getStringArray(R.array.select_scale);
@@ -78,13 +82,25 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        binding = DialogLiveControlBinding.inflate(inflater, container, false);
+        // 两套主题分离（W4）＋C-01：内里属性变 → 双布局。
+        // 素白＝现行布局 dialog_live_control；磨砂＝b2fbac5e5 老布局 dialog_live_control_old
+        // （现行 binding 必填 id 全含、类型全等核过）。「列表样式」开关二钮两皮布局同 id 同类型，
+        // 统一在分支外以 findViewById 取钮、共用同一套逻辑。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            binding = DialogLiveControlBinding.inflate(inflater, container, false);
+        } else {
+            binding = DialogLiveControlBinding.bind(inflater.inflate(R.layout.dialog_live_control_old, container, false));
+        }
+        listTransparent = binding.getRoot().findViewById(R.id.listTransparent);
+        listReadable = binding.getRoot().findViewById(R.id.listReadable);
         scales = Arrays.asList(binding.scale0, binding.scale1, binding.scale2, binding.scale3, binding.scale4);
         return binding;
     }
 
     @Override
     protected void initView() {
+        // 底部表框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         ActivityLiveBinding parent = parent();
         if (parent == null) {
             dismissAllowingStateLoss();
@@ -93,12 +109,12 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
         binding.sheetWall.setVisibility(View.GONE);
         binding.player.setText(parent.control.action.player.getText());
         binding.decode.setText(parent.control.action.decode.getText());
-        binding.playParams.setSelected(parent.control.action.playParams.isSelected());
-        binding.invert.setSelected(parent.control.action.invert.isSelected());
-        binding.across.setSelected(parent.control.action.across.isSelected());
-        binding.change.setSelected(parent.control.action.change.isSelected());
-        setTrackVisible();
+        select(binding.playParams, parent.control.action.playParams.isSelected());
+        select(binding.invert, parent.control.action.invert.isSelected());
+        select(binding.across, parent.control.action.across.isSelected());
+        select(binding.change, parent.control.action.change.isSelected());
         setListStyleSelected();
+        setTrackVisible();
         setScaleText();
         binding.controlScroll.post(() -> binding.controlScroll.scrollTo(0, 0));
     }
@@ -138,8 +154,9 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
         binding.invert.setOnClickListener(v -> active(binding.invert, parent.control.action.invert));
         binding.across.setOnClickListener(v -> active(binding.across, parent.control.action.across));
         binding.change.setOnClickListener(v -> active(binding.change, parent.control.action.change));
-        binding.listTransparent.setOnClickListener(v -> setListStyle(true));
-        binding.listReadable.setOnClickListener(v -> setListStyle(false));
+        // C-01 开关接线（两皮共用：二钮两皮布局都有，同一套回调）。
+        listTransparent.setOnClickListener(v -> setListStyle(true));
+        listReadable.setOnClickListener(v -> setListStyle(false));
         binding.player.setOnClickListener(v -> dismiss(parent.control.action.player));
         binding.player.setOnLongClickListener(v -> longClick(binding.player, parent.control.action.player));
         binding.decode.setOnClickListener(v -> click(binding.decode, parent.control.action.decode));
@@ -167,6 +184,8 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
         try {
             return Integer.parseInt(tag.toString());
         } catch (NumberFormatException e) {
+            // 静默可忽略：数值/日期解析失败按既定默认值回退，调用方以默认值继续、无数据丢失（批G处置）
+
             return null;
         }
     }
@@ -185,14 +204,15 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
     private void setScaleText() {
         for (int i = 0; i < scales.size() && i < scale.length; i++) {
             scales.get(i).setText(scale[i]);
-            scales.get(i).setSelected(i == LiveSetting.getScale());
+            select(scales.get(i), i == LiveSetting.getScale());
         }
     }
 
+    // C-01 恢复（照 b2fbac5e5 基线，钮引用走两皮共用的 findViewById 字段，两皮同一套选中态刷新）。
     private void setListStyleSelected() {
         boolean classic = LiveSetting.isListStyleClassic();
-        binding.listTransparent.setSelected(classic);
-        binding.listReadable.setSelected(!classic);
+        select(listTransparent, classic);
+        select(listReadable, !classic);
     }
 
     private void setListStyle(boolean classic) {
@@ -206,22 +226,28 @@ public class LiveControlDialog extends BaseBottomSheetDialog {
         if (binding == null || parent == null) return;
         binding.player.setText(parent.control.action.player.getText());
         binding.decode.setText(parent.control.action.decode.getText());
-        binding.playParams.setSelected(parent.control.action.playParams.isSelected());
+        select(binding.playParams, parent.control.action.playParams.isSelected());
         setTrackVisible();
     }
 
     private void setScale(View view) {
         Integer tag = parseTagInt(view);
         if (tag == null) return;
-        for (TextView textView : scales) textView.setSelected(false);
+        for (TextView textView : scales) select(textView, false);
         Listener listener = listener();
         if (listener != null) listener.onLiveScalePanel(tag);
-        view.setSelected(true);
+        select((TextView) view, true);
     }
 
     private void active(TextView view, TextView target) {
         target.performClick();
-        view.setSelected(target.isSelected());
+        select(view, target.isSelected());
+    }
+
+    // 双框定式：选中态刷新与加粗同行（与 CollectAdapter 同法）——素白且选中才加粗，磨砂恒回 DEFAULT、样子不变。
+    private void select(TextView view, boolean selected) {
+        view.setSelected(selected);
+        view.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
     }
 
     private void click(TextView view, TextView target) {

@@ -99,6 +99,7 @@ public final class SourceProxyPolicy {
                     return true;
             }
         } catch (Throwable ignored) {
+            com.github.catvod.crawler.SpiderDebug.log("clash", "source proxy enabled scan failed, treat as none error=%s", String.valueOf(ignored));
         }
         return false;
     }

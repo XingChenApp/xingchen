@@ -8,6 +8,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogSearchSourceBinding;
 import com.fongmi.android.tv.ui.adapter.CheckableAdapter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -33,7 +34,7 @@ public class SearchSourceDialog extends BaseAlertDialog {
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogSearchSourceBinding.inflate(getLayoutInflater());
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogSearchSourceBinding.inflate(getLayoutInflater()) : DialogSearchSourceBinding.bind(getLayoutInflater().inflate(R.layout.dialog_search_source_old, null, false));
     }
 
     @Override
@@ -46,6 +47,8 @@ public class SearchSourceDialog extends BaseAlertDialog {
         setupVodColumn();
         setupPyColumn();
         setupJsColumn();
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
     }
 
     @androidx.annotation.NonNull
@@ -55,7 +58,19 @@ public class SearchSourceDialog extends BaseAlertDialog {
         // 宽在此处对本地 dialog 落定：initView 在 super.onCreateDialog 内部执行、
         // 那时 getDialog() 还没赋值，原 initView 里的 setWidth(0.92f) 实际落空；
         // 挪到这里按原值在 show 之前钉死
-        setWidth(dialog, 0.92f);
+        // 居中框宽高写死（2026-11-24 C2 批）：宽＝原 setWidth(0.92f) 在竖屏 360dp 下
+        // 0.92×360＝331dp；高＝内容实测上限 475dp（磨砂形态：垫20＋标题行32＋列区339
+        // （列题25＋全选行18＋列表 maxHeight 280＋列距16）＋确定钮64＋垫20；素白形态
+        // 471dp），两皮同钉；三列列表各自 maxHeight 280dp 内滚、不裁切。
+        if (dialog.getWindow() != null) {
+            android.view.WindowManager.LayoutParams params = dialog.getWindow().getAttributes();
+            params.width = com.fongmi.android.tv.utils.ResUtil.dp2px(331);
+            params.height = com.fongmi.android.tv.utils.ResUtil.dp2px(475);
+            params.gravity = android.view.Gravity.CENTER;
+            dialog.getWindow().setAttributes(params);
+            // 窗底透明也在 show 之前落定（原 onStart 里出框后才铺）
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        }
         return dialog;
     }
 
@@ -188,13 +203,5 @@ public class SearchSourceDialog extends BaseAlertDialog {
         }
         hasSelection = effective;
         dismiss();
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (getDialog() != null && getDialog().getWindow() != null) {
-            getDialog().getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        }
     }
 }

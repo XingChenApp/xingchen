@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索框衬底（统一落码规格 §2）：填充 rgba(25,26,29,.055)、圆角 999。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="#0E191A1D" />
+</shape>

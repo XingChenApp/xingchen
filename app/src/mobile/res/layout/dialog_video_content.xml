@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/shape_dialog_glass_white_sheet"
+    android:background="@drawable/xc_dialog_light"
     android:orientation="vertical"
     android:paddingTop="12dp">
 
@@ -16,17 +16,17 @@
         android:clipToPadding="false"
         android:fillViewport="true"
         android:overScrollMode="never"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="24dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="14dp">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:lineSpacingExtra="5dp"
-            android:textColor="#B3000000"
-            android:textSize="15sp"
+            android:lineSpacingExtra="6dp"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp"
             tools:text="一個身世神秘的少年，因對自身身世的好奇而離開故鄉，前赴京都。" />
 
     </androidx.core.widget.NestedScrollView>

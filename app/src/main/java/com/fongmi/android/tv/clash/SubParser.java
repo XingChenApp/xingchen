@@ -115,6 +115,7 @@ public final class SubParser {
                 out.add(d);
             }
         } catch (Exception ignored) {
+            com.github.catvod.crawler.SpiderDebug.log("clash", "subscription node parse skipped error=%s", String.valueOf(ignored));
         }
     }
 }

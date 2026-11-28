@@ -1,29 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 文件行·素白（B 稿 12 .lrow）：平铺行 padding 11/20、无卡面，底发丝线左缩 20dp
+     （#17191A1D＝rgba(25,26,29,.09)）；四件照稿：图标盒 40dp 圆角 10（文件夹金 tint 底／
+     文件灰底，底与图标 tint 由 FileAdapter 素白支按类型落、盒内图标 padding 9dp≈22dp）、
+     名称 14.5sp/600 #191A1D、副行 11.5sp #8B8E94（文件夹＝「文件夹」／文件＝大小·日期）、
+     文件夹行尾箭头 17dp（xc_ic_chev_subai，显隐由 Adapter 素白支落）。
+     磨砂＝adapter_file_old.xml（改前逐字＋sub/chevron GONE 占位），两布局 id/类型全等。 -->
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    android:background="@drawable/shape_vod_list"
-    android:foreground="@drawable/shape_vod"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="12dp">
+    android:orientation="vertical">
 
-    <androidx.appcompat.widget.AppCompatImageView
-        android:id="@+id/image"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="12dp"
-        tools:src="@drawable/ic_folder" />
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/name"
+    <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:singleLine="true"
-        android:textColor="@color/white"
-        android:textSize="14sp"
-        tools:text="Download" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="11dp">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/image"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:padding="9dp"
+            tools:src="@drawable/ic_folder" />
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#191A1D"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                tools:text="Download" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#8B8E94"
+                android:textSize="11.5sp"
+                tools:text="48 KB · 2025-11-18" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/chevron"
+            android:layout_width="17dp"
+            android:layout_height="17dp"
+            android:layout_marginStart="12dp"
+            android:src="@drawable/xc_ic_chev_subai"
+            android:visibility="gone" />
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="20dp"
+        android:background="#17191A1D" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

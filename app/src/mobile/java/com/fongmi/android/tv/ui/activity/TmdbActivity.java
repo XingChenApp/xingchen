@@ -38,19 +38,32 @@ public class TmdbActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityTmdbBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityTmdbBinding.inflate(getLayoutInflater()) : ActivityTmdbBinding.bind(getLayoutInflater().inflate(R.layout.activity_tmdb_old, null, false));
         return binding;
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         refreshSub();
         binding.cardTmdbKey.setOnClickListener(v -> showApiKeyInput());
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         refreshSub();
     }
 
@@ -65,7 +78,10 @@ public class TmdbActivity extends BaseActivity {
     }
 
     private void showApiKeyInput() {
-        View view = getLayoutInflater().inflate(R.layout.dialog_tmdb_api_key, null);
+        boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        View view = getLayoutInflater().inflate(subai ? R.layout.dialog_tmdb_api_key : R.layout.dialog_tmdb_api_key_old, null);
+        // 素白：框面盖 SkinSwap 新框（磨砂老框在 dialog_tmdb_api_key_old 根背景里，不动）。
+        if (subai) com.xingchen.tv.theme.SkinSwap.dialogFrame(view);
         EditText input = view.findViewById(R.id.et_api_key);
         input.setText(getApiKey(this));
         AlertDialog dialog = new AlertDialog.Builder(this)
@@ -78,13 +94,40 @@ public class TmdbActivity extends BaseActivity {
             Notify.show("已保存");
             dialog.dismiss();
         });
-        dialog.show();
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            WindowManager.LayoutParams params = window.getAttributes();
-            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.88f);
-            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        // 时序按皮拆：素白维持 show 前定版＋显式 Gravity.CENTER＋宽写死 320dp，
+        // 高按终宽实测窗面后写死（题＋输入行＋钮排，内容恒定＝短框定高，
+        // 2026-11-24 尺寸新口径；量法照 SearchFragment W6 定式）。
+        // 磨砂（W4 件9，订正 W4b 项12 的 show 后定版）：改与素白同拍——show 前落定，
+        // 透明底＋宽钉死 317dp（原 88% 屏宽在 360 基准＝0.88×360≈317，与 ApkPushMethod
+        // 同值先例）＋显式 Gravity.CENTER（默认本就居中、位置不变），高维持
+        // WRAP_CONTENT 自适应；磨砂框面（_old 布局）一字不动。
+        if (subai) {
+            Window window = dialog.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                WindowManager.LayoutParams params = window.getAttributes();
+                params.width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
+                android.view.View decor = window.getDecorView();
+                if (decor != null) {
+                    decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(params.width, android.view.View.MeasureSpec.EXACTLY),
+                            android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+                    if (decor.getMeasuredHeight() > 0) params.height = decor.getMeasuredHeight();
+                }
+                params.gravity = android.view.Gravity.CENTER;
+                window.setAttributes(params);
+            }
+            dialog.show();
+        } else {
+            Window window = dialog.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                WindowManager.LayoutParams params = window.getAttributes();
+                params.width = com.fongmi.android.tv.utils.ResUtil.dp2px(317);
+                params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+                params.gravity = android.view.Gravity.CENTER;
+                window.setAttributes(params);
+            }
+            dialog.show();
         }
     }
 }

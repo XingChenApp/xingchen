@@ -284,6 +284,7 @@ public class DriveQuark implements CloudDrive {
                         String.valueOf(d.names()), d.optString("member_type"),
                         String.valueOf(d.opt("total_capacity")), String.valueOf(d.opt("use_capacity")));
             } catch (Throwable ignored) {
+                // 静默可忽略：日志写出失败无后果：会员信息结果已由 return true/false 表达
             }
             return true;
         } catch (Exception e) {
@@ -332,6 +333,7 @@ public class DriveQuark implements CloudDrive {
                                 .format(new java.util.Date(n < 100000000000L ? n * 1000 : n));
                     }
                 } catch (Exception ignored) {
+                    // 静默可忽略：日期字段非数字即返回空串（无日期），与字段缺失同义
                 }
             }
         }
@@ -422,6 +424,7 @@ public class DriveQuark implements CloudDrive {
                     where, first == null ? "null" : String.valueOf(first.names()),
                     thumbs, arr.length());
         } catch (Throwable ignored) {
+            // 静默可忽略：日志写出失败无后果：列表结果已由返回值表达
         }
     }
 
@@ -456,6 +459,7 @@ public class DriveQuark implements CloudDrive {
                     keyword, String.valueOf(d.names()),
                     arr == null ? "null" : String.valueOf(arr.length()));
         } catch (Throwable ignored) {
+            // 静默可忽略：日志写出失败无后果：搜索结果已由返回值表达
         }
         if (arr == null) return files;
         for (int i = 0; i < arr.length(); i++) {
@@ -572,6 +576,7 @@ public class DriveQuark implements CloudDrive {
                 return resp.code() == 403;
             }
         } catch (Exception e) {
+            com.github.catvod.crawler.SpiderDebug.log("quark", "play url probe error, pass through error=%s", String.valueOf(e));
             return false;
         }
     }
@@ -674,6 +679,7 @@ public class DriveQuark implements CloudDrive {
             try {
                 Thread.sleep(2000);
             } catch (InterruptedException ignored) {
+                // 静默可忽略：轮询睡眠被中断即提前查下一轮：轮询次数上限与超时抛错不变
             }
             if (shareTaskDone(taskId)) return true;
         }
@@ -763,6 +769,7 @@ public class DriveQuark implements CloudDrive {
                 JSONObject data = d.optJSONObject("data");
                 if (data != null) userName = data.optString("nickname", data.optString("name", userName));
             } catch (Exception ignored) {
+                // 静默可忽略：昵称解析失败只丢昵称：登录判定由其后 getCookie 非空决定，不受影响
             }
         }
         return !TextUtils.isEmpty(getCookie());

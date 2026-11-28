@@ -83,7 +83,7 @@ public class SiteDialog extends BaseAlertDialog implements SiteAdapter.OnClickLi
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogSiteBinding.inflate(getLayoutInflater());
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogSiteBinding.inflate(getLayoutInflater()) : DialogSiteBinding.bind(getLayoutInflater().inflate(R.layout.dialog_site_old, null, false));
     }
 
     @Override
@@ -93,6 +93,7 @@ public class SiteDialog extends BaseAlertDialog implements SiteAdapter.OnClickLi
 
     @Override
     protected void initView() {
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         adapter = new SiteAdapter(this);
         groups = getGroups();
         binding.recycler.setAdapter(adapter);
@@ -208,9 +209,20 @@ public class SiteDialog extends BaseAlertDialog implements SiteAdapter.OnClickLi
         button.setInsetTop(0);
         button.setInsetBottom(0);
         button.setPadding(ResUtil.dp2px(14), ResUtil.dp2px(6), ResUtil.dp2px(14), ResUtil.dp2px(6));
-        button.setTextColor(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_text));
-        button.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_bg));
-        button.setStrokeColor(ContextCompat.getColorStateList(requireContext(), R.color.dialog_outlined_button_stroke));
+        // 分组钮色表按态落（切主题全量复查补）：素白＝新样子签色 xc_dlg_chip_*；
+        // 磨砂＝基线 dialog_outlined_button_* 三件。此前无条件用新色表，磨砂档
+        // 分组钮残留新样子墨/金＝串皮实锤（根框与行适配器均已双布局、只此三行漏分流）。
+        boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        button.setTextColor(ContextCompat.getColorStateList(requireContext(), subai ? R.color.xc_dlg_chip_text : R.color.dialog_outlined_button_text));
+        button.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), subai ? R.color.xc_dlg_chip_tint : R.color.dialog_outlined_button_bg));
+        button.setStrokeColor(ContextCompat.getColorStateList(requireContext(), subai ? R.color.xc_dlg_chip_tint : R.color.dialog_outlined_button_stroke));
+        if (subai) {
+            // 金框统一批：分组签在素白走金线双框（双圈非单描边，tint/stroke 表达不了），
+            // 清掉材料钮的着色/描边，框面由 updateGroupView 按选中态落 twin_on/off。
+            button.setBackgroundTintList(null);
+            button.setStrokeColor(android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+            button.setStrokeWidth(0);
+        }
         button.setOnClickListener(v -> onGroupClick(group, button));
         return button;
     }
@@ -228,6 +240,11 @@ public class SiteDialog extends BaseAlertDialog implements SiteAdapter.OnClickLi
             View view = binding.groupList.getChildAt(i);
             boolean selected = ((MaterialButton) view).getText().toString().equals(selectedGroup);
             view.setSelected(selected);
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+                view.setBackgroundResource(selected ? R.drawable.xc_chip_twin_on : R.drawable.xc_chip_twin_off);
+                ((MaterialButton) view).setTextColor(selected ? 0xFF7A5410 : 0xFF191A1D);
+                ((MaterialButton) view).setTypeface(selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+            }
             view.setAlpha(TextUtils.isEmpty(selectedGroup) || selected ? 1.0f : 0.5f);
         }
     }
@@ -360,15 +377,18 @@ public class SiteDialog extends BaseAlertDialog implements SiteAdapter.OnClickLi
         if (dialog == null || dialog.getWindow() == null) return;
         Window window = dialog.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
-        boolean land = ResUtil.isLand(requireContext());
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * (land ? 0.5f : 0.92f)), ResUtil.dp2px(620));
-        params.width = Math.max(width, ResUtil.dp2px(320));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 居中框宽高写死（2026-11-24 C2 批）：宽＝原公式 min(屏宽×0.5/0.92,620dp) 下限320
+        // 在竖屏 360dp 下的取值——0.92×360＝331dp（横屏参考＝min(0.5×屏宽,620dp)）。
+        // 高＝内容实测上限 529dp：磨砂满列形态（垫24＋搜索行48＋分组行41＋列表376＋垫24，
+        // 列表 maxHeight 376 含内边距；素白满列 507dp），两皮同钉；等待/空态（状态行显、
+        // 列表空）实高更低、窗高只作上限，列表区内滚、不裁切。
+        params.width = ResUtil.dp2px(331);
+        params.height = ResUtil.dp2px(529);
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.setAttributes(params);
-        window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setLayout(params.width, params.height);
     }
 }

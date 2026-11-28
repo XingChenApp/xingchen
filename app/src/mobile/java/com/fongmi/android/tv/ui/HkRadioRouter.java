@@ -92,7 +92,7 @@ public class HkRadioRouter {
     /**
      * 海阔直接播放点电台条目：整表进听书专辑、从被点那台起播，返回 true；
      * 不是电台规则返回 false，调用方继续走音乐/视频链。
-     * episodesJson 两种形态与 MusicVodRouter.hkQueueFromJson 同口径
+     * episodesJson 两种形态与 音乐改道.hkQueueFromJson 同口径
      * （扁平 [{name,url,pic}] / {flags:[{name,episodes:[...]}]}）。
      */
     public static boolean routeHk(Activity activity, String ruleTitle, String line,
@@ -196,7 +196,7 @@ public class HkRadioRouter {
 
     /**
      * 海阔详情整表：收藏/历史走 startHk 打开视频详情页时，电台规则在详情
-     * 数据到手后改道听书（与 MusicVodRouter.routeHkDetail 同位、优先于它）。
+     * 数据到手后改道听书（与 音乐改道.routeHkDetail 同位、优先于它）。
      * 取第一条非空线路的选集建专辑，从第一台起播。
      */
     public static boolean routeHkDetail(Activity activity, String ruleTitle,

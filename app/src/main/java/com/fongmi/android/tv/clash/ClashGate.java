@@ -55,12 +55,14 @@ public final class ClashGate {
                 }
             }
         } catch (Throwable ignored) {
+            SpiderDebug.log("clash", "gate resolve failed error=%s", String.valueOf(ignored));
             port = 0;
             route = "error";
         }
         try {
             SpiderDebug.log("clash", "gate webview port=%s kind=%s id=%s route=%s", port, kind, id, route);
         } catch (Throwable ignored) {
+            // 静默可忽略：日志写出失败无后果：本次判定结果已由返回值 port 表达，日志只是旁路留痕
         }
         return port;
     }
@@ -94,6 +96,7 @@ public final class ClashGate {
         try {
             site = VodConfig.get().getSite(siteKey);
         } catch (Throwable ignored) {
+            SpiderDebug.log("clash", "gate getSite failed key=%s error=%s", siteKey, String.valueOf(ignored));
         }
         // VodConfig.getSite 查不中返回空 Site 而非 null（其 key 为 null），
         // 以此判命中——旧形 site==null 拦截恒落空，任何键都被绑成历史键全文。
@@ -132,6 +135,7 @@ public final class ClashGate {
                 startKernelInBackground(app);
             }
         } catch (Throwable ignored) {
+            SpiderDebug.log("clash", "gate kernel background start failed, bindSession continues error=%s", String.valueOf(ignored));
         }
         SourceGate.bindSession(owner, attr[0], attr[1]);
         return attr;
@@ -146,6 +150,7 @@ public final class ClashGate {
             try {
                 MihomoManager.get().ensureRunning(app);
             } catch (Throwable ignored) {
+                SpiderDebug.log("clash", "gate playback kernel start failed error=%s", String.valueOf(ignored));
             } finally {
                 playbackStartInFlight.set(false);
             }
@@ -204,6 +209,7 @@ public final class ClashGate {
                     if (!MihomoManager.get().isRunning()
                             && !MihomoManager.get().ensureRunning(app)) return null;
                 } catch (Throwable ignored) {
+                    SpiderDebug.log("clash", "gate kernel start failed error=%s", String.valueOf(ignored));
                     return null;
                 }
                 return r;

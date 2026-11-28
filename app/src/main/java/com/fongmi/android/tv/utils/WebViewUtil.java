@@ -29,6 +29,7 @@ public class WebViewUtil {
             pm.getPackageInfo(pkg, PackageManager.GET_META_DATA);
             return true;
         } catch (PackageManager.NameNotFoundException ignored) {
+            // 静默可忽略：包不存在正是该谓词要问的答案：NameNotFound 即未装，false 是结果不是失败
             return false;
         }
     }

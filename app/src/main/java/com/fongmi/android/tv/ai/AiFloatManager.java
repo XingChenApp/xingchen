@@ -407,11 +407,13 @@ public class AiFloatManager {
             }
             TextView tip = new TextView(activity);
             tip.setText("🎤 正在录音，松开发送");
-            tip.setTextColor(Color.WHITE);
+            // 两皮分流：素白支照浅面定式（#FEFDFB 实底＋墨字）；磨砂支深底白字逐值不变。
+            boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+            tip.setTextColor(subai ? 0xFF191A1D : Color.WHITE);
             tip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             tip.setGravity(Gravity.CENTER);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xCC1A1D24);
+            bg.setColor(subai ? 0xFFFEFDFB : 0xCC1A1D24);
             bg.setCornerRadius(dp(activity, 20));
             tip.setBackground(bg);
             int pad = dp(activity, 16);

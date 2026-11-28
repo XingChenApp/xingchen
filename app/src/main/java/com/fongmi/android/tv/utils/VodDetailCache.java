@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.utils;
 
+import android.util.Log;
 import android.content.Context;
 import android.os.Parcel;
 
@@ -58,6 +59,7 @@ public final class VodDetailCache {
             }
             return vod;
         } catch (Throwable ignored) {
+            Log.w("VodDetailCache", "cache read failed, treat as miss", ignored);
             return null;
         }
     }
@@ -101,6 +103,7 @@ public final class VodDetailCache {
                 writeAll(file, data);
                 prune(dir);
             } catch (Throwable ignored) {
+                Log.w("VodDetailCache", "cache write failed", ignored);
             }
         });
     }

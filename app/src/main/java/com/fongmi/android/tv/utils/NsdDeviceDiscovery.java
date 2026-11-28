@@ -88,6 +88,7 @@ public class NsdDeviceDiscovery {
             try {
                 getManager().stopServiceDiscovery(discovery);
             } catch (Exception ignored) {
+                // 静默可忽略：停发现清理失败无后续依赖：discovery 句柄随即置空，不再复用
             }
             discovery = null;
         }
@@ -122,6 +123,7 @@ public class NsdDeviceDiscovery {
         try {
             if (lock.isHeld()) lock.release();
         } catch (Exception ignored) {
+            // 静默可忽略：多播锁释放清理失败无后续依赖：lock 句柄随即置空，不再复用
         }
         lock = null;
     }

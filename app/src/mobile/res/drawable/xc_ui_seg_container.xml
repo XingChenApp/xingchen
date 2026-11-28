@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 界面设置页分段钮容器·素白平铺版（B 稿 .seg：background rgba(25,26,29,.055)、radius 999px、无描边；
+     平铺行上是浅灰轨道，选中钮金 pill 靠代码 elevation 近似稿影。仅本页素白布局用，
+     不动多页共用的 seg_container，磨砂老布局走 seg_container 原样） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="#0E191A1D" />
+</shape>

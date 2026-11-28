@@ -126,6 +126,7 @@ public class Pan115Cover {
                     FileOutputStream fos = new FileOutputStream(noneFile(appCtx, pickCode));
                     fos.close();
                 } catch (Exception ignored) {
+                    // 静默可忽略：.none 标记写失败只丢负缓存：取封面失败本身已由 log() 全路留痕，下次请求会重试，不掩盖失败
                 }
             }
             List<Callback> cbs;
@@ -138,6 +139,7 @@ public class Pan115Cover {
                     try {
                         c.onCoverDone(pickCode, ok);
                     } catch (Throwable ignored) {
+                        // 静默可忽略：单个回调异常不许拖垮其余等候回调：每个 Callback 的结果投递互相独立
                     }
                 }
             }
@@ -182,6 +184,7 @@ public class Pan115Cover {
                 String d = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                 if (!TextUtils.isEmpty(d)) durationMs = Long.parseLong(d.trim());
             } catch (Exception ignored) {
+                // 静默可忽略：时长元数据取不到即走固定 5 秒取帧点（下方 else 分支），是既定回退，不是失败被掩盖
             }
             long timeUs;
             if (durationMs > 0) {
@@ -228,6 +231,7 @@ public class Pan115Cover {
             try {
                 noneFile(ctx, pickCode).delete();
             } catch (Exception ignored) {
+                // 静默可忽略：删旧 .none 标记失败无后果：新封面已写入，标记按 24h 年龄自然过期，下次请求以 coverFile 命中为准
             }
             log(pickCode, true, "dur=" + durationMs);
             return true;
@@ -239,6 +243,7 @@ public class Pan115Cover {
             try {
                 mmr.release();
             } catch (Exception ignored) {
+                // 静默可忽略：mmr.release 清理失败无后续操作依赖：grab 已得出成败结论并留痕
             }
         }
     }
@@ -275,6 +280,7 @@ public class Pan115Cover {
         try {
             SpiderDebug.log("pancover", "115 pc=%s ok=%s %s", pickCode, ok, why);
         } catch (Throwable ignored) {
+            // 静默可忽略：日志函数自身失败无处再记：封面成败已由回调 onCoverDone 交付调用方
         }
     }
 }

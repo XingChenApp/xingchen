@@ -100,6 +100,11 @@ public class PlayUrlBuilder115 {
                 url = getDownUrlCached(pc, forceRefresh);
             } catch (Exception e) {
                 Log.d(TAG, "原画取链失败: " + e.getMessage());
+                // 真因必须进可导出的诊断日志：只打 Log.d 时日志里只剩外层一句
+                // 「取播放地址失败」，115 取链为什么断根本查不到（2026-11-20
+                // 冷重启 115 歌点播放条没反应一案实证）。
+                com.github.catvod.crawler.SpiderDebug.log("music",
+                        "pan115 downUrl fail pc=%s err=%s", pc, e.getMessage());
             }
             if (TextUtils.isEmpty(url)) {
                 Log.d(TAG, "原画不可用，回落转码 m3u8");
@@ -191,6 +196,7 @@ public class PlayUrlBuilder115 {
             try {
                 best = Math.max(best, Integer.parseInt(m.group(1)));
             } catch (NumberFormatException ignored) {
+                // 静默可忽略：分辨率数字解析失败即跳过该候选，best 保持已得最大值，不影响其余候选
             }
         }
         if (best > 0) return best;
@@ -200,6 +206,7 @@ public class PlayUrlBuilder115 {
             try {
                 return Integer.parseInt(n.group(1));
             } catch (NumberFormatException ignored) {
+                // 静默可忽略：分辨率数字解析失败即返回 -1（无分辨率信息），调用方按未知画质处理
             }
         }
         return -1;

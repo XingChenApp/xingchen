@@ -64,6 +64,8 @@ public class MpvCustomButtonDialog extends DialogFragment {
     public Dialog onCreateDialog(@Nullable android.os.Bundle savedInstanceState) {
         LinearLayout root = column(requireContext(), 16);
         root.setBackgroundResource(R.drawable.shape_shell_proxy_dialog);
+        // 素白面（W5 项18）：自组装浅面板在素白换 xc_dlg_frame_subai；磨砂空转、原面板不动（字色走 LightDialog/深墨，两皮自洽）。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
 
         LinearLayout header = row(requireContext());
         LinearLayout heading = column(requireContext(), 0);
@@ -85,7 +87,26 @@ public class MpvCustomButtonDialog extends DialogFragment {
         refresh();
         Dialog dialog = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_WebHTV_LightDialog).setView(root).create();
         if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+        // 摆位在 show 之前落定（原 onStart 里整段改窗是出框后再定尺寸，会动一下）
+        applyWindow(dialog);
         return dialog;
+    }
+
+    private void applyWindow(Dialog dialog) {
+        Window window = dialog == null ? null : dialog.getWindow();
+        if (window == null) return;
+        WindowManager.LayoutParams params = window.getAttributes();
+        // 宽写死 338dp（C1 钉死批，只钉尺寸值、时机/框面不动：手机支原公式 min(屏宽×0.94, 760dp) 在 360dp 下 =338；TV 支 0.68 公式保留；高 屏高×0.9 百分比无 dp 基线、停下登记）
+        params.width = Util.isLeanback() ? Math.min((int) (ResUtil.getScreenWidth(requireContext()) * 0.68f), ResUtil.dp2px(760)) : ResUtil.dp2px(338);
+        params.height = (int) (ResUtil.getScreenHeight(requireContext()) * (Util.isLeanback() ? 0.88f : 0.9f));
+        // 居中显式落：原先只设宽高与暗度、居中靠窗默认重力——明写 CENTER，位置不变。
+        params.gravity = Gravity.CENTER;
+        params.dimAmount = 0.58f;
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.getDecorView().setPadding(0, 0, 0, 0);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setAttributes(params);
+        window.setLayout(params.width, params.height);
     }
 
     private void refresh() {
@@ -159,11 +180,11 @@ public class MpvCustomButtonDialog extends DialogFragment {
     }
 
     private void confirmDelete(MpvConfigStore.CustomButton button) {
-        androidx.appcompat.app.AlertDialog shown = new MaterialAlertDialogBuilder(requireContext())
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.mpv_config_custom_button_delete)
                 .setMessage(getString(R.string.mpv_config_custom_button_delete_message, button.title))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.mpv_config_delete, (dialog, which) -> {
+                .setPositiveButton(R.string.mpv_config_delete, (d, which) -> {
                     try {
                         MpvConfigStore.deleteCustomButton(button.id);
                         refresh();
@@ -171,8 +192,21 @@ public class MpvCustomButtonDialog extends DialogFragment {
                     } catch (Throwable error) {
                         Notify.show(message(error));
                     }
-                }).show();
-        if (shown.getWindow() != null) shown.getWindow().setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+                }).create();
+        // 摆位与框面在 show 之前落定（照同文件列表/编辑框定式补齐：宽 338 钉死＋
+        // 显式居中＋淡入淡出；框面按皮分流——素白窗底换定式实底框，磨砂不设窗底、
+        // 保持本框原面逐值不动）。原先是 .show() 后才补挂淡入淡出。
+        if (dialog.getWindow() != null) {
+            Window window = dialog.getWindow();
+            window.setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = ResUtil.dp2px(338);
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity = Gravity.CENTER;
+            window.setAttributes(params);
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) window.setBackgroundDrawableResource(R.drawable.xc_dlg_frame_subai);
+        }
+        dialog.show();
     }
 
     private void importButtons(@Nullable Uri uri) {
@@ -259,23 +293,6 @@ public class MpvCustomButtonDialog extends DialogFragment {
     private static String attribute(String value) {
         if (value == null) return "";
         return value.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        Dialog dialog = getDialog();
-        Window window = dialog == null ? null : dialog.getWindow();
-        if (window == null) return;
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * (Util.isLeanback() ? 0.68f : 0.94f)), ResUtil.dp2px(760));
-        params.height = (int) (ResUtil.getScreenHeight(requireContext()) * (Util.isLeanback() ? 0.88f : 0.9f));
-        params.dimAmount = 0.58f;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.getDecorView().setPadding(0, 0, 0, 0);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        window.setAttributes(params);
-        window.setLayout(params.width, params.height);
     }
 
     private AppCompatImageButton iconButton(int icon, int description) {
@@ -367,6 +384,8 @@ public class MpvCustomButtonDialog extends DialogFragment {
         public Dialog onCreateDialog(@Nullable android.os.Bundle savedInstanceState) {
             LinearLayout root = column(requireContext(), 16);
             root.setBackgroundResource(R.drawable.shape_shell_proxy_dialog);
+        // 素白面（W5 项18）：自组装浅面板在素白换 xc_dlg_frame_subai；磨砂空转、原面板不动（字色走 LightDialog/深墨，两皮自洽）。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
             TextView heading = text(requireContext(), getString(source == null ? R.string.mpv_config_custom_button_new : R.string.mpv_config_custom_button_edit), 19, true);
             root.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ResUtil.dp2px(42)));
             title = input(requireContext(), getString(R.string.mpv_config_custom_button_name), source == null ? "" : source.title, false);
@@ -394,7 +413,27 @@ public class MpvCustomButtonDialog extends DialogFragment {
             root.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             ScrollView scroll = new ScrollView(requireContext());
             scroll.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            return new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_WebHTV_LightDialog).setView(scroll).create();
+            Dialog dialog = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_WebHTV_LightDialog).setView(scroll).create();
+            // 摆位在 show 之前落定（原 onStart 里整段改窗是出框后再定尺寸，会动一下）
+            applyWindow(dialog);
+            return dialog;
+        }
+
+        private void applyWindow(Dialog dialog) {
+            Window window = dialog == null ? null : dialog.getWindow();
+            if (window == null) return;
+            WindowManager.LayoutParams params = window.getAttributes();
+            // 宽写死 338dp（C1 钉死批，只钉尺寸值、时机/框面不动：手机支原公式 min(屏宽×0.94, 760dp) 在 360dp 下 =338；TV 支 0.68 公式保留；高 屏高×0.9 百分比无 dp 基线、停下登记）
+        params.width = Util.isLeanback() ? Math.min((int) (ResUtil.getScreenWidth(requireContext()) * 0.68f), ResUtil.dp2px(760)) : ResUtil.dp2px(338);
+            params.height = (int) (ResUtil.getScreenHeight(requireContext()) * (Util.isLeanback() ? 0.9f : 0.92f));
+            // 居中显式落：原先只设宽高与暗度、居中靠窗默认重力——明写 CENTER，位置不变。
+            params.gravity = Gravity.CENTER;
+            params.dimAmount = 0.58f;
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.getDecorView().setPadding(0, 0, 0, 0);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setAttributes(params);
+            window.setLayout(params.width, params.height);
         }
 
         private void save() {
@@ -433,23 +472,6 @@ public class MpvCustomButtonDialog extends DialogFragment {
 
         private static String value(EditText edit) {
             return edit.getText() == null ? "" : edit.getText().toString();
-        }
-
-        @Override
-        public void onStart() {
-            super.onStart();
-            Dialog dialog = getDialog();
-            Window window = dialog == null ? null : dialog.getWindow();
-            if (window == null) return;
-            WindowManager.LayoutParams params = window.getAttributes();
-            params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * (Util.isLeanback() ? 0.68f : 0.94f)), ResUtil.dp2px(760));
-            params.height = (int) (ResUtil.getScreenHeight(requireContext()) * (Util.isLeanback() ? 0.9f : 0.92f));
-            params.dimAmount = 0.58f;
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            window.getDecorView().setPadding(0, 0, 0, 0);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.setAttributes(params);
-            window.setLayout(params.width, params.height);
         }
     }
 }

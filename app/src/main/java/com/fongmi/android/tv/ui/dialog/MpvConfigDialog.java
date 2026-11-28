@@ -70,6 +70,8 @@ public class MpvConfigDialog extends BaseAlertDialog implements MpvConfigProfile
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         adapter = new MpvConfigProfileAdapter(this);
         binding.recycler.setItemAnimator(null);
         binding.recycler.setAdapter(adapter);
@@ -395,8 +397,11 @@ public class MpvConfigDialog extends BaseAlertDialog implements MpvConfigProfile
         boolean land = ResUtil.isLand(requireContext());
         WindowManager.LayoutParams params = window.getAttributes();
         float width = Util.isLeanback() ? 0.68f : land ? 0.62f : 0.94f;
-        params.width = Math.min((int) (ResUtil.getScreenWidth(requireContext()) * width), ResUtil.dp2px(760));
+        // 宽写死 338dp（C1 钉死批：原公式 min(屏宽×(TV0.68/横0.62/竖0.94), 760dp)，360dp 竖屏 =338.4→338；高 屏高×0.82 百分比无 dp 基线、停下登记）
+        params.width = ResUtil.dp2px(338);
         params.height = (int) (ResUtil.getScreenHeight(requireContext()) * (land ? 0.88f : 0.82f));
+        // 显式居中（第五轮修复件 6）：原靠窗默认居中、位置不错，只补显式性，尺寸形态不动
+        params.gravity = Gravity.CENTER;
         params.dimAmount = 0.58f;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);

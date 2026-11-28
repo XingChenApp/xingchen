@@ -147,10 +147,12 @@ public class RemoteAgentService extends Service {
         try {
             if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         } catch (Throwable ignored) {
+            // 静默可忽略：唤醒锁释放清理失败无后续依赖：其后 wifiLock 释放与句柄置空照常执行
         }
         try {
             if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
         } catch (Throwable ignored) {
+            // 静默可忽略：WiFi 锁释放清理失败无后续依赖：句柄随即置空，服务停止流程已在外层留痕
         }
         wakeLock = null;
         wifiLock = null;

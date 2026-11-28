@@ -216,7 +216,8 @@ public class LutQuickPanel extends FrameLayout {
         FrameLayout container = new FrameLayout(getContext());
         FrameLayout.LayoutParams containerParams = new FrameLayout.LayoutParams(dp(PANEL_WIDTH_DP), LayoutParams.MATCH_PARENT, Gravity.END);
         container.setLayoutParams(containerParams);
-        container.setBackgroundColor(0xE6101118);
+        // 素白支浅色实底 #FEFDFB（弹窗框定式同值）；磨砂支恒深面逐值不变。
+        container.setBackgroundColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? 0xFFFEFDFB : 0xE6101118);
         container.setPadding(dp(12), dp(12), dp(12), dp(12));
         androidx.appcompat.widget.LinearLayoutCompat column = new androidx.appcompat.widget.LinearLayoutCompat(getContext());
         column.setOrientation(androidx.appcompat.widget.LinearLayoutCompat.VERTICAL);
@@ -276,6 +277,7 @@ public class LutQuickPanel extends FrameLayout {
         tools.addView(dirView);
 
         empty = text(R.string.lut_empty_presets, 14, false);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) empty.setTextColor(0xFF5F6267); // 素白空态行走次墨（与主面板同值）
         empty.setGravity(Gravity.CENTER);
         column.addView(empty, new androidx.appcompat.widget.LinearLayoutCompat.LayoutParams(LayoutParams.MATCH_PARENT, dp(48)));
 
@@ -339,7 +341,7 @@ public class LutQuickPanel extends FrameLayout {
         MaterialTextView view = text(0, 13, false);
         view.setFocusable(true);
         view.setGravity(Gravity.CENTER);
-        view.setTextColor(Color.WHITE);
+        view.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? 0xFF191A1D : Color.WHITE);
         view.setPadding(dp(6), dp(6), dp(6), dp(6));
         androidx.appcompat.widget.LinearLayoutCompat.LayoutParams params = new androidx.appcompat.widget.LinearLayoutCompat.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         params.setMarginStart(dp(5));
@@ -352,13 +354,22 @@ public class LutQuickPanel extends FrameLayout {
     private MaterialTextView text(int resId, int sp, boolean bold) {
         MaterialTextView view = new MaterialTextView(getContext());
         if (resId != 0) view.setText(resId);
-        view.setTextColor(Color.WHITE);
+        view.setTextColor(com.xingchen.tv.theme.SkinSwap.isSubai() ? 0xFF191A1D : Color.WHITE); // 素白墨字、磨砂白字逐值不变
         view.setTextSize(sp);
         if (bold) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
         return view;
     }
 
     private void applyBg(MaterialTextView view, boolean selected, boolean focused) {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白支（签与预设行共用）：金线双框——底走 xc_chip_twin_bg（state_selected 出两态）、
+            // 字色 xc_chip_twin_text、选中加粗，照已落一族同式；聚焦不再单独变色。
+            view.setSelected(selected);
+            view.setBackgroundResource(R.drawable.xc_chip_twin_bg);
+            view.setTextColor(androidx.core.content.ContextCompat.getColorStateList(view.getContext(), R.color.xc_chip_twin_text));
+            view.setTypeface(selected ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+            return;
+        }
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(selected ? 0xFF2F80ED : focused ? 0x55FFFFFF : 0x22FFFFFF);
         drawable.setStroke(dp(1), selected || focused ? 0xFFFFFFFF : 0x33FFFFFF);

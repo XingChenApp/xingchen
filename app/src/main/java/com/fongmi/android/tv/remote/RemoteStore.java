@@ -495,6 +495,7 @@ public final class RemoteStore {
             for (int i = 0; i < typed.size() && i < array.size(); i++) retypeProfile(typed.get(i), array.get(i));
             store.profiles = typed;
         } catch (Throwable ignored) {
+            SpiderDebug.log("remote", "retype profiles failed error=%s", String.valueOf(ignored));
         }
     }
 
@@ -521,6 +522,7 @@ public final class RemoteStore {
             for (int i = 0; i < typed.size() && i < array.size(); i++) retypeGroup(typed.get(i), array.get(i));
             profile.groups = typed;
         } catch (Throwable ignored) {
+            SpiderDebug.log("remote", "retype groups failed error=%s", String.valueOf(ignored));
         }
     }
 
@@ -532,6 +534,7 @@ public final class RemoteStore {
             List<RemoteDevice> typed = App.gson().fromJson(devices, TypeToken.getParameterized(List.class, RemoteDevice.class).getType());
             if (typed != null) group.devices = typed;
         } catch (Throwable ignored) {
+            SpiderDebug.log("remote", "retype devices failed error=%s", String.valueOf(ignored));
         }
     }
 

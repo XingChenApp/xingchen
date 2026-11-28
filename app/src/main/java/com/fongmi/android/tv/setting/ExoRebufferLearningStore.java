@@ -97,6 +97,7 @@ final class ExoRebufferLearningStore {
         try {
             backend.clear();
         } catch (Throwable ignored) {
+            android.util.Log.e("ExoRebufferLearningStore", "clear failed, stored learning data may remain", ignored);
         }
     }
 
@@ -113,6 +114,7 @@ final class ExoRebufferLearningStore {
         try {
             raw = backend.read();
         } catch (Throwable ignored) {
+            android.util.Log.e("ExoRebufferLearningStore", "read failed, starting with empty learning data", ignored);
             raw = "";
         }
         DecodeResult decoded = decode(raw);
@@ -121,6 +123,7 @@ final class ExoRebufferLearningStore {
             try {
                 backend.clear();
             } catch (Throwable ignored) {
+                android.util.Log.e("ExoRebufferLearningStore", "clear of invalid store failed", ignored);
             }
             return;
         }
@@ -170,6 +173,7 @@ final class ExoRebufferLearningStore {
             if (entries.isEmpty()) backend.clear();
             else backend.write(encode(entries.values()));
         } catch (Throwable ignored) {
+            android.util.Log.e("ExoRebufferLearningStore", "save failed, learning data not persisted", ignored);
         }
     }
 
@@ -221,6 +225,8 @@ final class ExoRebufferLearningStore {
                     Long.parseLong(values[9]));
             return entry.valid() ? entry : null;
         } catch (Throwable ignored) {
+            // 可忽略：单行解码探针，坏行由 decode() 的 rewriteRequired 机制在整表
+            // 重写时剔除，return null 就是逐行处理结果。
             return null;
         }
     }

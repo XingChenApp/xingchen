@@ -43,10 +43,12 @@ public class AiQuickReply {
 
             LinearLayout card = new LinearLayout(activity);
             card.setOrientation(LinearLayout.VERTICAL);
+            // 两皮分流：素白支照浅面定式（#FEFDFB 实底＋墨字＋金点缀＋墨色低透描边）；磨砂支深卡逐值不变。
+            boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xF01A1D24);
+            bg.setColor(subai ? 0xFFFEFDFB : 0xF01A1D24);
             bg.setCornerRadius(dp(activity, 16));
-            bg.setStroke(dp(activity, 1), 0x4DFFFFFF);
+            bg.setStroke(dp(activity, 1), subai ? 0x21191A1D : 0x4DFFFFFF);
             card.setBackground(bg);
             int pad = dp(activity, 16);
             card.setPadding(pad, pad, pad, pad);
@@ -55,7 +57,7 @@ public class AiQuickReply {
 
             TextView qView = new TextView(activity);
             qView.setText("🎤 " + question);
-            qView.setTextColor(0xFF9CA3AF);
+            qView.setTextColor(subai ? 0xFF5F6267 : 0xFF9CA3AF);
             qView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             qView.setMaxLines(2);
             qView.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -63,7 +65,7 @@ public class AiQuickReply {
             TextView aView = new TextView(activity);
             aView.setTag("answer");
             aView.setText("思考中…");
-            aView.setTextColor(Color.WHITE);
+            aView.setTextColor(subai ? 0xFF191A1D : Color.WHITE);
             aView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             aView.setLineSpacing(dp(activity, 4), 1.0f);
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
@@ -78,7 +80,7 @@ public class AiQuickReply {
 
             TextView moreBtn = new TextView(activity);
             moreBtn.setText("进入完整对话 →");
-            moreBtn.setTextColor(0xFFFBBF24);
+            moreBtn.setTextColor(subai ? 0xFFB8862E : 0xFFFBBF24);
             moreBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             moreBtn.setGravity(Gravity.END);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(

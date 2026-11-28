@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogTimerBinding;
 import com.fongmi.android.tv.utils.Timer;
 import com.fongmi.android.tv.utils.Util;
@@ -40,7 +41,10 @@ public class TimerDialog extends BaseBottomSheetDialog implements Timer.Callback
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogTimerBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogTimerBinding.inflate(inflater, container, false) : DialogTimerBinding.bind(inflater.inflate(R.layout.dialog_timer_old, container, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
+        return binding;
     }
 
     @Override

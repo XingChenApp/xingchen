@@ -151,13 +151,14 @@ public class PanLoginDialog extends BaseAlertDialog {
         if (dialog == null || dialog.getWindow() == null) return;
         Window window = dialog.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * 0.92f), ResUtil.dp2px(620));
-        params.width = Math.max(width, ResUtil.dp2px(320));
-        if (optionsMode) {
-            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        } else {
-            params.height = Math.round(ResUtil.getScreenHeight(requireContext()) * 0.85f);
-        }
+        // 居中框宽高写死（W3 件7）：宽 331dp＝公式换算（原式 max(min(屏宽×0.92, 620dp), 320dp)，
+        // 360dp 竖屏 min(331.2, 620)＝331.2→331、高于下限 320 故取 331）。
+        // 高按内容实测求和钉字面值（不用屏高百分比/留白式）：登录态 569dp＝根上下内距 20+20＋
+        // 头行 37（标题 16sp 行 19＋提示上距 4＋12sp 行 14，关闭钮 36 在行内不另计）＋网页框 432
+        // （上距 12＋布局写死 420）＋钮行 60（上距 16＋钮 44）；选项态网页框 GONE，高 137dp＝
+        // 内距 40＋头行 37＋钮行 60。WebView 自带滚动承接网页长内容。
+        params.width = ResUtil.dp2px(331);
+        params.height = ResUtil.dp2px(optionsMode ? 137 : 569);
         params.gravity = Gravity.CENTER;
         // 输入法修复：清除 FLAG_ALT_FOCUSABLE_IM，否则对话框窗口连不上输入法，
         // WebView 里点 input 框键盘弹不出来（RemoteTrustDialog 同样处理）
@@ -177,6 +178,20 @@ public class PanLoginDialog extends BaseAlertDialog {
      * 在旧白面板上几乎看不见，上玻璃后自然显形。
      */
     private void applyGlassSkin() {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白支（B 稿 21：网页登录是壳子统一登录面，整页 WebView 形态）：框走 SkinSwap 素白框、
+            // 标题墨/提示次灰、幽灵钮浅底墨字、完成钮墨底白字（稿 .dbtns）、关闭叉白矢量在浅面须翻墨。
+            // 磨砂支与三家共用逻辑一字不动；本支只换皮，登录流程/回调/窗口尺寸不变。
+            com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+            binding.tvTitle.setTextColor(0xFF191A1D);
+            binding.tvHint.setTextColor(0xFF5F6267);
+            binding.btnReload.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_idle);
+            binding.btnReload.setTextColor(0xFF191A1D);
+            binding.btnDone.setBackgroundResource(com.fongmi.android.tv.R.drawable.xc_dlg_btn_primary);
+            binding.btnDone.setTextColor(0xFFFFFFFF);
+            binding.ivClose.setImageTintList(android.content.res.ColorStateList.valueOf(0xFF191A1D));
+            return;
+        }
         binding.getRoot().setBackground(new LoginGlassDrawable(requireContext(), 22f));
         binding.tvTitle.setTextColor(0xFFF1F4F5);
         binding.tvHint.setTextColor(0x99FFFFFF);
@@ -314,6 +329,8 @@ public class PanLoginDialog extends BaseAlertDialog {
                 binding.webview.destroy();
             }
         } catch (Throwable ignored) {
+            // 可忽略：销毁期拆 WebView 的拆除动作，其后 binding 置 null，
+            // 失败无后续使用者。
         }
         binding = null;
         super.onDestroyView();

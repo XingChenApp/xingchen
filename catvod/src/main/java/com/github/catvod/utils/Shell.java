@@ -49,7 +49,7 @@ public class Shell {
                 return Util.substring(sb.toString());
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            Logger.t(TAG).e("shell exec failed: %s", e.getMessage());
             return "";
         }
     }

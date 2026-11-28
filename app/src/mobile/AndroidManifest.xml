@@ -7,6 +7,16 @@
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 混播排除应用（批11 件7，照原包清单两件）：使用量访问权限声明＋
+         LAUNCHER 查询可见性（Android 11+ 下应用选择器列表才全） -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
     <supports-screens
         android:anyDensity="true"
         android:largeScreens="true"
@@ -33,6 +43,34 @@
             </intent-filter>
         </activity>
 
+        <!-- 素白套开屏入口（B10 开屏配套，2026-11-24）：清单主题静态、运行时
+             选不了皮，activity-alias 又不许挂主题——故素白入口＝本类（父类
+             SplashActivity 的转交逻辑原样继承，清单主题独挂 Theme.Splash.Subai
+             暖白底＋深金标）＋下面这条别名。别名默认关闭（enabled=false）：
+             磨砂是默认态、上面的 SplashActivity 本体条目一字未动，存量用户
+             升级后入口/图标/启动零变化。两条入口由 ThemeManager.syncSplashEntry
+             启停（先启新入口、再停旧入口，任一瞬间至少一条 LAUNCHER 入口在位，
+             桌面图标不消失；两边都带 DONT_KILL_APP，不杀进程），且只在冷启
+             App.onCreate→ThemeManager.init 里按已存皮对齐：切皮当场不许动
+             组件状态——运行中的任务根组件就是启动时在位的那条入口，当场
+             停用它系统即拆栈落桌面（181 切皮闪退定罪）。 -->
+        <activity
+            android:name=".ui.activity.SplashSubaiActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.Splash.Subai" />
+
+        <activity-alias
+            android:name=".ui.activity.SplashSubaiEntry"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".ui.activity.SplashSubaiActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity
             android:name=".ui.activity.HomeActivity"
             android:configChanges="keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode|fontScale"
@@ -48,50 +86,15 @@
             <meta-data
                 android:name="android.app.searchable"
                 android:resource="@xml/searchable" />
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <!-- video/* 与 audio/* 已拆到 VideoActivity 的外部门（2026-10-27）：
-                     外部点本地音视频直达播放页、不再唤醒主任务；此处只留处理型
-                     意图（txt 导入、种子），本就该进主任务 -->
-                <data android:mimeType="text/plain" />
-                <data android:mimeType="application/x-bittorrent" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="smb" />
-                <data android:scheme="rtmp" />
-                <data android:scheme="rtsp" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="ed2k" />
-                <data android:scheme="magnet" />
-                <data android:scheme="thunder" />
-                <data android:scheme="jianpian" />
-            </intent-filter>
+            <!-- 文件/链接认领收口（2026-11-20 他亲口定死：任何打开名单里星辰
+                 只许一个入口）：本页原有的 SEND 分享口、txt/种子 VIEW 口、
+                 网络媒体 scheme 口、ed2k/magnet/thunder/jianpian scheme 口
+                 全部摘除，统一由唯一门认领后按内容分发回（2026-11-21 起唯一门
+                 为 ExternalDispatchActivity，下同）
+                 本页既有链（直播 txt 经显式意图转交本页 checkType、分享
+                 链接在门内照本页旧口径进下载、本地媒体认领口径仍借本页
+                 isLocalMediaIntent/dispatchLocalMedia 两支静态代码）。
+                 本页代码一字未动，显式意图到达时原链照常工作。 -->
         </activity>
 
         <activity
@@ -138,6 +141,13 @@
         <!-- 播放页新一套（Compose 空壳，地基）：与旧 Java 件同名，迷你条/通知的反射 Intent 零改动复活。
              documentLaunchMode=never 与旧条目及 HomeActivity 同口径，不许改 taskAffinity/launchMode。 -->
 
+        <!-- 均衡器独立屏（S-53）：EQ 整套从工具面子面搬家成独立页，宿主 PlayerRoot 经 onEqClick 拉起 -->
+        <activity
+            android:name=".ui.music.player.MusicEqActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:screenOrientation="fullUser"
+            android:theme="@style/Theme.XingChen.Music" />
+
 
 
 
@@ -156,6 +166,10 @@
 
 
         <!-- 非播放页重做新增页（2026-11-20 定稿）：导入歌单独立页、插件详情独立页 -->
+
+        <!-- 账号登录整页（歌单导入登录账号导入的整页宿主，替原居中面板小窗）：
+             键盘让位照整页网页登录宿主（PikPakWebLoginActivity）口径 adjustResize -->
+
 
 
 
@@ -238,13 +252,44 @@
             android:theme="@style/Theme.XingChen.HkPage"
             android:configChanges="screenSize|smallestScreenSize|screenLayout"
             android:screenOrientation="fullUser">
+            <!-- 外部认领已于 2026-11-21 入口拆分整体移登记到 ExternalDispatchActivity
+                 （见下方紧邻的分发器条目，7 份 intent-filter 原样随迁）：本页不再持有
+                 任何外部 intent-filter，外部文件/分享由分发器判型后，目的地为本页的
+                 经内部 extra（EXTRA_EXTERNAL_URI/EXTRA_EXTERNAL_TEXT）交到本页接件口
+                 handleDispatchedIntent，页内导入语义不变。 -->
+        </activity>
+
+        <!-- 外部文件/链接唯一分发入口（2026-11-21 入口拆分）：认领面与判型从
+             HkPageActivity 整体移交本类——清单里仍只有这一个星辰入口（打开名单
+             仍只列星辰一家），但本类透明、无布局、不渲染任何页面，只分发：
+             转走型直达各家既有链后 finish，海阔页目的地的经内部 extra 交
+             HkPageActivity 接件口。下方 7 份 intent-filter 与随附注释均为
+             HkPageActivity 名下原样随迁，一字未改。主题用 ImportGate 透明门
+             （AppCompat 血统，本类是 AppCompatActivity，同 ImportActivity 先例）。 -->
+        <activity
+            android:name=".ui.activity.ExternalDispatchActivity"
+            android:documentLaunchMode="never"
+            android:exported="true"
+            android:theme="@style/Theme.XingChen.ImportGate"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout"
+            android:screenOrientation="fullUser">
             <!-- 规则文件"打开方式"（G53 照 8.83 ResolveIntentActivity 登记全形抄）：
                  主口 F9 阶梯＝可解析后缀各 11 条，级数 0–7、9、10、11（官原串跳过
                  8 级、尾条 11 级，逐串照抄不转义；G53 复核订正）；
                  F2 式 mime 网与 F3 式纯 scheme 口负责路径不可见的递送（TG content://）；
-                 SEND 口照 F4（label 用星辰打开）。进门后一律走 handleOpenFileIntent 内容分发，
+                 SEND 口照 F4（label 用星辰打开）。进门后一律走分发器内容分发，
                  非规则内容解析失败即提示关门（负例防误吞）。epub 已有本地书 MIME 口承接、
-                 改名 apk 不接，两件记名不入此口（账 hk-file-open-registration-gap-20261110）。 -->
+                 改名 apk 不接，两件记名不入此口（账 hk-file-open-registration-gap-20261110）。
+                 【2026-11-20 收口订正，他亲口定死「任何打开名单里星辰只许一个入口」】
+                 本门现为全应用唯一文件/链接认领门：HomeActivity、VideoActivity、
+                 LocalBookOpenActivity、LabInstallActivity、ImportActivity 的外部
+                 认领已全数摘除并入本门（见下方收口 mime 网与收口后缀兜底两份申报），
+                 ExternalDispatchActivity 判型后分发回各家既有链（2026-11-21 入口拆分：
+                 认领与判型移交分发器，海阔页只保留内部接件口承接）（本地媒体/直播 txt/
+                 插件/电子书/.lab/种子各有明确落点，非咱家内容仍如实提示关门）。
+                 epub 不再由本地书自家 MIME 口承接、改经本门分发转交；此形态
+                 属他亲定的收口偏离，与官 ResolveIntentActivity 散口形的差异
+                 记名于此。 -->
             <intent-filter android:label="用星辰打开">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -394,14 +439,73 @@
             <!-- F22 式 scheme 口（环2 照官 ResolveIntentActivity F22 同形：
                  VIEW＋DEFAULT＋BROWSABLE、scheme magnet/ed2k，进门走
                  handleExternalUri 迅雷支）。ftp 照主会话定不补登记（记名
-                 缺口带走）；thunder/jianpian 是星辰主面 HomeActivity 的
-                 既有 scheme 口，不在此重复登记。 -->
+                 缺口带走）。【2026-11-20 收口订正】thunder/jianpian 原是
+                 HomeActivity 的 scheme 口，收口后并入本口（进门走
+                 VideoActivity.push 解析链，与旧口径同去向）。 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="magnet" />
                 <data android:scheme="ed2k" />
+                <data android:scheme="thunder" />
+                <data android:scheme="jianpian" />
+            </intent-filter>
+            <!-- 收口 mime 网（2026-11-20）：原散在 VideoActivity（本地音视频）、
+                 LocalBookOpenActivity（电子书）、HomeActivity（种子/网络媒体）、
+                 ImportActivity（脚本 MIME）的认领并入本门。只收咱家真能处理
+                 的类型，进门由 handleOpenFileIntent 按内容分发（本地媒体先行
+                 分流播放器、电子书转交本地书页、种子走 push 解析链、脚本
+                 转交导入插件页），不是万能打开器：类型不在网内、内容对不上
+                 的文件不进本门，进了门的非咱家内容如实提示关门。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:scheme="smb" />
+                <data android:scheme="rtmp" />
+                <data android:scheme="rtsp" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/x-cbz" />
+                <data android:mimeType="application/x-cbr" />
+                <data android:mimeType="application/x-cb7" />
+                <data android:mimeType="application/x-bittorrent" />
+                <data android:mimeType="text/x-python" />
+                <data android:mimeType="application/x-python" />
+                <data android:mimeType="text/javascript" />
+                <data android:mimeType="application/javascript" />
+                <data android:mimeType="application/x-javascript" />
+                <data android:mimeType="text/x-javascript" />
+            </intent-filter>
+            <!-- 收口后缀兜底（2026-11-20）：照 ImportActivity/LabInstallActivity
+                 旧先例，*/* 只与 pathPattern 组合出现、被扩展名钉死——递送方
+                 把 MIME 给成杂值或不给时，靠路径后缀接住 .py/.lab（.js/.txt
+                 已在主口阶梯内，此处同形备份）。进门按后缀分发：.py 与
+                 无 intent#js# 处理者的 .js 转交导入插件页、.lab 转交实验室
+                 安装页、.txt 走文本内容分发。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\.py" />
+                <data android:pathPattern=".*\.PY" />
+                <data android:pathPattern=".*\.js" />
+                <data android:pathPattern=".*\.JS" />
+                <data android:pathPattern=".*\.txt" />
+                <data android:pathPattern=".*\.TXT" />
+                <data android:pathPattern=".*\.lab" />
             </intent-filter>
         </activity>
 
@@ -436,29 +540,19 @@
             android:theme="@style/Theme.XingChen.HkPage"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
             android:screenOrientation="fullUser" />
-        <!-- 本地书：文件管理器"用星辰打开" epub/zip/cbz/pdf/mobi/cbr/cb7 的分发页（txt 走 HomeActivity 既有链，不动） -->
+        <!-- 本地书分发页：epub/pdf/mobi/cbz/cbr/cb7 的落点。
+             【2026-11-20 收口】自家 VIEW 认领已摘除——外部打开统一先进
+             唯一门（ExternalDispatchActivity），电子书由其分发按后缀显式转交本页
+             （application/zip 一口不再由本页认领：.zip 先按规则包内容判，
+             与旧双口并存时用户点哪张脸全凭运气的局面随收口消解）。
+             本页代码未动，显式意图到达时原分发照常工作。 -->
         <activity
             android:name=".localbook.LocalBookOpenActivity"
             android:documentLaunchMode="never"
             android:exported="true"
             android:theme="@style/Theme.XingChen.HkPage"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
-            android:screenOrientation="fullUser">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="application/epub+zip" />
-                <data android:mimeType="application/pdf" />
-                <data android:mimeType="application/x-mobipocket-ebook" />
-                <data android:mimeType="application/zip" />
-                <data android:mimeType="application/x-cbz" />
-                <data android:mimeType="application/x-cbr" />
-                <data android:mimeType="application/x-cb7" />
-                <data android:mimeType="application/x-zip-compressed" />
-            </intent-filter>
-        </activity>
+            android:screenOrientation="fullUser" />
         <activity
             android:name=".ui.activity.ReadingShelfActivity"
             android:theme="@style/Theme.XingChen.HkPage"
@@ -523,18 +617,11 @@
             android:exported="true"
             android:theme="@style/Theme.XingChen.LabPage"
             android:configChanges="screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="fullUser">
-            <!-- .lab 包文件打开方式：点开进安装确认（照 JSON 打开方式的落点） -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="file" />
-                <data android:scheme="content" />
-                <data android:host="*" />
-                <data android:mimeType="*/*" />
-                <data android:pathPattern=".*\\.lab" />
-            </intent-filter>
-        </activity>
+            android:screenOrientation="fullUser" />
+        <!-- 上一行 LabInstallActivity：【2026-11-20 收口】自家 .lab VIEW 认领
+             已摘除——外部 .lab 统一先进唯一门（ExternalDispatchActivity），由其分发以
+             startWithUri 显式转交本页（安装确认面原样）；应用内 LabAddMenu
+             等显式调用不受影响。 -->
 
         <service
             android:name=".ui.lab.LabKeepAlive"
@@ -592,17 +679,17 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout"
             android:screenOrientation="fullUser" />
 
-        <!-- .py/.js「打开方式」总门（ImportActivity）：外部点开脚本文件 → 静默登记进
-             插件管理并直接打开该源，成功零打扰、失败才提示。三份申报分工：
-             ① 按 MIME 接：文件管理器/TG 等按类型分发时命中（各家给脚本报的 MIME
-                不一，text/plain 是多数管理器对 .py/.js 的兜底报法，一并收）；
-             ② 按扩展名兜底：MIME 给成 octet-stream 等杂值、但路径带 .py/.js/.txt 时命中
-                （照 HkPageActivity/LabInstallActivity 先例，*/* 只与 pathPattern
-                组合出现、被扩展名钉死，不是裸 */* 全收）；txt 进门后走阅读
-                分发（书源/正文），见 ImportActivity 类头注；
-             ③ 分享路兜底：ACTION_SEND 带 EXTRA_STREAM，MIME 口径同 ①。
-             label 单独写「导入插件」，与 HomeActivity 的同名条目在系统名单里分得开。
-             documentLaunchMode=never 与其余外部门同口径：并回既有任务不另开卡。
+        <!-- 插件导入页（ImportActivity）：外部点开脚本文件 → 静默登记进
+             插件管理并直接打开该源，py 导入期间出进行中呈现（浅面毛玻璃
+             居中框）、其余成功零打扰、失败才提示；txt 走阅读
+             分发（书源/正文），见 ImportActivity 类头注。
+             【2026-11-20 收口】自家三份认领（脚本 MIME 口／后缀兜底口／
+             SEND 分享口）已全数摘除——外部脚本与文本统一先进
+             唯一门（ExternalDispatchActivity），由其分发显式转交本页：.py 直交、
+             .js 在海阔 intent#js# 无处理者时转交、.txt 在内容分发判明
+             非规则非直播后转交。本页 resolveUri 对 VIEW data 与 SEND
+             EXTRA_STREAM 的承接口径未动，显式意图到达时原样工作。
+             documentLaunchMode=never：并回既有任务不另开卡。
              主题必须用 Theme.XingChen.ImportGate（AppCompat 血统的透明样式）：
              本类是 AppCompatActivity，挂平台 Translucent 主题会在 onPostCreate
              抛 IllegalStateException（1.4.63 真机实证），不许改回平台主题。 -->
@@ -613,48 +700,7 @@
             android:exported="true"
             android:label="导入插件"
             android:screenOrientation="fullUser"
-            android:theme="@style/Theme.XingChen.ImportGate">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="text/x-python" />
-                <data android:mimeType="application/x-python" />
-                <data android:mimeType="text/javascript" />
-                <data android:mimeType="application/javascript" />
-                <data android:mimeType="application/x-javascript" />
-                <data android:mimeType="text/x-javascript" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:host="*" />
-                <data android:mimeType="*/*" />
-                <data android:pathPattern=".*\.py" />
-                <data android:pathPattern=".*\.PY" />
-                <data android:pathPattern=".*\.js" />
-                <data android:pathPattern=".*\.JS" />
-                <data android:pathPattern=".*\.txt" />
-                <data android:pathPattern=".*\.TXT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/x-python" />
-                <data android:mimeType="application/x-python" />
-                <data android:mimeType="text/javascript" />
-                <data android:mimeType="application/javascript" />
-                <data android:mimeType="application/x-javascript" />
-                <data android:mimeType="text/x-javascript" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Theme.XingChen.ImportGate" />
 
         <activity
             android:name=".ui.activity.HistoryActivity"
@@ -680,16 +726,14 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout"
             android:screenOrientation="fullUser" />
 
-        <!-- 外部本地媒体直达门（2026-10-27）：文件管理器/相册等外部应用点开
-             content/file 的音视频直接投到本页，不再先把 HomeActivity 的主任务
-             整个拉到前台。独立 taskAffinity 与主任务分家（外部播完退出即回来源
-             应用）；documentLaunchMode=never 防 NEW_DOCUMENT 投递另根文档卡；
-             excludeFromRecents 让这张外部播放卡不进最近任务列表。应用内起播全
-             走显式意图、不带任何任务标志，落点与任务归属不受影响。
-             http/https 的 video/* 不随迁：那条 filter 兼浏览器「用星辰打开」
-             的推送入口（HomeActivity.checkType→VideoActivity.push 解析链，
-             含 .m3u 直播清单走 loadLive），且处理挂在配置加载回调门后，
-             迁走会断推送链，仍留 HomeActivity。
+        <!-- 播放页。【2026-11-20 收口】自家 VIEW 认领（content/file 音视频）
+             已摘除——外部点开音视频统一先进唯一门（ExternalDispatchActivity），由其
+             分发按 HomeActivity.isLocalMediaIntent/dispatchLocalMedia 既有
+             口径以 startLocal 显式投到本页；落点、独立 taskAffinity（外部
+             播完退出即回来源应用）、documentLaunchMode=never、
+             excludeFromRecents 全部不变，变的只是认领登记的位置。
+             http/https 媒体与 .m3u 直播清单同样经唯一门分发（push 解析链
+             与 HomeActivity.checkType 旧链各归其位，见 HkPageActivity 分发注）。
              parentActivityName 保留不改：全仓无 NavUtils/TaskStackBuilder
              合成父栈的代码，返回一律 finish 回来源应用，不依赖父页声明。 -->
         <activity
@@ -702,19 +746,7 @@
             android:parentActivityName=".ui.activity.HomeActivity"
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.XingChen.tv.external">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-        </activity>
+            android:taskAffinity="com.XingChen.tv.external" />
 
         <receiver
             android:name=".receiver.ShortcutReceiver"

@@ -10,8 +10,9 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
         app:navigationIconTint="@android:color/white"
-        app:titleTextAppearance="@style/ToolbarTextAppearance" />
+        app:titleTextAppearance="@style/XcPageTitle" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -30,7 +31,9 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:overScrollMode="never"
+            android:background="@drawable/xc_col_divider_r"
             android:paddingStart="8dp"
+            android:paddingTop="4dp"
             android:paddingEnd="0dp"
             android:paddingBottom="8dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"

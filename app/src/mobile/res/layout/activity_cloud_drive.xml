@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 素白形态（B 稿 03）：顶栏亮面 xc_bar_face_top＋标题 XcPageTitle、面包屑/账号行平铺、
+     列表拆卡平铺、右下金钮（#E9A63B 圆角方形，代码侧按态落）。磨砂形态在 activity_cloud_drive_old.xml。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -18,8 +20,9 @@
                 android:id="@+id/toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:titleTextColor="#0C0E12"
-                app:contentInsetEnd="56dp" />
+                android:background="@drawable/xc_bar_face_top"
+                app:contentInsetEnd="56dp"
+                app:titleTextAppearance="@style/XcPageTitle" />
 
             <ImageButton
                 android:id="@+id/btn_search"
@@ -30,17 +33,17 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="搜索"
                 android:src="@drawable/ic_action_search"
-                android:tint="#0C0E12" />
+                android:tint="#191A1D" />
         </FrameLayout>
 
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:scrollbars="none"
-            android:paddingLeft="16dp"
-            android:paddingRight="16dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="8dp">
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="2dp">
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/breadcrumb"
@@ -54,10 +57,11 @@
             android:id="@+id/tv_drive_info"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingLeft="16dp"
-            android:paddingRight="16dp"
-            android:paddingBottom="6dp"
-            android:textColor="#1B2431"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="8dp"
+            android:textColor="#5F6267"
             android:textSize="12sp"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -72,8 +76,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
                 android:paddingBottom="96dp" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
     </androidx.appcompat.widget.LinearLayoutCompat>
@@ -85,7 +87,7 @@
         android:layout_gravity="end|bottom"
         android:layout_margin="16dp"
         android:contentDescription="更多"
-        app:backgroundTint="#B3FFFFFF"
+        app:backgroundTint="#E9A63B"
         app:srcCompat="@android:drawable/ic_input_add"
-        app:tint="#0C0E12" />
+        app:tint="#FFFFFF" />
 </FrameLayout>

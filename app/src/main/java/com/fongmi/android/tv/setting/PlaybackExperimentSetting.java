@@ -94,6 +94,8 @@ public final class PlaybackExperimentSetting {
         try {
             values = Prefers.getPrefers().getAll();
         } catch (Throwable ignored) {
+            // 可忽略：读档失败按「无实验档」处理，resolve 对空表回默认实验态
+            // （安全默认），底层 prefs 未被改写，无数据丢失。
             values = Map.of();
         }
         return PlaybackExperimentPolicy.resolve(

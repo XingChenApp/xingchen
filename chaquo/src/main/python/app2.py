@@ -9,24 +9,25 @@ from runtime.loader import Runtime, SourceNotFoundError, cleanup_failure, raise_
 from runtime.net import JsAdapter, LocalAdapter, NetAdapter
 
 
-_bundled_base = None
-
-
-def _bundled_base_bytes():
-    # 新基类内置件：咱家 base/spider.py 是老基类（老路原样保留），新基类以
-    # runtime/base_spider.py 随桥内置，创建运行时时 seed 进该运行时的文件表，
-    # 以 base.spider 之名供蜘蛛模块 import 与子类校验——与上游单基类形态等价。
-    global _bundled_base
-    if _bundled_base is None:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runtime", "base_spider.py")
-        with open(path, "rb") as stream:
-            _bundled_base = stream.read()
-    return _bundled_base
+# 新基类在隔离运行时内的别名模块（seed 载荷）：新基类本体是
+# runtime.base_spider，与 runtime.net / runtime.dialog 一样走正常 import
+# （打包形态是 app.imy 里的 .pyc，AssetFinder 可正常导入）。它在运行时内
+# 必须占用的名字是 base.spider——这个名字在进程级被老路 base/spider.py
+# （老基类）占着、直引必错位，所以 seed 进运行时文件表的只是一份别名：
+# 运行时内 from base.spider import Spider 命中别名，别名再经正常 import
+# 拿到新基类本体，运行时内外是同一个类对象（与老路单基类进程级共享、
+# 上游单基类同形态；子类与实例仍逐运行时独立）。
+# 旧实现用 open() 读同级 runtime/base_spider.py 的源码字节在设备上必然
+# 失败：Chaquopy 只把源码编成 .pyc 打进 app.imy，__file__ 的
+# files/chaquopy/AssetFinder/ 前缀是虚拟路径、磁盘上没有这个 .py 文件
+# （161 真机实证 FileNotFoundError …/AssetFinder/app/runtime/base_spider.py，
+# 桌面回放同错）。
+_BUNDLED_BASE_SEED = b'from runtime.base_spider import Spider\n\n__all__ = ["Spider"]\n'
 
 
 def spider(cache, api, site_key="", net=None):
     runtime = Runtime(cache, api, site_key, lambda url: read_source(url, net, inline=url == api))
-    runtime.seed("base/spider.py", _bundled_base_bytes())
+    runtime.seed("base/spider.py", _BUNDLED_BASE_SEED)
     return runtime.create()
 
 

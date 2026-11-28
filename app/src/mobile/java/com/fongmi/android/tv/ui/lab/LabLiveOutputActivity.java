@@ -101,28 +101,34 @@ public class LabLiveOutputActivity extends AppCompatActivity {
     private void buildUi(String title) {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         
         nav.setPadding(dp(18), dp(14) + LabSkin.statusBarHeight(this), dp(18), dp(6));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(14), dp(18), dp(6));
+            LabSkin.barTop(nav);
+        }
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextSize(20);
         t.setTextColor(LabSkin.TEXT_MAIN);
         t.getPaint().setFakeBoldText(true);
+        LabSkin.titleStyle(t);
         nav.addView(t);
         root.addView(nav);
 
         output = new TextView(this);
-        output.setTextSize(13);
+        output.setTextSize(LabSkin.subai() ? 11.5f : 13);
         output.setTextColor(LabSkin.TEXT_BODY);
         output.setMovementMethod(new ScrollingMovementMethod());
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(LabSkin.cardBackground(this, false));
+        card.setBackground(LabSkin.subai() ? LabSkin.termSubai(this) : LabSkin.cardBackground(this, false));
         card.setPadding(dp(14), dp(14), dp(14), dp(14));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);

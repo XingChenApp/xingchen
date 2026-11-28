@@ -90,6 +90,7 @@ public class VodAdapter extends BaseDiffAdapter<Vod, BaseVodHolder> {
                 }
             }
         } catch (Exception ignored) {
+            // 静默可忽略：高频回调内单次失败只影响本次绘制/条目，下一帧或下一次回调自愈，加日志会刷屏（批G处置）
         }
     }
 
@@ -102,7 +103,13 @@ public class VodAdapter extends BaseDiffAdapter<Vod, BaseVodHolder> {
     @Override
     public BaseVodHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         return switch (viewType) {
-            case ViewType.LIST -> new VodListHolder(AdapterVodListBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);
+            // LIST 行两套主题分开（B3，照 HistoryAdapter 先例）：素白＝现行 adapter_vod_list
+            // （B 稿 13 平铺列表式：横图 74×52＋墨字＋尾箭头）；磨砂＝adapter_vod_list_old
+            // （改前卡面逐字＋chevron GONE 占位）。id/类型全等、同一 binding 通用；
+            // RECT/OVAL 两支一字未动。
+            case ViewType.LIST -> new VodListHolder(com.xingchen.tv.theme.SkinSwap.isSubai()
+                    ? AdapterVodListBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)
+                    : AdapterVodListBinding.bind(LayoutInflater.from(parent.getContext()).inflate(com.fongmi.android.tv.R.layout.adapter_vod_list_old, parent, false)), listener);
             case ViewType.OVAL -> new VodOvalHolder(AdapterVodOvalBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
             default -> new VodRectHolder(AdapterVodRectBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
         };

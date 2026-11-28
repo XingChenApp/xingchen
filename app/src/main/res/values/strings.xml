@@ -2,6 +2,7 @@
 
     <!-- App -->
     <string name="app_name">星辰</string>
+    <string name="widget_music_name">星辰音乐</string>
 
     <!-- Live -->
     <string name="live_pass">Pass</string>
@@ -1093,6 +1094,11 @@
     <string name="error_play_tvbus">Error code: <xliff:g name="name">%s</xliff:g></string>
     <string name="error_detail">No play data</string>
     <string name="error_empty">Nothing here 👀</string>
+    <string name="empty_sub_history">You haven\'t watched anything yet</string>
+    <string name="empty_sub_keep">Nothing saved yet</string>
+    <string name="empty_sub_file">No files here yet</string>
+    <string name="empty_sub_search">No results found</string>
+    <string name="empty_sub_type">Nothing here for now</string>
 
     <!-- Update -->
     <string name="update_version">New version <xliff:g name="name">%s</xliff:g></string>

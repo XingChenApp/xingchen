@@ -102,13 +102,14 @@ public final class CoverColor {
             if (sat < 0.06f) continue;
             saturatedPop += weight;
             // 桶分累加：人口 × min(0.53×min(S,0.6)＋0.68, 1.0) × 目标盒因子
-            // （盒内：色相 12–58°、S∈[0.1,0.58]、L∈[0.16,0.84] → 1.0，否则 0.78）
+            // （盒内：色相 12–58°、S∈[0.1,0.58]、L∈[0.16,0.84] → 0.78，出界 → 1.0；
+            // 2026-11-20 全面复查订正：旧落码两值对调，照订正后账改回）
             double weightPer = Math.min(0.53d * Math.min(sat, 0.6f) + 0.68d, 1.0d);
             boolean inBox = hue >= 12f && hue <= 58f
                     && sat >= 0.1f && sat <= 0.58f
                     && light >= 0.16f && light <= 0.84f;
             int hb = hueBucketIndex(hue);
-            bucketScore[hb] += weight * weightPer * (inBox ? 1.0d : 0.78d);
+            bucketScore[hb] += weight * weightPer * (inBox ? 0.78d : 1.0d);
             // 桶内胜出：人口 ×(0.88＋0.12S) × 明度因子（[0.22,0.78]→1.0、[0.12,0.88]→0.82、其余 0.55）
             double lightFactor = (light >= 0.22f && light <= 0.78f) ? 1.0d
                     : (light >= 0.12f && light <= 0.88f) ? 0.82d : 0.55d;
@@ -420,6 +421,217 @@ public final class CoverColor {
         else hsv[1] = clampFloat(hsv[1] * 1.05f + 0.02f, 0.16f, 0.8f);
         hsv[2] = clampFloat(hsv[2], 0.38f, 0.72f);
         return Color.HSVToColor(Color.alpha(color), hsv);
+    }
+
+    // ================= wk1 链（CoverExtractedColors：ambient／statusBar／topIsLight） =================
+    // 出处：瓜子深挖账 E17（2026-11-20 订正后）。取色与显示图解耦：链入口是独立
+    // 128×128 采样图（CAM c()：hk3.d(128,128)、禁硬件位图）；64×64 只是显示图规格。
+    // 取色全程串行（o87 全局互斥＝COLOR_LOCK），缓存三层 256／256／128（n() 同步读）。
+
+    /** o87 共用锁：一切取色计算串行（与瓜子同口径，防并发量化器互踩）。 */
+    public static final Object COLOR_LOCK = new Object();
+
+    private static final android.util.LruCache<String, Integer> CACHE_BASE =
+            new android.util.LruCache<>(256);
+    private static final android.util.LruCache<String, Integer> CACHE_STATUS =
+            new android.util.LruCache<>(256);
+    /** 第三层（128）：打包 topIsLight（bit0）与偏亮链（bit1）两旗。 */
+    private static final android.util.LruCache<String, Integer> CACHE_FLAGS =
+            new android.util.LruCache<>(128);
+
+    /** wk1 三分量产物（a＝外壳底色、b＝状态栏采样色、z＝顶部亮度旗）＋偏亮链旗。 */
+    public static final class Wk1 {
+        public final int baseColor;
+        public final int statusBarColor;
+        public final boolean topIsLight;
+        public final boolean bright;
+
+        Wk1(int baseColor, int statusBarColor, boolean topIsLight, boolean bright) {
+            this.baseColor = baseColor;
+            this.statusBarColor = statusBarColor;
+            this.topIsLight = topIsLight;
+            this.bright = bright;
+        }
+    }
+
+    /** 链入口采样：独立 128×128（调用方负责回收返回值；入参不回收）。 */
+    public static Bitmap sampleForChain(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled() || bmp.getWidth() < 1 || bmp.getHeight() < 1) return null;
+        try {
+            return Bitmap.createScaledBitmap(bmp, 128, 128, true);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * wk1 全链（同步、后台线程调用）：先 n() 同步读三层缓存，全中直接回；
+     * 缺项在 o87 锁内计算并回填。statusBar 回落三元极性为账内残量
+     * （jadx 渲染、未 smali 复核）：条带无候选时回落 ambient 挑色，交付账标明。
+     */
+    public static Wk1 computeWk1(Bitmap sample128, String cacheKey) {
+        if (cacheKey != null) {
+            Integer a = CACHE_BASE.get(cacheKey);
+            Integer b = CACHE_STATUS.get(cacheKey);
+            Integer f = CACHE_FLAGS.get(cacheKey);
+            if (a != null && b != null && f != null) {
+                return new Wk1(a, b, (f & 1) != 0, (f & 2) != 0);
+            }
+        }
+        synchronized (COLOR_LOCK) {
+            int base = shellBaseColor(sample128);
+            int status = statusBarColor(sample128, base);
+            boolean topLight = topIsLight(sample128);
+            boolean bright = brightBySmallSample(sample128);
+            if (cacheKey != null) {
+                CACHE_BASE.put(cacheKey, base);
+                CACHE_STATUS.put(cacheKey, status);
+                CACHE_FLAGS.put(cacheKey, (topLight ? 1 : 0) | (bright ? 2 : 0));
+            }
+            return new Wk1(base, status, topLight, bright);
+        }
+    }
+
+    /**
+     * f() 状态栏采样色：顶部 28% 条量化（16 色、过滤器已清——增补账 B21
+     * 订正，旧 24 系误记）后按 dominant ?? VIBRANT ?? MUTED ?? 人口最大
+     * 取（收尾批 B21 追完落齐：p48 六档定值＋iq5.a() 打分层逐式移植、
+     * 人口项浮点除经 smali 定谳；低饱和档定名＝MUTED）。注：dominant
+     * 非空时链在首档收敛，中间两档只在色板为空时被走到（原包同形，
+     * 照原链落、不删档）；条带无候选回落 ambient 挑色（极性残量见
+     * computeWk1 注）。
+     */
+    public static int statusBarColor(Bitmap bmp, int ambientFallback) {
+        if (bmp == null || bmp.isRecycled() || bmp.getWidth() < 1 || bmp.getHeight() < 1) {
+            return ambientFallback;
+        }
+        // 条高（CoverAmbientKt.f 原式）：(int)(高×0.28) 钳 [1, 高]
+        int stripH = Math.max(1, Math.min(bmp.getHeight(), (int) (bmp.getHeight() * 0.28f)));
+        GzQuantizer.Result res = GzQuantizer.quantize(
+                bmp, 16, new Rect(0, 0, bmp.getWidth(), stripH));
+        if (res.dominant != null) return res.dominant.rgb;
+        // 回落链中间两档（B21 收尾批追完，CoverAmbientKt.f＋iq5.a() 打分层
+        // ＋p48 定值，smali 复核人口项为浮点除）：dominant 空（色板空）时
+        // 原包依次取 VIBRANT 档、MUTED 档、人口最大者——色板空时三者同空、
+        // f() 回 null，本方法终点回 ambientFallback（wk1 装配口径不变）。
+        // 六档按原序全算（前档占用色不得被后档复用，SparseBooleanArray 记账），
+        // 只取 e（VIBRANT）/h（MUTED）两档进链，与原包读图同式。
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        GzQuantizer.Swatch vibrant = null;
+        GzQuantizer.Swatch muted = null;
+        for (int t = 0; t < GZ_TARGET_SAT.length; t++) {
+            GzQuantizer.Swatch pick = gzTargetPick(res, t, used);
+            if (t == 1) vibrant = pick;
+            if (t == 4) muted = pick;
+        }
+        if (vibrant != null) return vibrant.rgb;
+        if (muted != null) return muted.rgb;
+        GzQuantizer.Swatch maxPop = null;
+        for (GzQuantizer.Swatch s : res.swatches) {
+            if (maxPop == null || s.population > maxPop.population) maxPop = s;
+        }
+        if (maxPop != null) return maxPop.rgb;
+        return ambientFallback;
+    }
+
+    /** Palette Target 六档定值（p48 静态块逐值；a＝饱和 [min,目标,max]、
+     * b＝明度 [min,目标,max]，序＝d/e/f/g/h/i＝LIGHT_VIBRANT／VIBRANT／
+     * DARK_VIBRANT／LIGHT_MUTED／MUTED／DARK_MUTED）。 */
+    private static final float[][] GZ_TARGET_SAT = {
+            {0.35f, 1.0f, 1.0f},
+            {0.35f, 1.0f, 1.0f},
+            {0.35f, 1.0f, 1.0f},
+            {0.0f, 0.3f, 0.4f},
+            {0.0f, 0.3f, 0.4f},
+            {0.0f, 0.3f, 0.4f},
+    };
+    private static final float[][] GZ_TARGET_LIGHT = {
+            {0.55f, 0.74f, 1.0f},
+            {0.3f, 0.5f, 0.7f},
+            {0.0f, 0.26f, 0.45f},
+            {0.55f, 0.74f, 1.0f},
+            {0.3f, 0.5f, 0.7f},
+            {0.0f, 0.26f, 0.45f},
+    };
+
+    /** 单档选色（iq5.a() 打分层逐式移植）：饱和／明度出 [min,max] 区间或
+     * 已被前档占用（used 按 rgb 记）跳过；分＝0.24×(1−|S−目标S|)
+     * ＋0.52×(1−|L−目标L|)＋0.24×(人口／主导人口)（权重原值 {0.24,0.52,0.24}
+     * 归一后不变；人口项浮点除，smali 定谳）；严格大于才换、平局取先；
+     * 选中者记入 used，无合格者回 null。 */
+    private static GzQuantizer.Swatch gzTargetPick(GzQuantizer.Result res, int target,
+                                                   java.util.Set<Integer> used) {
+        float[] sat = GZ_TARGET_SAT[target];
+        float[] light = GZ_TARGET_LIGHT[target];
+        int domPop = res.dominant != null ? res.dominant.population : 1;
+        GzQuantizer.Swatch best = null;
+        float bestScore = 0f;
+        for (GzQuantizer.Swatch s : res.swatches) {
+            float[] hsl = s.hsl();
+            if (hsl[1] < sat[0] || hsl[1] > sat[2]) continue;
+            if (hsl[2] < light[0] || hsl[2] > light[2]) continue;
+            if (used.contains(s.rgb)) continue;
+            float score = (1f - Math.abs(hsl[1] - sat[1])) * 0.24f
+                    + (1f - Math.abs(hsl[2] - light[1])) * 0.52f
+                    + (s.population / (float) domPop) * 0.24f;
+            if (best == null || score > bestScore) {
+                best = s;
+                bestScore = score;
+            }
+        }
+        if (best != null) used.add(best.rgb);
+        return best;
+    }
+
+    /**
+     * topIsLight（mk1 内亲算，smali 定谳）：顶部 26% 条——条高＝封面高×0.26
+     * 钳 [1, 高]、采样步距 宽/40 × 条高/12、亮度＝0.2126R＋0.7152G＋0.0722B
+     * 取均值，均值 ≥0.55 为真。
+     */
+    public static boolean topIsLight(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled() || bmp.getWidth() < 1 || bmp.getHeight() < 1) return false;
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        int stripH = Math.max(1, Math.min(h, Math.round(h * 0.26f)));
+        int stepX = Math.max(1, w / 40);
+        int stepY = Math.max(1, stripH / 12);
+        int[] row = new int[w];
+        double sum = 0;
+        int count = 0;
+        for (int y = 0; y < stripH; y += stepY) {
+            bmp.getPixels(row, 0, w, 0, y, w, 1);
+            for (int x = 0; x < w; x += stepX) {
+                int p = row[x];
+                sum += 0.2126d * Color.red(p) / 255d
+                        + 0.7152d * Color.green(p) / 255d
+                        + 0.0722d * Color.blue(p) / 255d;
+                count++;
+            }
+        }
+        return count > 0 && (sum / count) >= 0.55d;
+    }
+
+    /** cache-c 偏亮链：8×8 缩图、Σ亮度（0–255 制）／16320 > 0.45 为偏亮。 */
+    public static boolean brightBySmallSample(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled() || bmp.getWidth() < 1 || bmp.getHeight() < 1) return false;
+        Bitmap small;
+        try {
+            small = Bitmap.createScaledBitmap(bmp, 8, 8, true);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        if (small == null) return false;
+        try {
+            int[] px = new int[64];
+            small.getPixels(px, 0, 8, 0, 0, 8, 8);
+            double sum = 0;
+            for (int p : px) {
+                sum += 0.2126d * Color.red(p) + 0.7152d * Color.green(p) + 0.0722d * Color.blue(p);
+            }
+            return (sum / 16320d) > 0.45d;
+        } finally {
+            if (small != bmp) small.recycle();
+        }
     }
 
     private static float clampFloat(float value, float min, float max) {

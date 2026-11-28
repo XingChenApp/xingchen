@@ -1,36 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 按源定向页：赛博朋克深色风格（深色底 + 霓虹描边卡片）。
-     文字一律高对比亮色：标题 #FFFFFF 粗体、正文 #D7DEE8，不许发灰发暗 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 源策略页·素白（B 稿 17）：顶栏亮面 xc_bar_face_top 盖状态栏区（配套在
+     SourcePolicyActivity：rootTopToBar＋barEatsStatusArea，仅素白支）；标题「按源定向」
+     @style/XcPageTitle（协调裁定）；页内无返回箭头；页面底 SkinSwap.pageBackground
+     （xc_home_page_bg）；六签 .ptabs（稿本节内联：左右距 14、签字 13sp（复查批订正，原落 12sp）；容器
+     xc_policy_tabs_subai 圆角 999＋内垫 3、选中白面 xc_policy_tab_on_subai＋墨字 800、
+     未选 #5F6267，选中态由 SourcePolicyActivity.styleTab 素白支落）；组题 .group-t
+     12sp/600/#8B8E94/字距 .12；名单行在代码自建（addRow 素白支：平铺发丝线行＋
+     源名 15.5sp/600/#191A1D＋稿 .switch 开关），非素白支保持现行 xc_cyber_card 挂法。
+     磨砂/现行＝activity_source_policy_old.xml（改前逐字存），两布局 id/类型全等。 -->
+<androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:fillViewport="true"
-    android:background="#0B0E14">
+    android:orientation="vertical">
 
-    <LinearLayout
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="24dp">
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
+        app:title="按源定向"
+        app:titleTextAppearance="@style/XcPageTitle" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:text="按源定向"
-            android:textColor="#FFD700"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="14dp"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/xc_policy_tabs_subai"
+                android:orientation="horizontal"
+                android:padding="3dp">
 
             <TextView
                 android:id="@+id/tab_py"
@@ -38,184 +52,191 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
                 android:text="PY"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tab_js"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="8dp"
+                android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
                 android:text="JS"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tab_html"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="8dp"
+                android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
                 android:text="HTML"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tab_vod"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="8dp"
+                android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
                 android:text="点播"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tab_hk"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="8dp"
+                android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
                 android:text="海阔"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tab_book"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="8dp"
+                android:layout_height="wrap_content" android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
+                android:paddingTop="7dp"
+                android:paddingBottom="7dp"
                 android:text="书源"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
-        </LinearLayout>
+            </LinearLayout>
 
         <TextView
             android:id="@+id/tv_title_py"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.12"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
             android:text="PY 源"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
+            android:textColor="#8B8E94"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/group_py"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
             android:orientation="vertical" />
 
         <TextView
             android:id="@+id/tv_title_js"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.12"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
             android:text="JS 源"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
+            android:textColor="#8B8E94"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/group_js"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
             android:orientation="vertical" />
 
         <TextView
             android:id="@+id/tv_title_html"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.12"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
             android:text="HTML 源"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
+            android:textColor="#8B8E94"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/group_html"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
             android:orientation="vertical" />
 
         <TextView
             android:id="@+id/tv_title_vod"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.12"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
             android:text="点播源"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
+            android:textColor="#8B8E94"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/group_vod"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
             android:orientation="vertical" />
 
         <TextView
             android:id="@+id/tv_title_hk"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.12"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
             android:text="海阔规则"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
+            android:textColor="#8B8E94"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/group_hk"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
             android:orientation="vertical" />
 
         <TextView
             android:id="@+id/tv_title_book"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"
+            android:letterSpacing="0.12"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
             android:text="书源（小说/漫画/听书）"
-            android:textColor="#29B6F6"
-            android:textSize="16sp"
+            android:textColor="#8B8E94"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/group_book"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
             android:orientation="vertical" />
 
         <TextView
@@ -223,11 +244,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingTop="48dp"
+            android:paddingEnd="32dp"
             android:text="没有可配置的来源"
-            android:textColor="#D7DEE8"
+            android:textColor="#5F6267"
             android:textSize="14sp"
-            android:padding="16dp"
             android:visibility="gone" />
 
-    </LinearLayout>
-</ScrollView>
+        </LinearLayout>
+    </ScrollView>
+</androidx.appcompat.widget.LinearLayoutCompat>

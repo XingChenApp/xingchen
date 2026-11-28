@@ -362,6 +362,8 @@ public class DanmakuSetting {
             String scheme = uri.getScheme();
             return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && !TextUtils.isEmpty(uri.getHost());
         } catch (Throwable e) {
+            // 可忽略：本函数就是 URL 合法性探针，解析异常即「不合法」，return false
+            // 就是处理结果，无状态可丢。
             return false;
         }
     }

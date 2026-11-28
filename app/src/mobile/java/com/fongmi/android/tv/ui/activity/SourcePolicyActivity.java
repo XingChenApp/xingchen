@@ -43,19 +43,40 @@ public class SourcePolicyActivity extends BaseActivity {
         activity.startActivity(new Intent(activity, SourcePolicyActivity.class));
     }
 
-    // 线路政策页底 #0B0E14 深色，白色图标（BaseActivity 默认已改深色图标，这里盖回）。
+    // 现行支底 #0B0E14 深色用白色图标（原形不变）；素白底浅、用深色图标（BaseActivity 默认口径）。
     @Override
     protected boolean useDarkSystemIcons() {
-        return false;
+        return com.xingchen.tv.theme.SkinSwap.isSubai();
     }
 
     protected ViewBinding getBinding() {
-        binding = ActivitySourcePolicyBinding.inflate(getLayoutInflater());
+        // 两套主题彻底分开（双布局，照 HistoryActivity 模板）：素白＝现行 activity_source_policy
+        // （顶栏亮面＋六签胶囊＋平铺名单）；磨砂/现行＝activity_source_policy_old（赛博朋克自有皮
+        // 改前逐字存＋toolbar GONE 占位）。两布局 id/类型逐个全等，同一 binding 通用。
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivitySourcePolicyBinding.inflate(getLayoutInflater()) : ActivitySourcePolicyBinding.bind(getLayoutInflater().inflate(R.layout.activity_source_policy_old, null, false));
         return binding;
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／现行清底）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySkin();
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        applySkin();
+        // 顶栏配套只限素白（照 HistoryActivity）：根顶垫摘掉、顶栏亮面吃状态栏区；现行支无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
         binding.tabPy.setOnClickListener(v -> {
             currentTab = SourceProxyPolicy.KIND_PY;
             applyTab();
@@ -151,6 +172,13 @@ public class SourcePolicyActivity extends BaseActivity {
     }
 
     private void styleTab(TextView tab, boolean selected) {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白照稿 .ptabs：选中＝白面＋墨字 800、未选＝无面＋#5F6267 600（字重以 Typeface 落）。
+            tab.setBackgroundResource(selected ? R.drawable.xc_policy_tab_on_subai : 0);
+            tab.setTextColor(selected ? 0xFF191A1D : 0xFF5F6267);
+            tab.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            return;
+        }
         float d = getResources().getDisplayMetrics().density;
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setCornerRadius(10 * d);
@@ -254,6 +282,7 @@ public class SourcePolicyActivity extends BaseActivity {
                         name = src.bookSourceName;
                     }
                 } catch (Throwable ignored) {
+                    android.util.Log.e("SourcePolicyActivity", "SourcePolicyActivity.fillBook failed", ignored);
                 }
                 if (key == null || key.isEmpty()) continue;
                 if (name == null || name.isEmpty()) name = key;
@@ -271,35 +300,62 @@ public class SourcePolicyActivity extends BaseActivity {
                     com.fongmi.android.tv.legado.LegadoStore.parse(e.json);
             return src == null ? "" : src.bookSourceUrl;
         } catch (Throwable ignored) {
+            // 静默可忽略：单条书源 JSON 解析失败回空 key，该条不入策略列表、无数据写入（批G处置）
+
             return "";
         }
     }
 
     private void addRow(LinearLayout group, String label, String kind, String id) {
         float d = getResources().getDisplayMetrics().density;
+        boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight((int) (56 * d));
-        row.setBackgroundResource(R.drawable.xc_cyber_card);
-        int pad = (int) (12 * d);
-        row.setPadding(pad, pad, pad, pad);
+        if (subai) {
+            // 素白支（B 稿 17 .srow）：平铺无卡、底发丝线、padding 13/20、无行距。
+            row.setBackgroundResource(R.drawable.xc_row_hairline_b);
+            row.setPadding((int) (20 * d), (int) (13 * d), (int) (20 * d), (int) (13 * d));
+        } else {
+            // 现行支原形一字不动：xc_cyber_card 卡行＋12dp 内垫＋8dp 行距。
+            row.setMinimumHeight((int) (56 * d));
+            row.setBackgroundResource(R.drawable.xc_cyber_card);
+            int pad = (int) (12 * d);
+            row.setPadding(pad, pad, pad, pad);
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = (int) (8 * d);
+        if (!subai) lp.bottomMargin = (int) (8 * d);
         row.setLayoutParams(lp);
 
         TextView tv = new TextView(this);
         tv.setText(label);
-        tv.setTextColor(0xFFFFFFFF);
-        tv.setTextSize(15);
+        if (subai) {
+            // 素白行题照稿 .sl：15.5sp/600/#191A1D。
+            tv.setTextColor(0xFF191A1D);
+            tv.setTextSize(15.5f);
+            tv.setTypeface(null, android.graphics.Typeface.BOLD);
+        } else {
+            tv.setTextColor(0xFFFFFFFF);
+            tv.setTextSize(15);
+        }
         tv.setSingleLine(true);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tv.setLayoutParams(tlp);
 
         Switch sw = new Switch(this);
-        sw.setThumbResource(R.drawable.xc_switch_thumb);
+        if (subai) {
+            // 素白开关照稿 .switch（47×28、金轨 xc_ui_switch_track／白钮 xc_ui_switch_thumb）。
+            sw.setShowText(false);
+            sw.setSwitchMinWidth((int) (47 * d));
+            sw.setThumbResource(R.drawable.xc_ui_switch_thumb);
+            sw.setTrackResource(R.drawable.xc_ui_switch_track);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams((int) (47 * d), (int) (28 * d));
+            sw.setLayoutParams(slp);
+        } else {
+            sw.setThumbResource(R.drawable.xc_switch_thumb);
+        }
         sw.setChecked(SourceProxyPolicy.isEnabled(this, kind, id));
         sw.setOnCheckedChangeListener((btn, checked) -> SourceProxyPolicy.setEnabled(this, kind, id, checked));
 

@@ -14,6 +14,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.databinding.AdapterChannelBinding;
 import com.fongmi.android.tv.setting.LiveSetting;
+import com.xingchen.tv.theme.SkinSwap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -208,7 +209,9 @@ public class ChannelAdapter extends RecyclerView.Adapter<ChannelAdapter.ViewHold
     @NonNull
     @Override
     public ChannelAdapter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterChannelBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题分离（W4）：素白＝现行布局；磨砂＝b2fbac5e5 老布局 adapter_channel_old（id／类型全等核过）。
+        if (SkinSwap.isSubai()) return new ViewHolder(AdapterChannelBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(AdapterChannelBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_channel_old, parent, false)));
     }
 
     @Override
@@ -219,6 +222,7 @@ public class ChannelAdapter extends RecyclerView.Adapter<ChannelAdapter.ViewHold
         holder.binding.number.setText(item.getNumber());
         setListStyle(holder);
         holder.binding.getRoot().setSelected(item.isSelected());
+        holder.binding.name.setTypeface(item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.getRoot().setOnClickListener(view -> listener.onItemClick(item));
         holder.binding.getRoot().setOnLongClickListener(view -> listener.onLongClick(item));
     }
@@ -229,14 +233,21 @@ public class ChannelAdapter extends RecyclerView.Adapter<ChannelAdapter.ViewHold
             super.onBindViewHolder(holder, position, payloads);
         } else {
             holder.binding.getRoot().setSelected(mItems.get(visibleStart + position).isSelected());
+            holder.binding.name.setTypeface(mItems.get(visibleStart + position).isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         }
     }
 
     private void setListStyle(ViewHolder holder) {
-        boolean classic = LiveSetting.isListStyleClassic();
-        holder.binding.getRoot().setBackgroundResource(classic ? R.drawable.shape_live_classic : R.drawable.shape_live);
-        holder.binding.name.setTextColor(ContextCompat.getColorStateList(holder.binding.name.getContext(), classic ? R.color.selector_live_text_classic : R.color.selector_live_text));
-        holder.binding.number.setTextColor(ContextCompat.getColorStateList(holder.binding.number.getContext(), classic ? R.color.selector_live_text_classic : R.color.selector_live_text));
+        if (!SkinSwap.isSubai()) {
+            // 磨砂（C-01 恢复）：照 b2fbac5e5 基线——列表样式两档真实生效。
+            boolean classic = LiveSetting.isListStyleClassic();
+            holder.binding.getRoot().setBackgroundResource(classic ? R.drawable.shape_live_classic : R.drawable.shape_live);
+            holder.binding.name.setTextColor(ContextCompat.getColorStateList(holder.binding.name.getContext(), classic ? R.color.selector_live_text_classic : R.color.selector_live_text));
+            holder.binding.number.setTextColor(ContextCompat.getColorStateList(holder.binding.number.getContext(), classic ? R.color.selector_live_text_classic : R.color.selector_live_text));
+            return;
+        }
+        // 新样子口径（统一落码）：classic/glass 两档合一，根背景统一新 selector xc_live_chan_bg；name/number 字色改由布局定值（name 恒 ink、number 恒 ink3），此处不再覆盖。
+        holder.binding.getRoot().setBackgroundResource(R.drawable.xc_live_chan_bg);
     }
 
     @Override

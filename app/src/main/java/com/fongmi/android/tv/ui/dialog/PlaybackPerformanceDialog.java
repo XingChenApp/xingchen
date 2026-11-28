@@ -81,8 +81,10 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (ResUtil.isLand(requireContext()) ? 0.58f : 0.92f));
+        // 宽写死 331dp（C1 钉死批：原公式 屏宽×(横0.58/竖0.92)，360dp 竖屏 =331.2→331；高 WRAP 登记）
+        params.width = ResUtil.dp2px(331);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        params.gravity = Gravity.CENTER; // 居中显式落定（第六轮修复件 4：原靠窗缺省居中、无明写；尺寸形态不动）
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.setAttributes(params);
@@ -93,6 +95,8 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.shape_shell_proxy_dialog);
+        // 素白面（W5 项18）：自组装浅面板在素白换 xc_dlg_frame_subai；磨砂空转、原面板不动。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
         root.setPadding(dp(22), dp(22), dp(22), dp(18));
 
         LinearLayout titleBar = new LinearLayout(requireContext());
@@ -144,6 +148,8 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.shape_shell_proxy_dialog);
+        // 素白面（W5 项18）：自组装浅面板在素白换 xc_dlg_frame_subai；磨砂空转、原面板不动。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(root);
         root.setPadding(dp(22), dp(20), dp(22), dp(18));
 
         LinearLayout titleBar = new LinearLayout(requireContext());
@@ -216,8 +222,10 @@ public final class PlaybackPerformanceDialog extends DialogFragment {
         Window window = dialog.getWindow();
         if (window == null) return;
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth(requireContext()) * (ResUtil.isLand(requireContext()) ? 0.66f : 0.94f));
+        // 宽写死 338dp（C1 钉死批，帮助框：原公式 屏宽×(横0.66/竖0.94)，360dp 竖屏 =338.4→338；高 WRAP 登记）
+        params.width = ResUtil.dp2px(338);
         params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        params.gravity = Gravity.CENTER; // 居中显式落定（第六轮修复件 4：原靠窗缺省居中、无明写；尺寸形态不动）
         params.dimAmount = 0.6f;
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

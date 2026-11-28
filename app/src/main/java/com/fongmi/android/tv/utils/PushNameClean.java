@@ -69,6 +69,7 @@ if (seg.isEmpty()) return null;
 try {
 seg = java.net.URLDecoder.decode(seg, "UTF-8");
 } catch (Exception ignored) {
+    // 静默可忽略：名称段 URL 解码失败即用未解码原段继续清洗，结果仍经其后规则过滤
 }
 seg = EXT.matcher(seg).replaceFirst("").trim();
 if (seg.isEmpty()) return null;

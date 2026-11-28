@@ -97,6 +97,7 @@ import com.fongmi.android.tv.utils.PiP;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Traffic;
 import com.fongmi.android.tv.utils.Util;
+import com.xingchen.tv.theme.SkinSwap;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -197,7 +198,11 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
 
     @Override
     protected ViewBinding getBinding() {
-        return mBinding = ActivityLiveBinding.inflate(getLayoutInflater());
+        // 两套主题分离（W4）：素白＝现行新布局；磨砂＝b2fbac5e5 老布局 activity_live_old
+        // （layout/ 与 layout-land/ 各一份，inflate 按当前方向自动选）。老布局与现行
+        // binding 的 id／类型逐项核过全等，无占位件；老布局零 xc_live_* 引用。
+        if (SkinSwap.isSubai()) return mBinding = ActivityLiveBinding.inflate(getLayoutInflater());
+        return mBinding = ActivityLiveBinding.bind(getLayoutInflater().inflate(R.layout.activity_live_old, null, false));
     }
 
     // LiveControlDialog 系统重建后实例字段（parent）丢失时，从宿主重新取当前 binding。
@@ -273,6 +278,11 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         super.initView(savedInstanceState);
         mKeyDown = CustomKeyDown.create(this, mBinding.exo);
         captureLiveListBasePadding();
+        // 顶栏亮面盖住状态栏区只限素白（稿通则，同 KeepActivity 口径）：亮面条
+        // top_bar 吃掉顶部占用、面随之铺满状态栏那截；横屏布局无此条（全屏
+        // 沉浸、系统栏隐藏），空判跳过。磨砂无顶栏面、状态栏压视频是老样子
+        // 本形，不吃占用（他 2026-11-23 10:08 亲裁：只撤磨砂侧）。
+        if (SkinSwap.isSubai() && mBinding.topBar != null) SkinSwap.barEatsStatusArea(mBinding.topBar);
         setupWindowInsets();
         updateControlInsets();
         updateLiveMenuInsets();
@@ -304,7 +314,9 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
     @Override
     @SuppressLint("ClickableViewAccessibility")
     protected void initEvent() {
-        mBinding.control.back.setOnClickListener(view -> onBack());
+        // 返回箭头（照基线恢复接线＋磨砂门控）：仅磨砂可见可点，素白恒 GONE 不出面
+        mBinding.control.back.setVisibility(SkinSwap.isSubai() ? View.GONE : View.VISIBLE);
+        if (!SkinSwap.isSubai()) mBinding.control.back.setOnClickListener(view -> onBack());
         mBinding.control.info.setOnClickListener(view -> onInfo());
         mBinding.control.osdDiagnostics.setOnClickListener(view -> onPlayParams());
         mBinding.control.fineSetting.setOnClickListener(view -> onFineSetting());
@@ -395,6 +407,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mBinding.control.action.across.setSelected(LiveSetting.isAcross());
         mBinding.control.action.change.setSelected(LiveSetting.isChange());
         applyLiveListStyle();
+        applySkin();
         mBinding.video.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> mPiP.update(this, view));
     }
 
@@ -965,7 +978,7 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         mBinding.control.bottom.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         refreshSeekVisibility();
         mBinding.control.action.getRoot().setVisibility(embedded ? View.GONE : View.VISIBLE);
-        mBinding.control.back.setVisibility(isLock() ? View.GONE : View.VISIBLE);
+        mBinding.control.back.setVisibility(!SkinSwap.isSubai() && !isLock() ? View.VISIBLE : View.GONE);
         mBinding.control.top.setVisibility(isLock() ? View.GONE : View.VISIBLE);
         View controlRoot = mBinding.control.getRoot();
         if (controlRoot.getVisibility() != View.VISIBLE || controlRoot.getAlpha() < 1f) XcFadeTransition.fadeIn(controlRoot);
@@ -1216,7 +1229,11 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         // 保险性判空：横屏布局无 liveTitle 时上面已早返，logo 两处与标题同进退、
         // 目前走不到空分支；仍逐个判空（照同文件 initEvent 对 liveSource/liveSetting 的口径），
         // 防止日后布局增减 id 时这里先崩。getLogo() 本身已对空串兜底。
-        if (mBinding.liveLogoFallback != null) mBinding.liveLogoFallback.setVisibility(mChannel.getLogo().isEmpty() ? View.VISIBLE : View.GONE);
+        if (mBinding.liveLogoFallback != null) {
+            // 兜底字面：素白（新样子）＝频道名；磨砂（老样子）＝老布局自带 "TV"，不覆盖（b2fbac5e5 基线只切显隐）。
+            if (SkinSwap.isSubai()) mBinding.liveLogoFallback.setText(mChannel.getName());
+            mBinding.liveLogoFallback.setVisibility(mChannel.getLogo().isEmpty() ? View.VISIBLE : View.GONE);
+        }
         if (mBinding.liveLogo != null) mChannel.loadLogo(mBinding.liveLogo);
         setLiveProgram(null);
     }
@@ -1440,6 +1457,8 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         setAudioOnly(true);
     }
 
+    // C-01 恢复（仅磨砂侧可达：开关只在 dialog_live_control_old 里，素白无此回调路径）：
+    // 照 b2fbac5e5 基线——写值后整页重落列表样式。
     @Override
     public void onLiveListStylePanel(boolean classic) {
         LiveSetting.putListStyleClassic(classic);
@@ -2079,7 +2098,9 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
             getWindow().setStatusBarColor(Color.TRANSPARENT);
             getWindow().setNavigationBarColor(Color.TRANSPARENT);
             WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            insets.setAppearanceLightStatusBars(false);
+            // 素白状态栏下是顶栏亮面，状态图标须转深色才看得清；磨砂仍压黑
+            // 视频面，维持基线浅色图标（老样子一字不变）。
+            insets.setAppearanceLightStatusBars(SkinSwap.isSubai());
             insets.setAppearanceLightNavigationBars(false);
         } else {
             getWindow().setStatusBarColor(Color.TRANSPARENT);
@@ -2120,17 +2141,49 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
             restoreEmbeddedMenuWidths();
         }
         applyLiveListStyle();
+        applySkin();
+    }
+
+    /** 回前台重绘（主题切换反复推演专节补）：本页皮面原只在 setVideoView／菜单形态切换两处落，
+     * singleTop 重进与 PiP 还原等回前台路径不经那两处，皮会停在进后台前那一档；照播放页
+     * initView＋onResume 口径补齐，applySkin 本体幂等（纯覆写），重复调用无叠加。 */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySkin();
+    }
+
+    /** 页面换皮（统一落码）：根底走 SkinSwap.pageBackground；EPG 列底随皮——素白 xc_live_epg_bg_subai、磨砂透明。 */
+    private void applySkin() {
+        if (mBinding == null) return;
+        // 磨砂根底核 b2fbac5e5：activity_live 根 background=@color/transparent（175 未改根底），
+        // 故磨砂侧走带基线值的重载落回 R.color.transparent，与基线逐字一致（非清底 null）。
+        SkinSwap.pageBackground(mBinding.getRoot(), R.color.transparent);
+        mBinding.epgData.setBackgroundResource(SkinSwap.isSubai() ? R.drawable.xc_live_epg_bg_subai : R.color.transparent);
     }
 
     private void applyLiveListStyle() {
         if (mBinding == null) return;
-        if (liveMenuOverlay) {
+        if (!SkinSwap.isSubai()) {
+            // 磨砂（老样子整套，C-01 恢复）：照 b2fbac5e5 基线——列表样式 classic/glass
+            // 两档真实生效（LiveSetting 读值），与老布局自带底配合。
+            if (liveMenuOverlay) {
+                mBinding.recycler.setBackgroundResource(R.drawable.shape_live_list);
+            } else {
+                mBinding.recycler.setBackgroundResource(LiveSetting.isListStyleClassic() ? R.color.transparent : R.drawable.shape_live_embedded_list);
+            }
+            if (mBinding.liveCurrent != null) {
+                mBinding.liveCurrent.setBackgroundResource(LiveSetting.isListStyleClassic() ? R.drawable.shape_live_classic : R.drawable.shape_live);
+            }
+        } else if (liveMenuOverlay) {
             mBinding.recycler.setBackgroundResource(R.drawable.shape_live_list);
         } else {
-            mBinding.recycler.setBackgroundResource(LiveSetting.isListStyleClassic() ? R.color.transparent : R.drawable.shape_live_embedded_list);
+            // 新样子口径：classic/glass 两档合一，列表区底统一透明（原 glass 档 shape_live_embedded_list 摘除）。
+            mBinding.recycler.setBackgroundResource(R.color.transparent);
         }
-        if (mBinding.liveCurrent != null) {
-            mBinding.liveCurrent.setBackgroundResource(LiveSetting.isListStyleClassic() ? R.drawable.shape_live_classic : R.drawable.shape_live);
+        if (SkinSwap.isSubai() && mBinding.liveCurrent != null) {
+            // 新样子口径：两档合一，信息带底统一 xc_live_band_bg。
+            mBinding.liveCurrent.setBackgroundResource(R.drawable.xc_live_band_bg);
         }
         if (mGroupAdapter != null) mGroupAdapter.notifyDataSetChanged();
         if (mChannelAdapter != null) mChannelAdapter.notifyDataSetChanged();
@@ -2152,7 +2205,11 @@ public class LiveActivity extends PlaybackActivity implements CustomKeyDown.List
         if (mBinding.getRoot() instanceof LinearLayoutCompat root) {
             LinearLayoutCompat.LayoutParams params = new LinearLayoutCompat.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0);
             params.weight = 14;
-            root.addView(mBinding.recycler, Math.min(1, root.getChildCount()), params);
+            // 落点恒在 video 之后一位：素白根首位多了 top_bar 顶栏条，写死 1 会
+            // 把列表插到 video 之前；按 video 现位算，两皮同值（磨砂 video 在
+            // 0 位、落点仍是 1，与基线逐字等价）。
+            int slot = root.indexOfChild(mBinding.video) + 1;
+            root.addView(mBinding.recycler, Math.min(slot, root.getChildCount()), params);
         } else if (mBinding.getRoot() instanceof FrameLayout root) {
             root.addView(mBinding.recycler, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
         }

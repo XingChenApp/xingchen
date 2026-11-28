@@ -192,6 +192,7 @@ public final class CatAction {
             try {
                 return java.net.URLDecoder.decode(pair.substring(eq + 1), "UTF-8").trim();
             } catch (Throwable e) {
+                SpiderDebug.log("cat-action", "queryParam decode failed name=%s err=%s", name, e.toString());
                 return "";
             }
         }
@@ -227,8 +228,8 @@ public final class CatAction {
         return isLocal(left) && isPrivate(right);
     }
 
-    /** 回环地址：宿主访问本机 bundle 用的就是这个。 */
-    private static boolean isLocal(String host) {
+    /** 回环地址：宿主访问本机 bundle 用的就是这个。包级可见，供同包 SiteApi 的推送回环门复用同一口径。 */
+    static boolean isLocal(String host) {
         return "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host)
                 || "::1".equals(host) || "0.0.0.0".equals(host) || host.startsWith("127.");
     }
@@ -248,6 +249,7 @@ public final class CatAction {
             int second = Integer.parseInt(dot < 0 ? host.substring(4) : host.substring(4, dot));
             return second >= 16 && second <= 31;
         } catch (Exception e) {
+            SpiderDebug.log("cat-action", "isPrivate parse failed host=%s err=%s", host, e.toString());
             return false;
         }
     }
@@ -309,6 +311,7 @@ public final class CatAction {
             String decoded = new String(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT), "UTF-8").trim();
             return decoded.startsWith("http://") || decoded.startsWith("https://") ? decoded : "";
         } catch (Throwable e) {
+            SpiderDebug.log("cat-action", "proxy pic decode failed err=%s", e.toString());
             return "";
         }
     }

@@ -31,6 +31,7 @@ public class ReadingDetailDivert {
         try {
             SpiderDebug.log("reading-nomiss", fmt, args);
         } catch (Throwable ignored) {
+            // 静默可忽略：被包的只是诊断日志调用本身，失败不影响业务结果与状态（批G处置）
         }
     }
 

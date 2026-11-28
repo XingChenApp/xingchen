@@ -84,11 +84,13 @@ public class Notify {
             intent.putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName());
             context.startActivity(intent);
         } catch (Throwable ignored) {
+            // 静默可忽略：通知设置页首选入口打不开即走下方应用详情页入口，是既定换路，结果以页面是否打开可见
             try {
                 Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
                 intent.setData(Uri.parse("package:" + context.getPackageName()));
                 context.startActivity(intent);
             } catch (Throwable ignored2) {
+                // 静默可忽略：末路设置入口也打不开时用户当场可见无页面打开，无状态被改，无需再记
             }
         }
     }
@@ -122,6 +124,7 @@ public class Notify {
         try {
             if (get().mDialog != null) get().mDialog.dismiss();
         } catch (Exception ignored) {
+            // 静默可忽略：对话框关闭清理失败无后续依赖：dialog 句柄由单例持有，下次 show 会重建
         }
     }
 

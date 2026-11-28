@@ -3,10 +3,13 @@ package com.fongmi.android.tv.ui.custom;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -31,6 +34,20 @@ public class KaraokeResultView extends LinearLayout {
     private static final int SURFACE = 0x18FFFFFF;
     private static final int SURFACE_STRONG = 0x24FFFFFF;
     private static final int SURFACE_DARK = 0x33111827;
+
+    // 素白变体（金框补套批，他令整卡套上）：配色照全树素白定式——金 #B8862E、
+    // 墨 #191A1D、次 #5F6267、淡 #8B8E94；卡面/描边走墨色低透明。
+    // 磨砂（非素白）支仍走上面深卡常量逐值，本段只在 subai 支被读。
+    private static final int SUBAI_GOLD = 0xFFB8862E;
+    private static final int SUBAI_INK = 0xFF191A1D;
+    private static final int SUBAI_INK2 = 0xFF5F6267;
+    private static final int SUBAI_INK3 = 0xFF8B8E94;
+    private static final int SUBAI_STROKE = 0x21191A1D;
+    private static final int SUBAI_SURFACE = 0x0B191A1D;
+    private static final int SUBAI_SURFACE_STRONG = 0x14191A1D;
+    private static final int SUBAI_SURFACE_DARK = 0x0F191A1D;
+
+    private final boolean subai = com.xingchen.tv.theme.SkinSwap.isSubai();
 
     private MaterialTextView action;
     private boolean leanbackLandscapeExpanded;
@@ -97,7 +114,7 @@ public class KaraokeResultView extends LinearLayout {
         summary.setOrientation(VERTICAL);
         summary.setGravity(Gravity.CENTER_HORIZONTAL);
         summary.setPadding(dp(14), dp(12), dp(14), dp(12));
-        summary.setBackground(cardBackground(SURFACE, PANEL_STROKE));
+        summary.setBackground(cardBackground(surface(), panelStroke()));
         body.addView(summary, new LinearLayout.LayoutParams(landscapeSummaryWidth(), ViewGroup.LayoutParams.MATCH_PARENT));
         addLandscapeSummary(summary, result);
 
@@ -123,14 +140,14 @@ public class KaraokeResultView extends LinearLayout {
         gaugeParams.gravity = Gravity.CENTER_HORIZONTAL;
         parent.addView(gauge, gaugeParams);
 
-        MaterialTextView score = textView(getResources().getString(R.string.player_karaoke_result_score_value, result.getScorePercent(), result.getGrade()), 29, true, TEXT_PRIMARY, Gravity.CENTER);
+        MaterialTextView score = textView(getResources().getString(R.string.player_karaoke_result_score_value, result.getScorePercent(), result.getGrade()), 29, true, textPrimary(), Gravity.CENTER);
         score.setIncludeFontPadding(false);
         score.setSingleLine(true);
         LinearLayout.LayoutParams scoreParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         scoreParams.topMargin = dp(8);
         parent.addView(score, scoreParams);
 
-        MaterialTextView headline = textView(landscapeResultHeadline(result), 13, false, TEXT_SECONDARY, Gravity.CENTER);
+        MaterialTextView headline = textView(landscapeResultHeadline(result), 13, false, textSecondary(), Gravity.CENTER);
         headline.setSingleLine(true);
         headline.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -138,11 +155,11 @@ public class KaraokeResultView extends LinearLayout {
         parent.addView(headline, headlineParams);
 
         if (result.getScoredLineCount() > 0) {
-            MaterialTextView lines = textView(getResources().getString(R.string.player_karaoke_result_line_summary, result.getScoredLineCount(), result.getBestLineScorePercent()), 12, true, TEXT_PRIMARY, Gravity.CENTER);
+            MaterialTextView lines = textView(getResources().getString(R.string.player_karaoke_result_line_summary, result.getScoredLineCount(), result.getBestLineScorePercent()), 12, true, textPrimary(), Gravity.CENTER);
             lines.setSingleLine(true);
             lines.setEllipsize(TextUtils.TruncateAt.END);
             lines.setPadding(dp(8), dp(5), dp(8), dp(5));
-            lines.setBackground(chipBackground(SURFACE_STRONG, 0x30FFFFFF, dp(7)));
+            lines.setBackground(chipBackground(surfaceStrong(), onSurfaceStroke(0x30FFFFFF), dp(7)));
             LinearLayout.LayoutParams linesParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             linesParams.topMargin = dp(8);
             parent.addView(lines, linesParams);
@@ -163,7 +180,7 @@ public class KaraokeResultView extends LinearLayout {
         titleGroup.setOrientation(VERTICAL);
         row.addView(titleGroup, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        MaterialTextView title = textView(getResources().getString(R.string.player_karaoke_result_title), 20, true, TEXT_PRIMARY, Gravity.START);
+        MaterialTextView title = textView(getResources().getString(R.string.player_karaoke_result_title), 20, true, textPrimary(), Gravity.START);
         title.setIncludeFontPadding(false);
         titleGroup.addView(title, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -181,7 +198,7 @@ public class KaraokeResultView extends LinearLayout {
         hero.setOrientation(HORIZONTAL);
         hero.setGravity(Gravity.CENTER_VERTICAL);
         hero.setPadding(dp(14), dp(14), dp(14), dp(14));
-        hero.setBackground(cardBackground(SURFACE, PANEL_STROKE));
+        hero.setBackground(cardBackground(surface(), panelStroke()));
         LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         heroParams.topMargin = dp(16);
         addView(hero, heroParams);
@@ -196,22 +213,22 @@ public class KaraokeResultView extends LinearLayout {
         infoParams.leftMargin = dp(isWideLayout() ? 18 : 14);
         hero.addView(info, infoParams);
 
-        MaterialTextView score = textView(getResources().getString(R.string.player_karaoke_result_score_value, result.getScorePercent(), result.getGrade()), scoreTextSize(), true, TEXT_PRIMARY, Gravity.START);
+        MaterialTextView score = textView(getResources().getString(R.string.player_karaoke_result_score_value, result.getScorePercent(), result.getGrade()), scoreTextSize(), true, textPrimary(), Gravity.START);
         score.setIncludeFontPadding(false);
         score.setSingleLine(true);
         info.addView(score, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        MaterialTextView headline = textView(resultHeadline(result), 13, false, TEXT_SECONDARY, Gravity.START);
+        MaterialTextView headline = textView(resultHeadline(result), 13, false, textSecondary(), Gravity.START);
         headline.setSingleLine(false);
         LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         headlineParams.topMargin = dp(8);
         info.addView(headline, headlineParams);
 
         if (result.getScoredLineCount() <= 0) return;
-        MaterialTextView lines = textView(getResources().getString(R.string.player_karaoke_result_line_summary, result.getScoredLineCount(), result.getBestLineScorePercent()), 12, true, TEXT_PRIMARY, Gravity.START);
+        MaterialTextView lines = textView(getResources().getString(R.string.player_karaoke_result_line_summary, result.getScoredLineCount(), result.getBestLineScorePercent()), 12, true, textPrimary(), Gravity.START);
         lines.setSingleLine(true);
         lines.setPadding(dp(10), dp(6), dp(10), dp(6));
-        lines.setBackground(chipBackground(SURFACE_STRONG, 0x30FFFFFF, dp(8)));
+        lines.setBackground(chipBackground(surfaceStrong(), onSurfaceStroke(0x30FFFFFF), dp(8)));
         LinearLayout.LayoutParams linesParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         linesParams.topMargin = dp(11);
         info.addView(lines, linesParams);
@@ -301,11 +318,11 @@ public class KaraokeResultView extends LinearLayout {
     }
 
     private void addStat(LinearLayout row, String text, int leftMargin, boolean compact) {
-        MaterialTextView view = textView(text, compact ? 13 : 13, true, TEXT_SECONDARY, Gravity.CENTER);
+        MaterialTextView view = textView(text, compact ? 13 : 13, true, textSecondary(), Gravity.CENTER);
         view.setSingleLine(true);
         view.setEllipsize(TextUtils.TruncateAt.END);
         view.setPadding(dp(10), dp(compact ? 7 : 9), dp(10), dp(compact ? 7 : 9));
-        view.setBackground(cardBackground(SURFACE_DARK, 0x1EFFFFFF));
+        view.setBackground(cardBackground(surfaceDark(), onSurfaceStroke(0x1EFFFFFF)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         params.leftMargin = leftMargin;
         row.addView(view, params);
@@ -325,15 +342,15 @@ public class KaraokeResultView extends LinearLayout {
         LinearLayout note = new LinearLayout(getContext());
         note.setOrientation(VERTICAL);
         note.setPadding(dp(12), dp(compact ? 8 : 10), dp(12), dp(compact ? 8 : 10));
-        note.setBackground(cardBackground(0x1014B8A6, 0x2138BDF8));
+        note.setBackground(subai ? cardBackground(SUBAI_SURFACE, SUBAI_STROKE) : cardBackground(0x1014B8A6, 0x2138BDF8));
         LayoutParams noteParams = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         noteParams.topMargin = dp(compact ? 8 : 13);
         parent.addView(note, noteParams);
 
-        if (showTrack) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_track, result.getTrackLabel()), TEXT_SECONDARY);
-        if (showFun) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_fun_note), TEXT_MUTED);
-        if (showRhythm) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_rhythm_note), TEXT_MUTED);
-        else if (showFree) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_no_track), TEXT_MUTED);
+        if (showTrack) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_track, result.getTrackLabel()), textSecondary());
+        if (showFun) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_fun_note), textMuted());
+        if (showRhythm) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_rhythm_note), textMuted());
+        else if (showFree) addNoteLine(note, getResources().getString(R.string.player_karaoke_result_no_track), textMuted());
     }
 
     private void addNoteLine(LinearLayout note, String text, int color) {
@@ -347,7 +364,7 @@ public class KaraokeResultView extends LinearLayout {
     }
 
     private void addAction(LinearLayout parent) {
-        action = textView(getResources().getString(R.string.dialog_positive), 15, true, 0xFF06151D, Gravity.CENTER);
+        action = textView(getResources().getString(R.string.dialog_positive), 15, true, subai ? SUBAI_INK : 0xFF06151D, Gravity.CENTER);
         action.setSingleLine(true);
         action.setFocusable(true);
         action.setClickable(true);
@@ -361,6 +378,16 @@ public class KaraokeResultView extends LinearLayout {
 
     private void updateActionBackground(boolean focus) {
         if (action == null) return;
+        if (subai) {
+            // 素白主钮：金 #B8862E 实底＋金线边（焦点边加深 #7A5410），圆角随钮现形 8dp。
+            GradientDrawable gold = new GradientDrawable();
+            gold.setColor(SUBAI_GOLD);
+            gold.setCornerRadius(dp(8));
+            gold.setStroke(dp(focus ? 2 : 1), focus ? 0xFF7A5410 : 0xFFC6A15B);
+            action.setBackground(gold);
+            action.setAlpha(focus ? 1.0f : 0.96f);
+            return;
+        }
         GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF67E8F9, 0xFF34D399});
         drawable.setCornerRadius(dp(8));
         drawable.setStroke(dp(focus ? 2 : 1), focus ? 0xFFFFFFFF : 0x4434D399);
@@ -411,7 +438,57 @@ public class KaraokeResultView extends LinearLayout {
         return view;
     }
 
-    private GradientDrawable panelBackground() {
+    // 皮分流取色：素白走 SUBAI_* 定式值，磨砂走原深卡常量逐值。
+    private int textPrimary() {
+        return subai ? SUBAI_INK : TEXT_PRIMARY;
+    }
+
+    private int textSecondary() {
+        return subai ? SUBAI_INK2 : TEXT_SECONDARY;
+    }
+
+    private int textMuted() {
+        return subai ? SUBAI_INK3 : TEXT_MUTED;
+    }
+
+    private int panelStroke() {
+        return subai ? SUBAI_STROKE : PANEL_STROKE;
+    }
+
+    private int surface() {
+        return subai ? SUBAI_SURFACE : SURFACE;
+    }
+
+    private int surfaceStrong() {
+        return subai ? SUBAI_SURFACE_STRONG : SURFACE_STRONG;
+    }
+
+    private int surfaceDark() {
+        return subai ? SUBAI_SURFACE_DARK : SURFACE_DARK;
+    }
+
+    /** 深卡上的白透描边在素白面换墨透同档；磨砂原值直传。 */
+    private int onSurfaceStroke(int darkStroke) {
+        return subai ? SUBAI_STROKE : darkStroke;
+    }
+
+    private Drawable panelBackground() {
+        if (subai) {
+            // 金线双框外框（定式同值同叠画：填充 #FEFDFB、外圈 1dp #B9BDC4、
+            // 衬 2dp、内金 1dp #C6A15B）；圆角随卡现形 8dp（内线 6dp），尺寸不动。
+            GradientDrawable outer = new GradientDrawable();
+            outer.setColor(0xFFFEFDFB);
+            outer.setCornerRadius(dp(8));
+            outer.setStroke(dp(1), 0xFFB9BDC4);
+            GradientDrawable inner = new GradientDrawable();
+            inner.setColor(Color.TRANSPARENT);
+            inner.setCornerRadius(dp(6));
+            inner.setStroke(dp(1), 0xFFC6A15B);
+            LayerDrawable layers = new LayerDrawable(new Drawable[]{outer, inner});
+            int inset = dp(2);
+            layers.setLayerInset(1, inset, inset, inset, inset);
+            return layers;
+        }
         GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF111827, 0xFF172033, 0xFF0B1120});
         drawable.setCornerRadius(dp(8));
         drawable.setStroke(dp(1), PANEL_STROKE);
@@ -438,18 +515,22 @@ public class KaraokeResultView extends LinearLayout {
     }
 
     private int modeTextColor(KaraokeResult result) {
+        // 素白模式筹走金签族字色（深金 #7A5410，同 xc_chip_twin_text 选中档）。
+        if (subai) return 0xFF7A5410;
         if (result.isPitchScoring()) return 0xFFA7F3D0;
         if (result.isScoring()) return 0xFFBAE6FD;
         return 0xFFFDE68A;
     }
 
     private int modeFillColor(KaraokeResult result) {
+        if (subai) return 0xFFFBF2DC;
         if (result.isPitchScoring()) return 0x2634D399;
         if (result.isScoring()) return 0x2638BDF8;
         return 0x26FBBF24;
     }
 
     private int modeStrokeColor(KaraokeResult result) {
+        if (subai) return 0xFFC6A15B;
         if (result.isPitchScoring()) return 0x5534D399;
         if (result.isScoring()) return 0x5538BDF8;
         return 0x55FBBF24;
@@ -527,24 +608,25 @@ public class KaraokeResultView extends LinearLayout {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeWidth(stroke);
-            paint.setColor(0x24FFFFFF);
+            paint.setColor(subai ? 0x14191A1D : 0x24FFFFFF);
             canvas.drawArc(rect, -218, 256, false, paint);
-            paint.setColor(0x33FFFFFF);
+            paint.setColor(subai ? 0x24191A1D : 0x33FFFFFF);
             paint.setStrokeWidth(dp(1));
             canvas.drawArc(rect, -218, 256, false, paint);
             paint.setStrokeWidth(stroke);
-            paint.setColor(color);
+            // 素白环走金点缀（定式金 #B8862E）；磨砂走评分语义色原值。
+            paint.setColor(subai ? SUBAI_GOLD : color);
             canvas.drawArc(rect, -218, Math.max(4, score * 256f / 100f), false, paint);
 
             paint.setStyle(Paint.Style.FILL);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTypeface(Typeface.DEFAULT_BOLD);
-            paint.setColor(TEXT_PRIMARY);
+            paint.setColor(textPrimary());
             paint.setTextSize(dp(isWideLayout() ? 29 : 26));
             canvas.drawText(String.valueOf(score), getWidth() / 2f, getHeight() / 2f + dp(5), paint);
 
             paint.setTextSize(dp(12));
-            paint.setColor(TEXT_MUTED);
+            paint.setColor(textMuted());
             canvas.drawText(grade, getWidth() / 2f, getHeight() / 2f + dp(25), paint);
         }
     }
@@ -575,18 +657,18 @@ public class KaraokeResultView extends LinearLayout {
             float radius = dp(8);
             rect.set(0, 0, getWidth(), getHeight());
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(SURFACE);
+            paint.setColor(surface());
             canvas.drawRoundRect(rect, radius, radius, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(1));
-            paint.setColor(PANEL_STROKE);
+            paint.setColor(panelStroke());
             canvas.drawRoundRect(rect, radius, radius, paint);
 
             float left = dp(12);
             float right = getWidth() - dp(12);
             textPaint.setTypeface(Typeface.DEFAULT_BOLD);
             textPaint.setTextSize(dp(13));
-            textPaint.setColor(TEXT_PRIMARY);
+            textPaint.setColor(textPrimary());
             textPaint.setTextAlign(Paint.Align.LEFT);
             String percent = progress + "%";
             float percentWidth = textPaint.measureText(percent);
@@ -594,14 +676,14 @@ public class KaraokeResultView extends LinearLayout {
             canvas.drawText(display.toString(), left, dp(18), textPaint);
 
             textPaint.setTextAlign(Paint.Align.RIGHT);
-            textPaint.setColor(TEXT_SECONDARY);
+            textPaint.setColor(textSecondary());
             canvas.drawText(percent, right, dp(18), textPaint);
 
             float top = dp(31);
             float height = dp(8);
             rect.set(left, top, right, top + height);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0x2AFFFFFF);
+            paint.setColor(subai ? 0x1A191A1D : 0x2AFFFFFF);
             canvas.drawRoundRect(rect, height / 2f, height / 2f, paint);
             if (progress <= 0) return;
             rect.set(left, top, left + (right - left) * progress / 100f, top + height);

@@ -12,8 +12,10 @@
         style="@style/ControlSheetButton"
         android:layout_height="46dp"
         android:layout_marginEnd="0dp"
+        android:background="@drawable/xc_chip_twin_bg"
         android:ellipsize="marquee"
-        android:textSize="14sp"
+        android:textColor="@color/xc_chip_twin_text"
+        android:textSize="12.5sp"
         tools:text="develop202" />
 
     <androidx.appcompat.widget.AppCompatImageView
@@ -21,12 +23,12 @@
         android:layout_width="38dp"
         android:layout_height="46dp"
         android:layout_marginStart="8dp"
-        android:background="@drawable/selector_live_action_button"
+        android:background="@drawable/xc_live_action_btn"
         android:padding="9dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_live_pass"
         android:visibility="gone"
-        app:tint="@color/selector_live_action_icon"
+        app:tint="@color/xc_live_action_icon"
         tools:visibility="visible" />
 
     <androidx.appcompat.widget.AppCompatImageView
@@ -34,12 +36,12 @@
         android:layout_width="38dp"
         android:layout_height="46dp"
         android:layout_marginStart="6dp"
-        android:background="@drawable/selector_live_action_button"
+        android:background="@drawable/xc_live_action_btn"
         android:padding="9dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_live_boot"
         android:visibility="gone"
-        app:tint="@color/selector_live_action_icon"
+        app:tint="@color/xc_live_action_icon"
         tools:visibility="visible" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

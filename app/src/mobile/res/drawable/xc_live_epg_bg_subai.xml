@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播 EPG 列衬底·素白档（统一落码规格 §2）：填充 rgba(255,255,255,.45) #73FFFFFF；磨砂档透明由 LiveActivity.applySkin 给。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#73FFFFFF" />
+</shape>

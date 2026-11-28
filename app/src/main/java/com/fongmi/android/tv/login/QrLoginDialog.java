@@ -11,12 +11,14 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -43,9 +45,11 @@ public class QrLoginDialog extends DialogFragment {
 
     private ImageView qrView;
     private TextView tvStatus;
+    private ScrollView statusScroll;
     private MaterialButton btnRefresh;
     private MaterialButton btnCancel;
     private LoginManager.LoginCallback callback;
+    private boolean subai;
     private volatile boolean stopped;
     private volatile boolean refreshRequested;
     private volatile boolean callbackFired;
@@ -101,10 +105,13 @@ public class QrLoginDialog extends DialogFragment {
         Window window = dialog == null ? null : dialog.getWindow();
         if (window == null) return;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
         WindowManager.LayoutParams params = window.getAttributes();
-        params.width = Math.max(dp(300), Math.min(metrics.widthPixels - dp(48), dp(400)));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 宽两皮同钉 320dp（W2 件3：素白支原已钉 320，磨砂支原公式 max(300,min(屏宽-48,400)) 改同值写死）
+        params.width = dp(320);
+        // 高写死 454dp（C1 钉死批，只钉高、宽不动：内距 18+18＋头行 36＋提示 4+20+14＋二维码框 220+内距 28＋状态 14+20+16＋钮行 46）
+        // 换态口径（2026-11-24）：状态文案折行增高改由中段滚动区吸收（见 createContentView），
+        // 钮行钉底恒在框内，454 钉值不变、不许靠窗高单值把第二态（长失败文案）裁掉。
+        params.height = dp(454);
         params.gravity = Gravity.CENTER;
         window.setAttributes(params);
     }
@@ -127,18 +134,33 @@ public class QrLoginDialog extends DialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(18));
-        root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
+        subai = com.xingchen.tv.theme.SkinSwap.isSubai();
+        // 素白支：框走素白框资源；磨砂支维持 LoginGlassDrawable 深玻璃一字不动（三家共用逻辑不动）
+        // 二维码框不套金框（2026-11-24 他定）：素白走无金线留底 xc_dlg_frame_subai_plain，不用定式金框
+        if (subai) root.setBackgroundResource(R.drawable.xc_dlg_frame_subai_plain);
+        else root.setBackground(new LoginGlassDrawable(requireContext(), 24f));
 
         root.addView(createHeader(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(36)));
 
+        // 中段（提示＋二维码＋状态）装进权重滚动区、钮行钉在根底（换态口径）：
+        // 单行状态时中段自然高恰满权重区、画面与改前一字不变；状态文案折行
+        // 增高时超出部分在区内滚（setStatus 里自动滚到底亮最新行），钮行恒
+        // 在框内，不许长状态把钮行顶出 454 钉高之外。
+        statusScroll = new ScrollView(requireContext());
+        statusScroll.setVerticalScrollBarEnabled(false);
+        LinearLayout mid = new LinearLayout(requireContext());
+        mid.setOrientation(LinearLayout.VERTICAL);
+        statusScroll.addView(mid, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(statusScroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
         TextView hint = new TextView(requireContext());
         hint.setText(method.desc());
-        hint.setTextColor(Color.parseColor("#B3FFFFFF"));
+        hint.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         hint.setTextSize(14);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hintParams.setMargins(0, dp(4), 0, dp(14));
-        root.addView(hint, hintParams);
+        mid.addView(hint, hintParams);
 
         LinearLayout qrBox = new LinearLayout(requireContext());
         qrBox.setGravity(Gravity.CENTER);
@@ -149,17 +171,17 @@ public class QrLoginDialog extends DialogFragment {
         qrView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         qrBox.addView(qrView, new LinearLayout.LayoutParams(dp(220), dp(220)));
         LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        boxParams.gravity = Gravity.CENTER;
-        root.addView(qrBox, boxParams);
+        boxParams.gravity = Gravity.CENTER_HORIZONTAL;
+        mid.addView(qrBox, boxParams);
 
         tvStatus = new TextView(requireContext());
         tvStatus.setText("正在获取二维码…");
-        tvStatus.setTextColor(Color.parseColor("#B3FFFFFF"));
+        tvStatus.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         tvStatus.setTextSize(14);
         tvStatus.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         statusParams.setMargins(0, dp(14), 0, dp(16));
-        root.addView(tvStatus, statusParams);
+        mid.addView(tvStatus, statusParams);
 
         root.addView(createButtonRow(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return root;
@@ -168,7 +190,7 @@ public class QrLoginDialog extends DialogFragment {
     private LinearLayout createHeader() {
         TextView title = new TextView(requireContext());
         title.setText("115 · " + method.title());
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
         title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER_VERTICAL);
@@ -223,13 +245,15 @@ public class QrLoginDialog extends DialogFragment {
         b.setCornerRadius(dp(12));
         b.setStrokeWidth(dp(1));
         if (primary) {
-            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#0B57D0")));
+            // 素白主钮：稿 .dbtns .pri 墨底白字；磨砂维持基线蓝
+            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(subai ? "#191A1D" : "#0B57D0")));
             b.setTextColor(Color.WHITE);
-            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#0B57D0")));
+            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor(subai ? "#191A1D" : "#0B57D0")));
         } else {
-            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#3A3F45")));
-            b.setTextColor(Color.WHITE);
-            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#5A626E")));
+            // 素白闲置钮：稿 .dbtns 浅底墨字；磨砂维持基线深卡白字
+            b.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(subai ? "#0D191A1D" : "#3A3F45")));
+            b.setTextColor(subai ? Color.parseColor("#191A1D") : Color.WHITE);
+            b.setStrokeColor(ColorStateList.valueOf(Color.parseColor(subai ? "#21191A1D" : "#5A626E")));
         }
         return b;
     }
@@ -248,7 +272,7 @@ public class QrLoginDialog extends DialogFragment {
         b.setInsetBottom(0);
         b.setCornerRadius(dp(18));
         b.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-        b.setTextColor(Color.parseColor("#B3FFFFFF"));
+        b.setTextColor(Color.parseColor(subai ? "#5F6267" : "#B3FFFFFF"));
         b.setStrokeWidth(0);
         return b;
     }
@@ -368,7 +392,9 @@ public class QrLoginDialog extends DialogFragment {
     private void setStatus(String text, boolean ok) {
         if (stopped || tvStatus == null) return;
         tvStatus.setText(text);
-        tvStatus.setTextColor(Color.parseColor(ok ? "#7ED492" : "#B3FFFFFF"));
+        tvStatus.setTextColor(Color.parseColor(ok ? (subai ? "#3D8B4F" : "#7ED492") : (subai ? "#5F6267" : "#B3FFFFFF")));
+        // 状态折行时滚到底亮最新行（单行时滚动区无行程、此调用无副作用）
+        if (statusScroll != null) statusScroll.post(() -> statusScroll.fullScroll(View.FOCUS_DOWN));
     }
 
     private void waitForRefreshOrStop() {

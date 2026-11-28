@@ -43,6 +43,7 @@ public class SiteOrderStore {
             List<String> keys = App.gson().fromJson(Prefers.getString(key(), "[]"), TYPE);
             return keys == null ? new ArrayList<>() : keys;
         } catch (Throwable e) {
+            android.util.Log.e("SiteOrderStore", "site order load failed, returning default order", e);
             return new ArrayList<>();
         }
     }

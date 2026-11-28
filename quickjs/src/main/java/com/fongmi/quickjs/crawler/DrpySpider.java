@@ -9,6 +9,7 @@ import com.fongmi.quickjs.method.Local;
 import com.fongmi.quickjs.utils.Async;
 import com.fongmi.quickjs.utils.JSUtil;
 import com.fongmi.quickjs.utils.Module;
+import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Asset;
 import com.github.catvod.utils.Json;
 import com.github.catvod.utils.UriUtil;
@@ -294,12 +295,12 @@ public class DrpySpider extends com.github.catvod.crawler.Spider {
             try {
                 call("destroy");
             } catch (Throwable e) {
-                e.printStackTrace();
+                SpiderDebug.log("quickjs", e);
             }
             try {
                 releaseJS();
             } catch (Throwable e) {
-                e.printStackTrace();
+                SpiderDebug.log("quickjs", e);
             }
         }
         executor.shutdownNow();

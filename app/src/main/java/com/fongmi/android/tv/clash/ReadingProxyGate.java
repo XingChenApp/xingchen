@@ -209,6 +209,30 @@ public final class ReadingProxyGate {
         return proxyFor(policy, kind, id, claimed);
     }
 
+    /**
+     * 作废某个来源的全部认领（切源断代，2026-11-21 扫查定性）：源一切走，
+     * 它名下的 host 认领即刻失效，不再等 TTL 自然过期——旧形下切源后同
+     * host 的旧源认领最长残留 10 分钟，图片/音频被按旧源的逐源开关误判
+     * 走节点或直连。换源成功点（ReadingChangeSource）显式调本口。
+     */
+    public static synchronized void invalidate(String kind, String id) {
+        if (kind == null) return;
+        String safeId = id == null ? "" : id;
+        TABLE.values().removeIf(c -> c.kind.equals(kind) && c.id.equals(safeId));
+    }
+
+    /**
+     * 作废某 kind 下除 keepId 外全部来源的认领。给单活来源的 kind 用
+     * （book/py/js 阅读会话同一时刻只有一个在读）：新源一开始取数登记，
+     * 旧源认领全灭，与切源断代同口径。hk 不走本口——聚合搜索里多规则
+     * 同刻登记是正形，不能互灭。
+     */
+    public static synchronized void invalidateKindExcept(String kind, String keepId) {
+        if (kind == null) return;
+        String safeId = keepId == null ? "" : keepId;
+        TABLE.values().removeIf(c -> c.kind.equals(kind) && !c.id.equals(safeId));
+    }
+
     /** 当前登记数（回放断言/诊断用）。 */
     public static synchronized int size() {
         return TABLE.size();

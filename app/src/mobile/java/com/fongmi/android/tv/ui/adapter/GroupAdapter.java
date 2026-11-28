@@ -11,6 +11,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Group;
 import com.fongmi.android.tv.databinding.AdapterGroupBinding;
 import com.fongmi.android.tv.setting.LiveSetting;
+import com.xingchen.tv.theme.SkinSwap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,7 +88,9 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.ViewHolder> 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题分离（W4）：素白＝现行布局；磨砂＝b2fbac5e5 老布局 adapter_group_old（id／类型全等核过）。
+        if (SkinSwap.isSubai()) return new ViewHolder(AdapterGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(AdapterGroupBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_group_old, parent, false)));
     }
 
     @Override
@@ -96,6 +99,7 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.ViewHolder> 
         holder.binding.name.setText(item.getName());
         setListStyle(holder);
         holder.binding.getRoot().setSelected(item.isSelected());
+        holder.binding.name.setTypeface(item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.getRoot().setOnClickListener(view -> listener.onItemClick(item));
     }
 
@@ -105,13 +109,21 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.ViewHolder> 
             super.onBindViewHolder(holder, position, payloads);
         } else {
             holder.binding.getRoot().setSelected(mItems.get(position).isSelected());
+            holder.binding.name.setTypeface(mItems.get(position).isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         }
     }
 
     private void setListStyle(ViewHolder holder) {
-        boolean classic = LiveSetting.isListStyleClassic();
-        holder.binding.name.setBackgroundResource(classic ? R.drawable.shape_live_classic : R.drawable.shape_live);
-        holder.binding.name.setTextColor(ContextCompat.getColorStateList(holder.binding.name.getContext(), classic ? R.color.selector_live_text_classic : R.color.selector_live_text));
+        if (!SkinSwap.isSubai()) {
+            // 磨砂（C-01 恢复）：照 b2fbac5e5 基线——列表样式两档真实生效。
+            boolean classic = LiveSetting.isListStyleClassic();
+            holder.binding.name.setBackgroundResource(classic ? R.drawable.shape_live_classic : R.drawable.shape_live);
+            holder.binding.name.setTextColor(ContextCompat.getColorStateList(holder.binding.name.getContext(), classic ? R.color.selector_live_text_classic : R.color.selector_live_text));
+            return;
+        }
+        // 新样子口径（统一落码）：classic/glass 两档合一——name 背景改由条目根 selector xc_chip_twin_bg 接管，此处只清旧底（保留调用形态）；字色两档统一新 selector xc_chip_twin_text。
+        holder.binding.name.setBackgroundResource(0);
+        holder.binding.name.setTextColor(ContextCompat.getColorStateList(holder.binding.name.getContext(), R.color.xc_chip_twin_text));
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {

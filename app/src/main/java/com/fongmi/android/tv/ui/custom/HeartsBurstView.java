@@ -24,8 +24,8 @@ import java.util.Random;
 public class HeartsBurstView extends View {
 
     // ===== 常量区 =====
-    /** 爱心填充色（GZ AccentRed 0xFFFA243C 原值，SheetTokens/PlayerToolsSheetKt 实证）。 */
-    public static final int HEART_COLOR = 0xFFFA243C;
+    /** 爱心填充色（原 GZ AccentRed 0xFFFA243C；2026-11-23 他亲裁换黑白配，本类无消费面、随令换白记名）。 */
+    public static final int HEART_COLOR = 0xFFFFFFFF;
 
     // 5A 封面爆发（GZ PlayerScreenKt genBurstHearts＋粒子合成 :5363-5420）
     /** 数量：大爆发 8 颗／普通 5 颗。 */

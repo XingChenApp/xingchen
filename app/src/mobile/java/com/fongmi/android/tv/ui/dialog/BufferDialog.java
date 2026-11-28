@@ -40,7 +40,10 @@ public class BufferDialog extends BaseAlertDialog {
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogBufferBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogBufferBinding.inflate(getLayoutInflater()) : DialogBufferBinding.bind(getLayoutInflater().inflate(R.layout.dialog_buffer_old, null, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        return binding;
     }
 
     @Override

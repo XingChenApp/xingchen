@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 磨砂（老样子）版选集格：结构与现行 AdapterEpisodeGridBinding 对齐（FrameLayout 根＋text），
+     数值取 b2fbac5e5 基线（根承载 shape_detail_episode 底、字 @color/black 15sp）；
+     「在播」徽标按他亲令两态都摘，本布局不带 playing 件。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:background="@drawable/shape_detail_episode">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:ellipsize="start"
+        android:focusable="true"
+        android:gravity="center"
+        android:marqueeRepeatLimit="1"
+        android:scrollHorizontally="true"
+        android:singleLine="true"
+        android:textColor="@color/black"
+        android:textSize="15sp"
+        tools:text="20" />
+
+</FrameLayout>

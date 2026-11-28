@@ -131,27 +131,33 @@ public class LabPasteImportActivity extends AppCompatActivity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
 
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         
         nav.setPadding(dp(18), dp(14) + LabSkin.statusBarHeight(this), dp(18), dp(6));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(14), dp(18), dp(6));
+            LabSkin.barTop(nav);
+        }
         TextView title = new TextView(this);
         boolean linkMode = MODE_LINK.equals(mode);
         title.setText(linkMode ? "链接导入" : "粘贴导入");
         title.setTextSize(20);
         title.setTextColor(LabSkin.TEXT_MAIN);
         title.getPaint().setFakeBoldText(true);
+        LabSkin.titleStyle(title);
         nav.addView(title);
         root.addView(nav);
 
         TextView hint = new TextView(this);
         hint.setText(linkMode ? "粘贴服务清单的链接，拉下来自动识别"
                 : "把服务清单、命令条目或脚本粘进来，自动识别");
-        hint.setTextSize(14);
-        hint.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
-        hint.setBackground(LabSkin.glassDark(this));
+        hint.setTextSize(LabSkin.subai() ? 13 : 14);
+        hint.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
+        hint.setBackground(LabSkin.subai() ? null : LabSkin.glassDark(this));
         hint.setPadding(dp(14), dp(10), dp(14), dp(10));
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -173,17 +179,17 @@ public class LabPasteImportActivity extends AppCompatActivity {
             input.setMinLines(8);
             input.setHint("粘在这里…");
         }
-        input.setTextSize(13);
-        input.setTextColor(LabSkin.TEXT_ON_DARK);
-        input.setHintTextColor(LabSkin.TEXT_ON_DARK_DIM);
-        input.setBackground(LabSkin.glassDark(this));
+        input.setTextSize(LabSkin.subai() ? 12 : 13);
+        input.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        input.setHintTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.TEXT_ON_DARK_DIM);
+        input.setBackground(LabSkin.subai() ? LabSkin.inputSubai(this) : LabSkin.glassDark(this));
         input.setPadding(dp(14), dp(14), dp(14), dp(14));
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ilp.setMargins(dp(18), dp(4), dp(18), 0);
         body.addView(input, ilp);
 
-        goBtn = bigButton(MODE_LINK.equals(mode) ? "拉取并识别" : "识别", true);
+        goBtn = bigButton(MODE_LINK.equals(mode) ? "拉取并识别" : "识别", true, 15, true);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         glp.setMargins(dp(18), dp(12), dp(18), 0);
@@ -192,9 +198,9 @@ public class LabPasteImportActivity extends AppCompatActivity {
         body.addView(goBtn);
 
         status = new TextView(this);
-        status.setTextSize(14);
-        status.setTextColor(LabSkin.COUNT_YELLOW);
-        status.setBackground(LabSkin.glassDark(this));
+        status.setTextSize(LabSkin.subai() ? 13 : 14);
+        status.setTextColor(LabSkin.subai() ? LabSkin.GOLD : LabSkin.COUNT_YELLOW);
+        status.setBackground(LabSkin.subai() ? null : LabSkin.glassDark(this));
         status.setPadding(dp(14), dp(10), dp(14), dp(10));
         LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -207,7 +213,7 @@ public class LabPasteImportActivity extends AppCompatActivity {
         resultBox.setOrientation(LinearLayout.VERTICAL);
         body.addView(resultBox);
 
-        importBtn = bigButton("导入", true);
+        importBtn = bigButton("导入", true, 14.5f, false);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.setMargins(dp(18), dp(12), dp(18), 0);
@@ -593,7 +599,7 @@ public class LabPasteImportActivity extends AppCompatActivity {
     private View itemCard(LabImportCompat.ImportItem it) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(LabSkin.cardBackground(this, false));
+        card.setBackground(LabSkin.subai() ? null : LabSkin.cardBackground(this, false));
         card.setPadding(dp(16), dp(14), dp(16), dp(14));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -602,7 +608,7 @@ public class LabPasteImportActivity extends AppCompatActivity {
 
         TextView name = new TextView(this);
         name.setText(it.name);
-        name.setTextSize(17);
+        name.setTextSize(LabSkin.subai() ? 15.5f : 17);
         name.setTextColor(LabSkin.TEXT_MAIN);
         name.getPaint().setFakeBoldText(true);
         card.addView(name);
@@ -610,8 +616,8 @@ public class LabPasteImportActivity extends AppCompatActivity {
         TextView meta = new TextView(this);
         String port = "auto".equals(it.portPolicy) ? "端口自动分" : "端口 " + it.portPolicy;
         meta.setText(LabRuntimeManager.label(it.runtime) + " · " + port);
-        meta.setTextSize(13);
-        meta.setTextColor(LabSkin.TEXT_SUB);
+        meta.setTextSize(LabSkin.subai() ? 12f : 13);
+        meta.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_SUB);
         meta.setPadding(0, dp(6), 0, 0);
         card.addView(meta);
 
@@ -687,14 +693,20 @@ public class LabPasteImportActivity extends AppCompatActivity {
         runOnUiThread(() -> showStatus(s));
     }
 
-    private TextView bigButton(String text, boolean yellow) {
+    private TextView bigButton(String text, boolean yellow, float subaiSize, boolean subaiDark) {
         TextView b = new TextView(this);
         b.setText(text);
-        b.setTextSize(18);
+        b.setTextSize(LabSkin.subai() ? subaiSize : 18);
         b.getPaint().setFakeBoldText(true);
         b.setGravity(Gravity.CENTER);
-        b.setTextColor(yellow ? 0xFF171310 : LabSkin.TEXT_MAIN);
-        b.setBackground(yellow ? LabSkin.buttonYellow(this) : LabSkin.buttonGray(this));
+        // 素白深底钮（稿 .bigbtn，仅「识别」钮）：#191A1D 底＋白字，走 LabSkin.bigBtnSubai；
+        // 素白金钮（稿 .yellowbtn，仅 importBtn）与磨砂支（金底＋#171310 字）原值不动。
+        boolean dark = subaiDark && LabSkin.subai();
+        b.setTextColor(dark ? 0xFFFFFFFF : (yellow ? 0xFF171310 : LabSkin.TEXT_MAIN));
+        b.setBackground(dark ? LabSkin.bigBtnSubai(this)
+                : (yellow
+                ? (LabSkin.subai() ? LabSkin.goldBtnSubai(this) : LabSkin.buttonYellow(this))
+                : LabSkin.buttonGray(this)));
         b.setPadding(0, dp(16), 0, dp(16));
         return b;
     }

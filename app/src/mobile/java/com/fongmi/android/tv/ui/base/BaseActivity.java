@@ -13,7 +13,9 @@ import android.view.ViewGroup;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
 
@@ -53,6 +55,14 @@ public abstract class BaseActivity extends AppCompatActivity {
         initEvent();
         // 精修 P4：全 App 页面进出统一渐入渐出（只用 alpha，200ms）
         overridePendingTransition(R.anim.xc_fade_in, R.anim.xc_fade_out);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // 存档注册表死键清理（全 App 通用层，只此一处）：super 返回时注册表与
+        // 碎片状态都已写进 outState，在此按同包碎片名单过滤死键，见 RegistryKeyPrune。
+        RegistryKeyPrune.pruneDeadKeys(outState);
     }
 
     @Override
@@ -110,6 +120,17 @@ public abstract class BaseActivity extends AppCompatActivity {
         layout.setPadding(0, 0, 0, 0);
     }
 
+    /**
+     * 顶部真实占用（全 App 顶栏让位的唯一口径）：状态栏与小窗窗框（caption bar）取大者。
+     * 全屏时窗框恒为 0，结果与只读状态栏逐像素一致；小窗/自由窗口时窗口顶上没有状态栏
+     * （statusBars.top＝0），真正的占用是窗框那条系统按钮区，只读状态栏会让标题钻到
+     * 系统按钮底下（2026-11-20 他亲报：小窗下「我的」页标题被窗框圆钮压住）。
+     * 分屏时窗框为 0、状态栏照旧。窗口拖动改大小时 insets 会重新下发，监听方自动跟随。
+     */
+    public static int topBarInset(WindowInsetsCompat insets) {
+        return insets.getInsets(WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.captionBar()).top;
+    }
+
     private void setBackCallback() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -147,6 +168,16 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (o instanceof RefreshEvent event && event.getType() == RefreshEvent.Type.LANGUAGE) recreate();
     }
 
+    /** 检查更新结果定向接收口（G1 结构改法）：只有投递当时的当前页本尊出面，
+     * 页已销毁即已注销、事件到不了，不判活；出面本体在 MoreSettingOfficer。 */
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onCheckUpdateEvent(com.fongmi.android.tv.event.CheckUpdateEvent event) {
+        if (event.target == this) {
+            com.example.hikerview.ui.setting.office.MoreSettingOfficer
+                    .onCheckUpdateResult(this, event.info, event.silence);
+        }
+    }
+
     protected void onBackInvoked() {
         // 退出契约（他 2026-11-13 定：退完层回点播首页，只有点播首页
         // 本身按返回才退出）：子类覆写处理完自己的层、落到本缺省路
@@ -165,6 +196,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         try {
             com.fongmi.android.tv.ai.AiFloatManager.get().onResume(this);
         } catch (Exception ignored) {
+            // 可忽略：AI 悬浮层是可选组件，恢复失败只影响其自身显隐；此为全页 onResume 高频回调，加日志会刷屏
         }
     }
 
@@ -173,6 +205,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         try {
             com.fongmi.android.tv.ai.AiFloatManager.get().onPause();
         } catch (Exception ignored) {
+            // 可忽略：AI 悬浮层是可选组件，暂停失败只影响其自身；此为全页 onPause 高频回调，加日志会刷屏
         }
         super.onPause();
     }

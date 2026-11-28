@@ -147,6 +147,8 @@ public class ProxySetting {
         try {
             return normalizeHost(Uri.parse(url).getHost());
         } catch (Exception e) {
+            // 可忽略：host() 是 URL 解析探针，异常即无合法主机，return "" 就是
+            // 处理结果，无状态可丢。
             return "";
         }
     }

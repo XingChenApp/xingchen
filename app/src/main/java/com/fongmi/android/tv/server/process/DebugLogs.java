@@ -89,6 +89,7 @@ public class DebugLogs implements Process {
         java.util.Set<String> hosts = new java.util.HashSet<>();
         for (String address : new String[]{Server.get().getAddress("/debug/logs"), Server.get().getAddress(false)}) {
             try { hosts.add(java.net.URI.create(address).getRawAuthority().toLowerCase(java.util.Locale.ROOT)); } catch (RuntimeException ignored) {}
+                // 静默可忽略：地址解析失败即不加入同源白名单：白名单只会更严，不会误放行
         }
         return DiagnosticAccess.sameOrigin(session.getHeaders().get("origin"), session.getHeaders().get("host"), hosts);
     }
@@ -148,6 +149,7 @@ public class DebugLogs implements Process {
             java.io.PipedOutputStream output = new java.io.PipedOutputStream(input);
             java.util.concurrent.ScheduledFuture<?> expiry = exportTimer.schedule(() -> {
                 try { input.close(); output.close(); } catch (java.io.IOException ignored) {}
+                    // 静默可忽略：管道关流清理失败无后续依赖：导出流已定版，定时器只是收尾
             }, 60, java.util.concurrent.TimeUnit.SECONDS);
             Thread worker = new Thread(() -> {
                 try (source; output) { DiagnosticReport.archive(source, output); }
@@ -161,6 +163,7 @@ public class DebugLogs implements Process {
             return noCache(response, null);
         } catch (java.io.IOException | RuntimeException error) {
             try { source.close(); } catch (java.io.IOException ignored) {}
+                // 静默可忽略：源关流清理失败无后果：诊断包失败已定版为 500 报文返回调用方
             archiveBusy.set(false);
             return diagnosticMessage(Response.Status.INTERNAL_ERROR, "诊断包生成失败，请重试 TXT 下载");
         }

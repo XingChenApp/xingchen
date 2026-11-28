@@ -58,6 +58,7 @@ public class Clock {
             if (callback != null) callback.onTimeChanged(time);
             if (view != null) view.setText(format.format(LocalDateTime.now()));
         } catch (Exception ignored) {
+            // 静默可忽略：单次 tick 内回调/视图更新失败不许终止时钟：下个 tick 照常刷新，时间显示以最新 tick 为准
         }
     }
 

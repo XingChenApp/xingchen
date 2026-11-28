@@ -3,6 +3,7 @@ package com.fongmi.android.tv.read;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.api.hk.HkItem;
+import com.fongmi.android.tv.api.hk.HkParserKit;
 import com.fongmi.android.tv.api.hk.HkPlay;
 import com.fongmi.android.tv.api.hk.HkRule;
 import com.fongmi.android.tv.api.hk.HkRuleManager;
@@ -417,6 +418,30 @@ public class ReadingGate {
                                           String episodeName, String rawUrl) {
         if (TextUtils.isEmpty(rawUrl)) return null;
         String raw = rawUrl.trim();
+        // 显式信号：字面 pics:// 串（海阔协议头，8.83 语义＝漫画声明）——前缀
+        // 本身即判据（海阔 parsePics 同口径：不设图数/host/内容标记门，剥前缀
+        // 拆出什么就是什么）：剥前缀后按 parsePics 同口径拆分（见
+        // splitPicsImages），拆出非空即组 COMIC 改道、终点与无头图片串支
+        // 一致。拆空（"pics://" 后无内容）无从组会话，回落下面原有各支
+        // （小说支因含 :// 本就出局），原有判定一字不变。无头图片串仍走
+        // 下面启发式漫画门（≥3 段/同 host/无视频标记），不在此列。
+        if (isPicsLiteral(raw)) {
+            List<String> picsImages = splitPicsImages(raw);
+            if (!picsImages.isEmpty()) {
+                ReadingSession s = new ReadingSession();
+                s.kind = ReadingSession.Kind.COMIC;
+                s.sourceName = siteName == null ? "" : siteName;
+                s.siteKey = siteKey == null ? "" : siteKey;
+                s.bookTitle = bookTitle == null ? "" : bookTitle;
+                s.images = picsImages;
+                ReadingSession.Chapter c = new ReadingSession.Chapter(episodeName, raw);
+                s.chapters.add(c);
+                s.chapterIndex = 0;
+                logDivert("divert kind=COMIC site=%s segs=%d host=%s why=pics-scheme-literal",
+                        s.siteKey, picsImages.size(), hostOf(picsImages.get(0)));
+                return s;
+            }
+        }
         // 漫画：≥3 段、全图片 URL、全段同 host、全串无视频标记
         List<String> images = splitImages(raw);
         if (images.size() >= COMIC_MIN_SEGMENTS && allImageUrl(images)
@@ -550,6 +575,32 @@ public class ReadingGate {
     public static boolean isImageUrl(String url) {
         if (TextUtils.isEmpty(url)) return false;
         return IMAGE_URL.matcher(url.trim()).matches();
+    }
+
+    /** 是否字面 pics:// 串（协议头判定不分大小写，与海阔各入口同口径）。 */
+    public static boolean isPicsLiteral(String raw) {
+        if (TextUtils.isEmpty(raw)) return false;
+        return raw.trim().regionMatches(true, 0, "pics://", 0, "pics://".length());
+    }
+
+    /**
+     * 字面 pics:// 串拆分（与海阔 {@code HkRouter.parsePics} 同一口径，防两处漂移）：
+     * 剥 7 字符前缀 → {@code HkParserKit.clearTag} 清标记 → 先按行拆、再按字面
+     * {@code &&} 拆、trim 滤空段；条目后缀（如 {@code @Referer=}）原样保留。
+     * 非 pics:// 串回空表。
+     */
+    public static List<String> splitPicsImages(String raw) {
+        List<String> out = new ArrayList<>();
+        if (!isPicsLiteral(raw)) return out;
+        String rest = HkParserKit.clearTag(raw.trim().substring(7).trim());
+        if (rest == null) return out;
+        for (String line : rest.split("\n")) {
+            for (String p : line.split("&&")) {
+                String t = p.trim();
+                if (!t.isEmpty()) out.add(t);
+            }
+        }
+        return out;
     }
 
     /**

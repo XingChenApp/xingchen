@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 扫码页取景框金角·左下（规格同 xc_scan_corner_tl，镜像）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="30"
+    android:viewportHeight="30">
+    <path
+        android:fillColor="#E9A63B"
+        android:pathData="M0,20 Q0,30 10,30 L30,30 L30,26.5 L10,26.5 Q3.5,26.5 3.5,20 L3.5,0 L0,0 Z" />
+</vector>

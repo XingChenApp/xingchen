@@ -33,8 +33,9 @@ public class SourceSelectAdapter extends RecyclerView.Adapter<SourceSelectAdapte
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        AdapterSourceSelectBinding binding = AdapterSourceSelectBinding.inflate(
-            LayoutInflater.from(parent.getContext()), parent, false);
+        AdapterSourceSelectBinding binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? AdapterSourceSelectBinding.inflate(
+            LayoutInflater.from(parent.getContext()), parent, false) : AdapterSourceSelectBinding.bind(
+            LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_source_select_old, parent, false));
         return new ViewHolder(binding);
     }
 
@@ -44,11 +45,11 @@ public class SourceSelectAdapter extends RecyclerView.Adapter<SourceSelectAdapte
         holder.binding.name.setText(site.getName());
         boolean isCurrent = site.getKey() != null && site.getKey().equals(currentKey);
         holder.binding.badge.setVisibility(View.GONE);
-        if (isCurrent) {
-            holder.binding.getRoot().setBackgroundResource(R.drawable.xc_capsule_orange);
-        } else {
-            holder.binding.getRoot().setBackgroundResource(R.drawable.xc_capsule_light);
-        }
+        // 选中机制改指统一件：根背景在布局里已是 xc_chip_twin_bg（selector），此处只驱动 selected 状态（选中＝浅金底＋深金字）
+        // name 的字色 selector 以 state_selected 为键，须对 name 本人 setSelected 才传得到（与根同信号）
+        holder.binding.getRoot().setSelected(isCurrent);
+        holder.binding.name.setSelected(isCurrent);
+        holder.binding.name.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && isCurrent ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onClick(site);
         });

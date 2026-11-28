@@ -4,9 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
-import androidx.security.crypto.EncryptedSharedPreferences;
-import androidx.security.crypto.MasterKey;
-
 /**
  * 网盘账号加密存储
  */
@@ -15,17 +12,23 @@ public class CloudAccountStore {
     private static final String PREF = "cloud_account";
     private static final String KEY_PLAIN_FALLBACK = "plain_fallback";
 
-    /** 当前存储是否为降级后的明文存储（加密创建失败时打的标记） */
-    public static boolean isPlainFallback(Context context) {
-        return prefs(context).getBoolean(KEY_PLAIN_FALLBACK, false);
+    /** 本进程账号存储是否不可用（加密存储创建失败）：写全丢弃、读全为空，
+     *  调用方一律走未登录态。旧口径的 isPlainFallback 已随明文降级一并摘除。 */
+    public static boolean isStorageUnavailable(Context context) {
+        prefs(context);
+        return sUnavailable;
     }
 
     /**
      * EncryptedSharedPreferences 单例：原来每次读写都 new MasterKey（走 Android Keystore）
      * 再 create 一次 EncryptedSharedPreferences，DrivePikPak 构造一次就触发约 7 次，
      * 在主线程直接卡死 UI。缓存后只做一次。
+     * 建店机械（MasterKey＋EncryptedSharedPreferences＋失败回只读空存储、绝不
+     * 降级明文）已抽到共用入口 SecurePrefs（2026-11-22 结构账件4），本类只管
+     * 自己的文件名、历史明文清除与账号键口径。
      */
     private static volatile SharedPreferences sPrefs;
+    private static volatile boolean sUnavailable;
 
     private static SharedPreferences prefs(Context context) {
         SharedPreferences p = sPrefs;
@@ -34,26 +37,32 @@ public class CloudAccountStore {
                 p = sPrefs;
                 if (p == null) {
                     Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-                    try {
-                        MasterKey masterKey = new MasterKey.Builder(app)
-                                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                                .build();
-                        p = EncryptedSharedPreferences.create(
-                                app, PREF, masterKey,
-                                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
-                    } catch (Exception e) {
-                        // 降级不许静默：加密存储建不起来时 cookie/token 会明文落盘，
-                        // 必须留日志 + 在存储里打标记，排查时一眼能认出已降级。
-                        Log.e("CloudAccountStore", "加密存储创建失败，降级为明文存储", e);
-                        p = app.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-                        p.edit().putBoolean(KEY_PLAIN_FALLBACK, true).apply();
-                    }
+                    purgeLegacyPlaintext(app);
+                    p = SecurePrefs.get(app, PREF);
+                    sUnavailable = SecurePrefs.isUnavailable(PREF);
                     sPrefs = p;
                 }
             }
         }
         return p;
+    }
+
+    /**
+     * 历史明文降级文件整表清除：旧形降级时在同名文件里打过 plain_fallback
+     * 标记且凭证是明文。建加密存储之前先探一眼明文标记（健康加密文件的键
+     * 是密文，探不到此标记，不会误伤），探到就清空整表并删文件，不让已经
+     * 落盘的明文 cookie/token 继续留存。探/删失败只留痕，不挡建存储。
+     */
+    private static void purgeLegacyPlaintext(Context app) {
+        try {
+            SharedPreferences plain = app.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            if (!plain.getBoolean(KEY_PLAIN_FALLBACK, false)) return;
+            plain.edit().clear().commit();
+            boolean deleted = app.deleteSharedPreferences(PREF);
+            Log.e("CloudAccountStore", "历史明文降级存储已整表清除 deleted=" + deleted);
+        } catch (Exception e) {
+            Log.e("CloudAccountStore", "历史明文存储清除失败", e);
+        }
     }
 
     public static void saveCookie(Context context, String driveId, String cookie) {

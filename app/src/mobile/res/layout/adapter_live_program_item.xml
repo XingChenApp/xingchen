@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="44dp"
     android:layout_marginBottom="5dp"
-    android:background="@drawable/selector_control_sheet_button"
+    android:background="@drawable/xc_chip_twin_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="10dp"
@@ -17,8 +17,8 @@
         android:duplicateParentState="true"
         android:gravity="center_vertical"
         android:singleLine="true"
-        android:textColor="@color/selector_control_sheet_text"
-        android:textSize="12sp"
+        android:textColor="@color/xc_live_epg_time_text"
+        android:textSize="11sp"
         tools:text="20:00 ~ 21:00" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -31,8 +31,8 @@
         android:ellipsize="end"
         android:gravity="center_vertical"
         android:singleLine="true"
-        android:textColor="@color/selector_control_sheet_text"
-        android:textSize="13sp"
+        android:textColor="@color/xc_live_epg_title_text"
+        android:textSize="12.5sp"
         tools:text="新闻联播" />
 
     <com.google.android.material.textview.MaterialTextView
@@ -43,8 +43,9 @@
         android:duplicateParentState="true"
         android:gravity="center"
         android:minWidth="40dp"
-        android:textColor="@color/selector_control_sheet_text"
-        android:textSize="12sp"
+        android:textColor="#191A1D"
+        android:textSize="11sp"
+        android:textStyle="bold"
         tools:text="直播中" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/shape_player_child_sheet_panel"
+    android:background="@drawable/xc_dialog_light"
     android:orientation="vertical">
 
     <androidx.appcompat.widget.LinearLayoutCompat
@@ -12,9 +12,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="24dp"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="14dp"
         android:paddingBottom="8dp">
 
         <com.google.android.material.textview.MaterialTextView
@@ -23,7 +23,9 @@
             android:layout_weight="1"
             android:text="@string/offset_setting"
             android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="@color/white_70" />
+            android:textColor="#191A1D"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/reset"
@@ -31,12 +33,20 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/danmaku_reset"
-            android:textColor="@color/white"
-            app:backgroundTint="@color/selector_dialog_glass_button_tint"
-            app:rippleColor="#33FFFFFF"
-            app:strokeColor="#4DFFFFFF" />
+            android:textColor="#191A1D"
+            app:backgroundTint="#0D191A1D"
+            app:cornerRadius="10dp"
+            app:rippleColor="#1F191A1D"
+            app:strokeColor="@android:color/transparent" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:background="#17191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/audioSection"
@@ -51,7 +61,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="24dp"
+            android:paddingHorizontal="14dp"
             android:paddingVertical="4dp">
 
             <com.google.android.material.textview.MaterialTextView
@@ -60,14 +70,16 @@
                 android:layout_weight="1"
                 android:text="@string/offset_audio"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="@color/white_90" />
+                android:textColor="#191A1D"
+                android:textSize="12.5sp" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/audioValue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="@color/white_70" />
+                android:textColor="#8B8E94"
+                android:textSize="11sp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -79,7 +91,10 @@
             android:stepSize="100"
             android:valueFrom="-10000"
             android:valueTo="10000"
-            app:tickVisible="false" />
+            app:thumbColor="#FFFFFF"
+            app:tickVisible="false"
+            app:trackColorActive="#CFA14E"
+            app:trackColorInactive="#1F191A1D" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -96,7 +111,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="24dp"
+            android:paddingHorizontal="14dp"
             android:paddingVertical="4dp">
 
             <com.google.android.material.textview.MaterialTextView
@@ -105,14 +120,16 @@
                 android:layout_weight="1"
                 android:text="@string/offset_text"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="@color/white_90" />
+                android:textColor="#191A1D"
+                android:textSize="12.5sp" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/textValue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="@color/white_70" />
+                android:textColor="#8B8E94"
+                android:textSize="11sp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -124,7 +141,10 @@
             android:stepSize="100"
             android:valueFrom="-10000"
             android:valueTo="10000"
-            app:tickVisible="false" />
+            app:thumbColor="#FFFFFF"
+            app:tickVisible="false"
+            app:trackColorActive="#CFA14E"
+            app:trackColorInactive="#1F191A1D" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

@@ -118,6 +118,7 @@ public final class RemoteClient {
             List<RemoteDevice> typed = App.gson().fromJson(devices, TypeToken.getParameterized(List.class, RemoteDevice.class).getType());
             if (typed != null) response.devices = typed;
         } catch (Exception ignored) {
+            RemoteLog.log("devices typed parse failed error=%s", ignored.getMessage());
         }
         return response;
     }

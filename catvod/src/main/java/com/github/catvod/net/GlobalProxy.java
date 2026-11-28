@@ -4,6 +4,8 @@ import android.text.TextUtils;
 
 import androidx.annotation.Nullable;
 
+import com.github.catvod.crawler.SpiderDebug;
+
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
@@ -159,7 +161,7 @@ public class GlobalProxy {
         try {
             android.system.Os.setenv(name, value, true);
         } catch (Throwable t) {
-            t.printStackTrace();
+            SpiderDebug.log("globalproxy", t);
         }
     }
 
@@ -193,7 +195,7 @@ public class GlobalProxy {
                 }
             }
         } catch (Throwable t) {
-            t.printStackTrace();
+            SpiderDebug.log("globalproxy", t);
         }
     }
 

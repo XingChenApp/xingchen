@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页·配置源：链环结（稿设置行 svg／图标候选区配置源②，两环相扣双 path，线宽 1.7、圆头圆角） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="21dp"
+    android:height="21dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10.2,13.8a4.24,4.24 0 0,0 6,0l3,-3a4.24,4.24 0 1,0 -6,-6l-1.5,1.5"
+        android:strokeWidth="1.7"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M13.8,10.2a4.24,4.24 0 0,0 -6,0l-3,3a4.24,4.24 0 1,0 6,6l1.5,-1.5"
+        android:strokeWidth="1.7"
+        android:strokeColor="#191A1D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

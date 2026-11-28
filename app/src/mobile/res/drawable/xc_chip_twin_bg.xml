@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 金线双框选择签底（state_selected 键）：选中＝xc_chip_twin_on、常态＝xc_chip_twin_off。
+     供以 setSelected 定选中态的签（线路/画质/横排选集/分组/直播线路等）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/xc_chip_twin_on" android:state_selected="true" />
+    <item android:drawable="@drawable/xc_chip_twin_off" />
+</selector>

@@ -82,7 +82,10 @@ public class SourceScriptsDialog extends Dialog {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.dialog_source_scripts);
+        setContentView(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.layout.dialog_source_scripts : R.layout.dialog_source_scripts_old);
+        // 无 ViewBinding：setContentView 后内容根即布局根（android.R.id.content 的唯一子件），在此对根调换皮
+        android.view.View scriptsRoot = ((android.view.ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(scriptsRoot);
         if (getWindow() != null) {
             getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
             // 进出统一口径：淡入淡出 200ms（与 BaseAlertDialog 基类同一套 HkDialogFade）
@@ -102,7 +105,9 @@ public class SourceScriptsDialog extends Dialog {
                     content.setPadding((int)(24*d), (int)(60*d), (int)(12*d), 0);
                 }
             }
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            android.util.Log.e("SourceScriptsDialog", "SourceScriptsDialog.onCreate failed", e);
+        }
 
         rvPy = findViewById(R.id.rv_py);
         rvJs = findViewById(R.id.rv_js);
@@ -223,6 +228,10 @@ public class SourceScriptsDialog extends Dialog {
             rvHtml.setAdapter(htmlAdapter);
         }
 
+        pyAdapter.setCurrentFile(currentFile);
+        jsAdapter.setCurrentFile(currentFile);
+        htmlAdapter.setCurrentFile(currentFile);
+
         applyFilter(currentQuery);
         // 滚动定位只在首次填充时做：开着时因文件事件补列不许把用户正看的位置拽走。
         if (firstFill) {
@@ -268,21 +277,28 @@ public class SourceScriptsDialog extends Dialog {
             observer.startWatching();
             return observer;
         } catch (Exception e) {
+            android.util.Log.e("SourceScriptsDialog", "SourceScriptsDialog.onEvent failed", e);
             return null;
         }
     }
 
     private void stopWatching() {
         if (pyObserver != null) {
-            try { pyObserver.stopWatching(); } catch (Exception ignored) {}
+            try { pyObserver.stopWatching(); } catch (Exception ignored) {
+                android.util.Log.e("SourceScriptsDialog", "SourceScriptsDialog.stopWatching failed", ignored);
+            }
             pyObserver = null;
         }
         if (jsObserver != null) {
-            try { jsObserver.stopWatching(); } catch (Exception ignored) {}
+            try { jsObserver.stopWatching(); } catch (Exception ignored) {
+                android.util.Log.e("SourceScriptsDialog", "SourceScriptsDialog.stopWatching failed", ignored);
+            }
             jsObserver = null;
         }
         if (htmlObserver != null) {
-            try { htmlObserver.stopWatching(); } catch (Exception ignored) {}
+            try { htmlObserver.stopWatching(); } catch (Exception ignored) {
+                android.util.Log.e("SourceScriptsDialog", "SourceScriptsDialog.stopWatching failed", ignored);
+            }
             htmlObserver = null;
         }
         mainHandler.removeCallbacks(reloadRunnable);
@@ -348,6 +364,10 @@ public class SourceScriptsDialog extends Dialog {
 
             Dialog dialog = new Dialog(ctx, android.R.style.Theme_Translucent_NoTitleBar);
             dialog.setContentView(R.layout.dialog_py_ext_config);
+            // 素白面（与 SourceSelectDialog 同布局调用点同式）：内嵌配置框浅玻璃＋墨字两皮同形，素白只把框面换金线双框定式
+            // （SkinSwap.dialogFrame，磨砂空转、dialog_glass 原面一字不动）。
+            android.view.ViewGroup extContent = dialog.findViewById(android.R.id.content);
+            if (extContent != null && extContent.getChildCount() > 0) com.xingchen.tv.theme.SkinSwap.dialogFrame(extContent.getChildAt(0));
             dialog.setCanceledOnTouchOutside(true);
             dialog.setCancelable(true);
             if (dialog.getWindow() != null) {
@@ -471,7 +491,9 @@ public class SourceScriptsDialog extends Dialog {
                     break;
                 }
             }
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            android.util.Log.e("SourceScriptsDialog", "SourceScriptsDialog.scrollToCurrent failed", e);
+        }
     }
 
     private List<File> listScripts(File dir, String ext) {

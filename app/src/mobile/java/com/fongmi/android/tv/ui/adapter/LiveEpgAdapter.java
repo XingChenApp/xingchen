@@ -11,6 +11,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.AdapterLiveEpgBinding;
 import com.fongmi.android.tv.setting.LiveEpgSetting;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.xingchen.tv.theme.SkinSwap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +55,9 @@ public class LiveEpgAdapter extends RecyclerView.Adapter<LiveEpgAdapter.ViewHold
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterLiveEpgBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 两套主题分离（W4b）：素白＝现行布局；磨砂＝b2fbac5e5 老布局 adapter_live_epg_old（id／类型全等，W4 已核）。
+        if (SkinSwap.isSubai()) return new ViewHolder(AdapterLiveEpgBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        return new ViewHolder(AdapterLiveEpgBinding.bind(LayoutInflater.from(parent.getContext()).inflate(R.layout.adapter_live_epg_old, parent, false)));
     }
 
     @Override
@@ -63,6 +66,7 @@ public class LiveEpgAdapter extends RecyclerView.Adapter<LiveEpgAdapter.ViewHold
         boolean editable = !item.isEmpty();
         holder.binding.text.setText(item.isEmpty() ? ResUtil.getString(R.string.live_epg_default) : item);
         holder.binding.getRoot().setSelected(item.equals(LiveEpgSetting.getUrl()));
+        holder.binding.text.setTypeface(SkinSwap.isSubai() && item.equals(LiveEpgSetting.getUrl()) ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         holder.binding.edit.setVisibility(editable ? View.VISIBLE : View.GONE);
         holder.binding.delete.setVisibility(editable ? View.VISIBLE : View.GONE);
         holder.binding.getRoot().setOnClickListener(v -> listener.onEpgClick(item));

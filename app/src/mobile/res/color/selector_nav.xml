@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 底栏签色（稿 §2）：选中图标暖金 #B8862E、未选 ink2 #5F6267。只被 XcBottomBar 读取（图标用此表；字色 2026-11-23 起在 XcBottomBar 内单走墨 #191A1D，他令黄字改黑字）。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="#F0A400" android:state_checked="true" />
-    <item android:color="#171B23" android:state_checked="false" />
+    <item android:color="#B8862E" android:state_checked="true" />
+    <item android:color="#5F6267" android:state_checked="false" />
 </selector>

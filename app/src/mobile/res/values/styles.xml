@@ -21,6 +21,24 @@
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 
+    <!-- 素白套开屏配套（B10，2026-11-24；既有条目一字未动、以下全为新增）：
+         开屏底色＝窗口起始底色本身。素白链的 postSplashScreenTheme 用本条，
+         只把起始窗底换成清冷白 #FCFCFD（与素白首页首帧 xc_home_page_bg 头段同色，
+         2026-11-24 页底换乙定版随令牌同换），其余属性全继承 Theme.App。 -->
+    <style name="Theme.App.Subai" parent="Theme.App">
+        <item name="android:windowSplashScreenBackground">#FFFCFCFD</item>
+    </style>
+
+    <!-- 素白套开屏主题：挂在 SplashSubaiActivity 上（清单静态主题只能靠
+         入口分家选皮，见 AndroidManifest 的 SplashSubaiEntry 别名注）。
+         底 #FCFCFD＋深金标 splash_glyph_subai（#B8862E），与磨砂套 Theme.Splash
+         同父（Theme.SplashScreen）、同属性集、只换值。 -->
+    <style name="Theme.Splash.Subai" parent="Theme.SplashScreen">
+        <item name="postSplashScreenTheme">@style/Theme.App.Subai</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_glyph_subai</item>
+        <item name="windowSplashScreenBackground">#FCFCFD</item>
+    </style>
+
     <!-- 音乐独立页专属主题（第一页＝音乐首页）：窗口底就是页面自己的玻璃基色，
          冷启首帧/转场/ overscroll 都不许透出主壁纸或黑底；运行时 ThemeManager 对本页豁免贴壁纸、只落此色 -->
 
@@ -121,6 +139,14 @@
     <style name="ShapeAppearance.WebHTV.AudioCover" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- 页标题（统一落码规格 §4）：20sp/bold/ink #191A1D，经 toolbar titleTextAppearance 挂。 -->
+    <style name="XcPageTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">#191A1D</item>
+        <item name="titleTextColor">#191A1D</item>
     </style>
 
     <style name="ToolbarTextAppearance" parent="TextAppearance.Material3.TitleLarge">
@@ -291,4 +317,10 @@
 
     <!-- U4：M3 Switch 本体缩放 0.75（瓜子源码只给缩放系数，本征轨宽／轨高是 M3 库值，不冒充瓜子值）。
          v1 稿开关统一强调色：钮恒白、开态轨珊瑚红、关态轨浅灰（白钮在红轨上显眼，上一稿白钮不显的毛病靠钮色写死白根治）。 -->
+
+    <!-- 播放页推荐条目海报（统一落码·播放页）：四角圆角 10dp。 -->
+    <style name="XcQuickArt" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
 </resources>

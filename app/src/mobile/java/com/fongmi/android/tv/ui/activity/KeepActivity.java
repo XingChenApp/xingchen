@@ -41,20 +41,33 @@ public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickLis
 
     @Override
     protected ViewBinding getBinding() {
-        return mBinding = ActivityKeepBinding.inflate(getLayoutInflater());
+        return mBinding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivityKeepBinding.inflate(getLayoutInflater()) : ActivityKeepBinding.bind(getLayoutInflater().inflate(R.layout.activity_keep_old, null, false));
     }
 
     @Override
     public void setSupportActionBar(@Nullable Toolbar toolbar) {
         super.setSupportActionBar(toolbar);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
         setSupportActionBar(mBinding.toolbar);
+        applySkin();
+        // 顶栏面连满状态栏区只限素白（同 HistoryActivity 口径，他 2026-11-23
+        // 定版）；磨砂没有顶栏、全壁纸，布局 fits 顶垫与透带是老样子本形，
+        // 不吃占用（他同日 10:08 亲裁：只撤磨砂侧）。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(mBinding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(mBinding.toolbar);
+        }
         setRecyclerView();
+        mBinding.progressLayout.setEmptySubText(getString(R.string.empty_sub_keep));
         getKeep();
+    }
+
+    /** 本页皮面按当前皮（磨砂／素白）重绘：页面底走 SkinSwap 统一口径（同 VodFragment）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(mBinding.getRoot());
     }
 
     private void setRecyclerView() {
@@ -83,6 +96,7 @@ public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickLis
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         // 兜底（深挖 L-14）：刷新只有 RefreshEvent 单通路，退回本页时补拉一次；
         // 首启 initView 已拉过，跳过第一次。
         if (resumedOnce) getKeep();
@@ -95,18 +109,27 @@ public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickLis
 
     private void onDelete() {
         if (mAdapter.isDelete()) {
-            pinCenteredDialog(new MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_WebHTV_LightDialog).setTitle(R.string.dialog_delete_record).setMessage(R.string.dialog_delete_keep).setNegativeButton(R.string.dialog_negative, null).setPositiveButton(R.string.dialog_positive, (dialog, which) -> mAdapter.clear()).show());
+            // 定版在 show 之前（W4b 项14）：原 .show() 后才 pinCenteredDialog，首帧
+            // 按系统宽出框再被钉到 320dp 会动一下；改 create 后、show 前一次落定。
+            androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_WebHTV_LightDialog).setTitle(R.string.dialog_delete_record).setMessage(R.string.dialog_delete_keep).setNegativeButton(R.string.dialog_negative, null).setPositiveButton(R.string.dialog_positive, (d, which) -> mAdapter.clear()).create();
+            pinCenteredDialog(dialog);
+            dialog.show();
         } else if (mAdapter.getItemCount() > 0) {
             mAdapter.setDelete(true);
         }
     }
 
-    /** 居中框写死（K6-1）：清空确认框原裸 MaterialAlertDialogBuilder、无尺寸钉，照全 App 居中框口径在代码写死——宽 320dp（下载页居中框同定值）、高自适应、居中。 */
+    /** 居中框写死（K6-1＋W4b 项14/尺寸新口径）：清空确认框照全 App 居中框口径在代码写死——宽 320dp（下载页居中框同定值）、居中；高不再留 WRAP_CONTENT，按终宽实测窗面后写死为该实测值（题＋一行正文＋钮排，文案恒定＝短框定高，实测值与原自适应高逐字同、两皮同值，量法照 SearchFragment 清空框 W6 定式）。调用方须在 show 之前调用。 */
     private void pinCenteredDialog(androidx.appcompat.app.AlertDialog dialog) {
         if (dialog == null || dialog.getWindow() == null) return;
         android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
         lp.width = com.fongmi.android.tv.utils.ResUtil.dp2px(320);
-        lp.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+        android.view.View decor = dialog.getWindow().getDecorView();
+        if (decor != null) {
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            if (decor.getMeasuredHeight() > 0) lp.height = decor.getMeasuredHeight();
+        }
         lp.gravity = android.view.Gravity.CENTER;
         dialog.getWindow().setAttributes(lp);
     }
@@ -157,14 +180,13 @@ public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickLis
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_keep, menu);
+        getMenuInflater().inflate(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.menu.menu_keep : R.menu.menu_keep_old, menu);
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == android.R.id.home) onBackInvoked();
-        else if (item.getItemId() == R.id.delete) onDelete();
+        if (item.getItemId() == R.id.delete) onDelete();
         else if (item.getItemId() == R.id.sync) onSync();
         else if (item.getItemId() == R.id.history) HistoryActivity.start(this);
         return super.onOptionsItemSelected(item);

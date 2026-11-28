@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分类项字色（稿 §4）：选中 ink #191A1D、未选 ink2 #5F6267。
+     两皮（磨砂/素白）同值——纯文字排无底，字色成对定死，不出现白字。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#191A1D" android:state_selected="true" />
+    <item android:color="#191A1D" android:state_checked="true" />
+    <item android:color="#5F6267" />
+</selector>

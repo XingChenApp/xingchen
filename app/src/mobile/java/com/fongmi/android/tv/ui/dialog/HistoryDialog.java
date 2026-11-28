@@ -86,7 +86,7 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
 
     @Override
     protected ViewBinding getBinding() {
-        return binding = DialogHistoryBinding.inflate(getLayoutInflater());
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogHistoryBinding.inflate(getLayoutInflater()) : DialogHistoryBinding.bind(getLayoutInflater().inflate(R.layout.dialog_history_old, null, false));
     }
 
     @Override
@@ -96,6 +96,8 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         adapter = new ConfigAdapter(this);
         binding.recycler.setItemAnimator(null);
         binding.recycler.setHasFixedSize(false);
@@ -143,14 +145,17 @@ public class HistoryDialog extends BaseAlertDialog implements ConfigAdapter.OnCl
         if (dialog == null || dialog.getWindow() == null) return;
         Window window = dialog.getWindow();
         WindowManager.LayoutParams params = window.getAttributes();
-        boolean land = ResUtil.isLand(requireContext());
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * (land ? 0.5f : 0.84f)), ResUtil.dp2px(520));
-        params.width = Math.max(width, ResUtil.dp2px(320));
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        // 居中框宽高写死（2026-11-24 C2 批）：宽＝原公式 min(屏宽×0.5/0.84,520dp) 下限320
+        // 在竖屏 360dp 下的取值——0.84×360＝302 被下限 320 接管→钉 320dp
+        // （横屏参考＝min(0.5×屏宽,520dp)）。
+        // 高＝376dp：根即列表（CustomRecyclerView），其 maxHeight 上限 376dp（含内边距；
+        // 独立形态代码另封 264dp、实高随之为 264dp），窗高钉上限值、列表区内滚。
+        params.width = ResUtil.dp2px(320);
+        params.height = ResUtil.dp2px(376);
         params.gravity = Gravity.CENTER;
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
         window.setAttributes(params);
-        window.setLayout(params.width, WindowManager.LayoutParams.WRAP_CONTENT);
+        window.setLayout(params.width, params.height);
     }
 }

@@ -77,21 +77,27 @@ public class LabEnvActivity extends AppCompatActivity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
 
         // 标题行：环境名＋安装/卸载胶囊紧跟＋行尾「＋」
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(dp(18), dp(9) + LabSkin.statusBarHeight(this), dp(18), dp(5));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(9), dp(18), dp(5));
+            LabSkin.barTop(nav);
+        }
         TextView title = new TextView(this);
         title.setText(LabRegistry.envLabel(env));
         title.setTextSize(24);
         title.setTextColor(LabSkin.WALL_TITLE);
         title.getPaint().setFakeBoldText(true);
         LabSkin.halo(title);
+        LabSkin.titleStyle(title);
         nav.addView(title);
         headAction = new TextView(this);
-        headAction.setTextSize(12);
+        headAction.setTextSize(LabSkin.subai() ? 11.5f : 12);
         headAction.getPaint().setFakeBoldText(true);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -118,7 +124,7 @@ public class LabEnvActivity extends AppCompatActivity {
         // 版本行：已装才显示（有新版时「旧 → 新」），没装隐藏；小字次要色，不抢名字
         versionLine = new TextView(this);
         versionLine.setTextSize(12);
-        versionLine.setTextColor(LabSkin.WALL_DIM);
+        versionLine.setTextColor(LabSkin.subai() ? LabSkin.INK3 : LabSkin.WALL_DIM);
         LabSkin.halo(versionLine);
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -131,7 +137,7 @@ public class LabEnvActivity extends AppCompatActivity {
         // 副行：只写「X 个服务」
         subLine = new TextView(this);
         subLine.setTextSize(13);
-        subLine.setTextColor(LabSkin.WALL_SUB);
+        subLine.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.WALL_SUB);
         LabSkin.halo(subLine);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -160,8 +166,8 @@ public class LabEnvActivity extends AppCompatActivity {
         // 已装环境不再算「可更新」、不摆「更新」钮；要换版本先卸载再装。
         if (installed) {
             headAction.setText("卸载");
-            headAction.setTextColor(LabSkin.WALL_DIM);
-            headAction.setBackground(LabSkin.capsuleNeutral(this));
+            headAction.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.WALL_DIM);
+            headAction.setBackground(LabSkin.subai() ? LabSkin.capsuleNeutralSubai(this) : LabSkin.capsuleNeutral(this));
             headAction.setPadding(dp(18), dp(6), dp(18), dp(6));
             headAction.setOnClickListener(v -> LabInstallDialog.showConfirm(this,
                     "卸载「" + LabRegistry.envLabel(env) + "」？",
@@ -181,8 +187,8 @@ public class LabEnvActivity extends AppCompatActivity {
             }
         } else {
             headAction.setText("安装");
-            headAction.setTextColor(LabSkin.ON_YELLOW);
-            headAction.setBackground(LabSkin.capsuleYellow(this));
+            headAction.setTextColor(LabSkin.subai() ? 0xFFFFFFFF : LabSkin.ON_YELLOW);
+            headAction.setBackground(LabSkin.subai() ? LabSkin.capsuleGoldSubai(this) : LabSkin.capsuleYellow(this));
             headAction.setPadding(dp(18), dp(6), dp(18), dp(6));
             headAction.setOnClickListener(v -> LabInstallDialog.showChoice(this,
                     "安装「" + LabRegistry.envLabel(env) + "」",
@@ -214,7 +220,7 @@ public class LabEnvActivity extends AppCompatActivity {
         boolean running = LabRunner.isRunning(this, s.id);
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setBackground(LabSkin.glassDark(this));
+        tile.setBackground(LabSkin.subai() ? LabSkin.tileSubai(this) : LabSkin.glassDark(this));
         tile.setPadding(dp(13), dp(14), dp(13), dp(14));
         // 定宽定高（用户点名「卡片固定」）：宽按屏宽算死（tileWidth），高定 158dp
         // （＝卡内定高件之和、上一件的自然内容高）；不许再用权重列＋WRAP_CONTENT——
@@ -236,8 +242,8 @@ public class LabEnvActivity extends AppCompatActivity {
 
         TextView name = new TextView(this);
         name.setText(s.name);
-        name.setTextSize(15);
-        name.setTextColor(LabSkin.TEXT_ON_DARK);
+        name.setTextSize(LabSkin.subai() ? 14 : 15);
+        name.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
         name.getPaint().setFakeBoldText(true);
         // 标题单行：长了跑马灯滚动（与详情页长标题同口径），短标题不动；
         // 不许再换行把卡片撑高
@@ -254,12 +260,12 @@ public class LabEnvActivity extends AppCompatActivity {
         chip.getPaint().setFakeBoldText(true);
         if (running) {
             chip.setText("运行中");
-            chip.setTextColor(LabSkin.GREEN_ON_DARK);
-            chip.setBackground(LabSkin.chipRun(this));
+            chip.setTextColor(LabSkin.subai() ? LabSkin.OK_GREEN : LabSkin.GREEN_ON_DARK);
+            chip.setBackground(LabSkin.subai() ? LabSkin.chipRunSubai(this) : LabSkin.chipRun(this));
         } else {
             chip.setText("已停止");
-            chip.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
-            chip.setBackground(LabSkin.chipStop(this));
+            chip.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
+            chip.setBackground(LabSkin.subai() ? LabSkin.chipStopSubai(this) : LabSkin.chipStop(this));
         }
         chip.setPadding(dp(11), dp(4), dp(11), dp(4));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
@@ -272,15 +278,15 @@ public class LabEnvActivity extends AppCompatActivity {
         // 三样，节点开关被挤出卡外。新排布：钮一行、开关一行（见下），三样全露。
         TextView go = new TextView(this);
         go.setText(running ? "停止" : "启动");
-        go.setTextSize(12);
+        go.setTextSize(LabSkin.subai() ? 13 : 12);
         go.getPaint().setFakeBoldText(true);
         go.setGravity(Gravity.CENTER);
         if (running) {
-            go.setTextColor(LabSkin.TEXT_ON_DARK);
-            go.setBackground(LabSkin.rowDark(this));
+            go.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+            go.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.rowDark(this));
         } else {
-            go.setTextColor(LabSkin.ON_YELLOW);
-            go.setBackground(LabSkin.capsuleYellow(this));
+            go.setTextColor(LabSkin.subai() ? 0xFFFFFFFF : LabSkin.ON_YELLOW);
+            go.setBackground(LabSkin.subai() ? LabSkin.capsuleGoldSubai(this) : LabSkin.capsuleYellow(this));
         }
         go.setPadding(0, dp(8), 0, dp(8));
         go.setLayoutParams(new LinearLayout.LayoutParams(
@@ -342,7 +348,7 @@ public class LabEnvActivity extends AppCompatActivity {
         TextView swLab = new TextView(this);
         swLab.setText("自启");
         swLab.setTextSize(11);
-        swLab.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        swLab.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
         autoGroup.addView(swLab);
         View sw = LabSkin.miniSwitch(this, LabRegistry.autoStartOf(s), on -> {
             LabRegistry.Svc cur = LabRegistry.get(this).svc(s.id);
@@ -366,7 +372,7 @@ public class LabEnvActivity extends AppCompatActivity {
         TextView nodeLab = new TextView(this);
         nodeLab.setText("节点");
         nodeLab.setTextSize(11);
-        nodeLab.setTextColor(LabSkin.TEXT_ON_DARK_DIM);
+        nodeLab.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_ON_DARK_DIM);
         nodeGroup.addView(nodeLab);
         View nodeSw = LabSkin.miniSwitch(this, s.nodeProxy, on -> {
             LabRegistry.Svc cur = LabRegistry.get(this).svc(s.id);
@@ -387,11 +393,11 @@ public class LabEnvActivity extends AppCompatActivity {
     /** 启动成功后原地翻卡：徽→运行中、钮→停止可点，不整页重绘 */
     private void markTileRunning(TextView chip, TextView go) {
         chip.setText("运行中");
-        chip.setTextColor(LabSkin.GREEN_ON_DARK);
-        chip.setBackground(LabSkin.chipRun(this));
+        chip.setTextColor(LabSkin.subai() ? LabSkin.OK_GREEN : LabSkin.GREEN_ON_DARK);
+        chip.setBackground(LabSkin.subai() ? LabSkin.chipRunSubai(this) : LabSkin.chipRun(this));
         go.setText("停止");
-        go.setTextColor(LabSkin.TEXT_ON_DARK);
-        go.setBackground(LabSkin.rowDark(this));
+        go.setTextColor(LabSkin.subai() ? LabSkin.INK : LabSkin.TEXT_ON_DARK);
+        go.setBackground(LabSkin.subai() ? LabSkin.rowSubai(this) : LabSkin.rowDark(this));
         go.setEnabled(true);
     }
 

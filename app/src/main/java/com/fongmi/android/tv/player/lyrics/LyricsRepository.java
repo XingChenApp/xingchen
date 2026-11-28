@@ -633,6 +633,7 @@ public class LyricsRepository {
                 LyricsResult[] items = App.gson().fromJson(Path.read(file), LyricsResult[].class);
                 if (items != null) for (LyricsResult item : items) if (item != null && item.isValid() && item.isCacheCurrent() && LyricsMatcher.isAcceptableMatch(request, item)) results.add(item);
             } catch (Exception e) {
+                // 可忽略：单个搜索缓存文件损坏只跳过该文件，后续走远程搜索，不挡歌词主链。
                 continue;
             }
             if (!sameFile(file, searchCacheFile(request, sourceMode))) writeSearchCache(request, sourceMode, results);
@@ -645,6 +646,7 @@ public class LyricsRepository {
         try {
             Path.write(searchCacheFile(request, sourceMode), App.gson().toJson(results == null ? List.of() : results).getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
+            // 可忽略：搜索缓存写入失败只影响下次命中缓存，搜索结果已在手，不挡主链。
         }
     }
 
@@ -652,6 +654,7 @@ public class LyricsRepository {
         try {
             Path.write(cacheFile(request, sourceMode), App.gson().toJson(result).getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
+            // 可忽略：缓存写入失败只影响下次命中缓存，歌词结果已在手，不挡主链。
         }
     }
 
@@ -672,6 +675,7 @@ public class LyricsRepository {
         try {
             Path.write(choiceFile(request), App.gson().toJson(result).getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
+            // 可忽略：选择记录写入失败只影响下次恢复选择，本次歌词结果已在手，不挡主链。
         }
     }
 
@@ -680,6 +684,7 @@ public class LyricsRepository {
         try {
             return App.gson().fromJson(Path.read(file), LyricsResult.class);
         } catch (Exception e) {
+            // 可忽略：缓存文件损坏按无缓存处理（回 null），调用方会走其他候选/远程，不挡歌词主链。
             return null;
         }
     }

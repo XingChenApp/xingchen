@@ -16,6 +16,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -63,6 +64,10 @@ public final class CodecCapabilityDialog {
 
     private void show() {
         dialog = LightDialog.create(activity, activity.getString(R.string.codec_capability_title), createContent(), activity.getString(R.string.codec_capability_copy), v -> copy(), activity.getString(R.string.dialog_negative), null);
+        // 素白面（金框批补缺）：框体由 LightDialog 供（shape_shell_proxy_dialog 浅面板＋墨字两皮同形），
+        // 素白只把其框面换金线双框定式（SkinSwap.dialogFrame，磨砂空转、原面板一字不动；照 UaDialog 同落法）。
+        android.view.ViewGroup content = dialog.findViewById(android.R.id.content);
+        if (content != null && content.getChildCount() > 0) com.xingchen.tv.theme.SkinSwap.dialogFrame(content.getChildAt(0));
         update(true);
         // 尺寸在 show 之前落定（原 show 后才 applySize：首帧是 LightDialog 默认宽、随后跳到本框宽）
         applySize();
@@ -378,7 +383,12 @@ public final class CodecCapabilityDialog {
 
     private void applySize() {
         if (dialog == null || dialog.getWindow() == null) return;
-        int width = Math.min(Math.round(ResUtil.getScreenWidth(activity) * (ResUtil.isLand(activity) ? 0.78f : 0.94f)), ResUtil.dp2px(820));
-        dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        // 宽写死 338dp（W3 件7：原公式 min(屏宽×(横0.78/竖0.94), 820dp)，360dp 竖屏
+        // 0.94×360＝338.4→338）。高不再覆盖：原 setLayout 第二参 WRAP_CONTENT 把 LightDialog
+        // 已按终宽实测钉好的高盖回自适应——摘掉这手，只落宽、高保留 LightDialog 的实测值。
+        WindowManager.LayoutParams params = dialog.getWindow().getAttributes();
+        params.width = ResUtil.dp2px(338);
+        dialog.getWindow().setAttributes(params);
+        dialog.getWindow().setLayout(params.width, params.height);
     }
 }

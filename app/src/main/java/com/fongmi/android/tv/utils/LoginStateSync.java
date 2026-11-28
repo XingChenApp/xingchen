@@ -419,6 +419,7 @@ public class LoginStateSync {
             try {
                 collect(fileForPath(path), path, result, false);
             } catch (Exception ignored) {
+                SpiderDebug.log("sync", "login state collect skipped path error=%s", String.valueOf(ignored));
             }
         }
         return dedupe(result);
@@ -431,6 +432,7 @@ public class LoginStateSync {
             try {
                 collect(fileForPath(path), path, result, true);
             } catch (Exception ignored) {
+                SpiderDebug.log("sync", "login state external collect skipped path error=%s", String.valueOf(ignored));
             }
         }
         return dedupe(result);
@@ -453,6 +455,7 @@ public class LoginStateSync {
             if (!current.isFile() || !isSafePath(path)) return;
             result.add(new Entry(path, current.length(), current.lastModified()));
         } catch (Exception ignored) {
+            // 静默可忽略：单个文件取元数据失败即不入快照：该文件下轮学习仍会被扫到，不影响其余条目
         }
     }
 
@@ -514,6 +517,7 @@ public class LoginStateSync {
                 if (!TextUtils.isEmpty(name) && keyLooksLikeLogin(name)) result.add(name);
             }
         } catch (Exception ignored) {
+            // 静默可忽略：单个偏好文件解析失败即返回已收集键名：学习是尽力而为，缺键由下轮扫描补
         }
         return result.size() > 8 ? result.subList(0, 8) : result;
     }

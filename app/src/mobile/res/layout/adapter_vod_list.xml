@@ -1,47 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 列表式行·素白（B 稿 13 .lrow/.thumb.wide）：平铺行、无卡面，底发丝线左缩 20dp
+     （#17191A1D）；三件照稿：横缩略图 74×52 圆角 7 衬底 #DDD8CF（xc_thumb_wide_subai）、
+     名称 14.5sp/600 #191A1D、备注 11.5sp #8B8E94、行尾箭头 17dp（xc_ic_chev_subai）。
+     行内左右 padding 12dp：宿主 RecyclerView（fragment_type，共用件本批不动）自带
+     8dp 两侧 padding，合计内容自屏幕边 20dp 与稿 .lrow padding 20 对齐。
+     磨砂＝adapter_vod_list_old.xml（改前逐字＋chevron GONE 占位），两布局 id/类型全等，
+     VodAdapter 的 LIST 支按态选局（其余 RECT/OVAL 支一字未动）。 -->
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    android:background="@drawable/shape_vod_list"
-    android:foreground="@drawable/shape_vod"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="12dp">
-
-    <ImageView
-        android:id="@+id/image"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="12dp" />
+    android:orientation="vertical">
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="vertical">
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="11dp">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="@color/white"
-            android:textSize="14sp"
-            tools:text="蜘蛛人" />
+        <ImageView
+            android:id="@+id/image"
+            android:layout_width="74dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/xc_thumb_wide_subai"
+            android:scaleType="centerCrop" />
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/remark"
-            android:layout_width="wrap_content"
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="@color/white"
-            android:textSize="12sp"
-            tools:text="1080p" />
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#191A1D"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                tools:text="蜘蛛人" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/remark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#8B8E94"
+                android:textSize="11.5sp"
+                tools:text="1080p" />
+
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/chevron"
+            android:layout_width="17dp"
+            android:layout_height="17dp"
+            android:layout_marginStart="12dp"
+            android:src="@drawable/xc_ic_chev_subai" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="20dp"
+        android:background="#17191A1D" />
+
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 开关轨道（液态玻璃口径，他的开关全玻璃令）：开＝强调红半透＋亮边，关＝白半透＋亮边。
+<!-- 开关轨道（液态玻璃口径，他的开关全玻璃令）：开＝记号黑半透＋亮边（原强调红 #FA243C，2026-11-23 他令换黑白配；关态是白半透，靠黑白极性区分，白拇指压黑轨看得清），关＝白半透＋亮边。
      此前是 iOS 风实色（开 #FA243C 实红／关 #E5E5EA 实灰），在玻璃卡上就是一块非玻璃。
      由 MusicGlassWire.glassifyTree 统一给全树 SwitchCompat 换上。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
@@ -7,7 +7,7 @@
         <shape android:shape="rectangle">
             <size android:width="52dp" android:height="32dp" />
             <corners android:radius="16dp" />
-            <solid android:color="#59FA243C" />
+            <solid android:color="#59000000" />
             <stroke android:width="1dp" android:color="#66FFFFFF" />
         </shape>
     </item>

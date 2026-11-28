@@ -124,4 +124,16 @@
         <item>標準</item>
     </string-array>
 
+    <string name="music_player_theme">播放頁主題</string>
+    <string name="music_theme_classic">經典</string>
+    <string name="music_theme_apple">Apple Music</string>
+    <string name="music_theme_cover">封面卡片</string>
+    <string name="music_theme_cd">流光 CD</string>
+    <string name="music_theme_cd_dark">流光 CD 深色</string>
+    <string name="music_theme_cd_auto">流光 CD 自動</string>
+    <string name="music_theme_vinyl">黑膠唱片架</string>
+    <string name="music_surface_light">淺色</string>
+    <string name="music_surface_dark">深色</string>
+    <string name="music_surface_auto">自動</string>
+
 </resources>

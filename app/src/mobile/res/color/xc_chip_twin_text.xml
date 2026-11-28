@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 金线双框选择签字色（state_selected 键）：选中深金 #7A5410（字重由适配器加粗）、
+     常态墨 #191A1D（与定稿图未选签的深字一致）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#7A5410" android:state_selected="true" />
+    <item android:color="#191A1D" />
+</selector>

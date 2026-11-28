@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 素白专属：下载行进度条（稿 .pbar2：轨 rgba(25,26,29,.10)、进度 gold-soft #CFA14E、圆角 2dp）。只供素白 item_download_task 引用，磨砂零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="2dp" />
+            <solid android:color="#1A191A1D" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <corners android:radius="2dp" />
+                <solid android:color="#CFA14E" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

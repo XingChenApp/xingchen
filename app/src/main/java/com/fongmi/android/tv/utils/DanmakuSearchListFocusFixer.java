@@ -8,6 +8,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Handler;
+import android.util.Log;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
@@ -79,6 +80,7 @@ public final class DanmakuSearchListFocusFixer {
                 if (root instanceof View) roots.add((View) root);
             }
         } catch (Throwable ignored) {
+            Log.w("DanmakuFocusFixer", "root views via WindowManagerGlobal failed", ignored);
         }
         return roots;
     }
@@ -94,6 +96,7 @@ public final class DanmakuSearchListFocusFixer {
             for (Object view : (List<?>) views) if (view instanceof View) roots.add((View) view);
             return roots;
         } catch (Throwable ignored) {
+            Log.w("DanmakuFocusFixer", "root views via mViews field failed", ignored);
             return Collections.emptyList();
         }
     }

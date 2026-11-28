@@ -87,16 +87,22 @@ public class LabInstallActivity extends AppCompatActivity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        LabSkin.pageBg(root);
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         
         nav.setPadding(dp(18), dp(14) + LabSkin.statusBarHeight(this), dp(18), dp(6));
+        if (LabSkin.subai()) {
+            nav.setPadding(dp(18), dp(14), dp(18), dp(6));
+            LabSkin.barTop(nav);
+        }
         TextView title = new TextView(this);
         title.setText("安装服务包");
         title.setTextSize(20);
         title.setTextColor(LabSkin.TEXT_MAIN);
         title.getPaint().setFakeBoldText(true);
+        LabSkin.titleStyle(title);
         nav.addView(title);
         root.addView(nav);
 
@@ -157,7 +163,7 @@ public class LabInstallActivity extends AppCompatActivity {
         body.removeAllViews();
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(LabSkin.cardBackground(this, false));
+        card.setBackground(LabSkin.subai() ? null : LabSkin.cardBackground(this, false));
         card.setPadding(dp(18), dp(20), dp(18), dp(20));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -166,22 +172,42 @@ public class LabInstallActivity extends AppCompatActivity {
 
         TextView name = new TextView(this);
         name.setText(m.name);
-        name.setTextSize(20);
+        name.setTextSize(LabSkin.subai() ? 19 : 20);
         name.setTextColor(LabSkin.TEXT_MAIN);
         name.getPaint().setFakeBoldText(true);
         card.addView(name);
 
-        TextView ver = new TextView(this);
-        ver.setText("版本 " + m.version);
-        ver.setTextSize(13);
-        ver.setTextColor(LabSkin.TEXT_DIM);
-        ver.setPadding(0, dp(6), 0, 0);
-        card.addView(ver);
+        if (LabSkin.subai()) {
+            // 素白版本行拆两段（稿 .srow）：标签 .sl 15.5sp 墨＋值 .sval 13sp ink2
+            LinearLayout verRow = new LinearLayout(this);
+            verRow.setOrientation(LinearLayout.HORIZONTAL);
+            verRow.setGravity(Gravity.CENTER_VERTICAL);
+            verRow.setPadding(0, dp(6), 0, 0);
+            TextView verLabel = new TextView(this);
+            verLabel.setText("版本");
+            verLabel.setTextSize(15.5f);
+            verLabel.setTextColor(LabSkin.INK);
+            verLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            verRow.addView(verLabel);
+            TextView verVal = new TextView(this);
+            verVal.setText(m.version);
+            verVal.setTextSize(13);
+            verVal.setTextColor(LabSkin.INK2);
+            verRow.addView(verVal);
+            card.addView(verRow);
+        } else {
+            TextView ver = new TextView(this);
+            ver.setText("版本 " + m.version);
+            ver.setTextSize(13);
+            ver.setTextColor(LabSkin.TEXT_DIM);
+            ver.setPadding(0, dp(6), 0, 0);
+            card.addView(ver);
+        }
 
         TextView desc = new TextView(this);
         desc.setText(m.desc == null ? "" : m.desc);
-        desc.setTextSize(15);
-        desc.setTextColor(LabSkin.TEXT_SUB);
+        desc.setTextSize(LabSkin.subai() ? 12 : 15);
+        desc.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_SUB);
         desc.setPadding(0, dp(10), 0, 0);
         card.addView(desc);
 
@@ -189,19 +215,19 @@ public class LabInstallActivity extends AppCompatActivity {
         String need = "none".equals(m.runtime) ? "不用装环境，装上就能跑"
                 : "需要" + LabRuntimeManager.label(m.runtime) + "（没装的话先进环境页装上）";
         rt.setText("环境要求：" + need);
-        rt.setTextSize(14);
-        rt.setTextColor(LabSkin.TEXT_SUB);
+        rt.setTextSize(LabSkin.subai() ? 12 : 14);
+        rt.setTextColor(LabSkin.subai() ? LabSkin.INK2 : LabSkin.TEXT_SUB);
         rt.setPadding(0, dp(12), 0, 0);
         card.addView(rt);
         body.addView(card);
 
         TextView install = new TextView(this);
         install.setText("安装");
-        install.setTextSize(18);
+        install.setTextSize(LabSkin.subai() ? 15.5f : 18);
         install.getPaint().setFakeBoldText(true);
         install.setGravity(Gravity.CENTER);
         install.setTextColor(0xFF171310);
-        install.setBackground(LabSkin.buttonYellow(this));
+        install.setBackground(LabSkin.subai() ? LabSkin.goldBtnSubai(this) : LabSkin.buttonYellow(this));
         install.setPadding(0, dp(16), 0, dp(16));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

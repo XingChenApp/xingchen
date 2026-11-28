@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 扫码页·磨砂（老样子）：基线原布局逐字转存——无标题、无关闭叉、无金框，
+     扫描面走 view_scanner_old（激光线原色、提示字基线值）。
+     末尾四个 GONE 桩只是让 ActivityScanBinding.bind 能过（新布局新增的
+     scan_frame/scan_topbar/scan_title/scan_close 四个 id 在磨砂面恒不显示、
+     不接线），与树内 _old 布局加 GONE toolbar 桩的定式同法。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.journeyapps.barcodescanner.DecoratedBarcodeView
+        android:id="@+id/scanner"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:zxing_scanner_layout="@layout/view_scanner_old" />
+
+    <FrameLayout
+        android:id="@+id/scan_frame"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/scan_topbar"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:orientation="horizontal"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/scan_title"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/scan_close"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+</FrameLayout>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 空态简笔图标·素白（新稿 .emptybox .mf-ic 原形）：下箭头落进托盘线稿，描边三级灰 #8B8E94、线宽 1.4；只供素白 view_empty 引用，磨砂零引用。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,4v10.4M7.6,10.4L12,14.8l4.4,-4.4"
+        android:strokeWidth="1.4"
+        android:strokeColor="#8B8E94"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M4.5,16.5v2.3A1.7,1.7 0 0,0 6.2,20.5h11.6a1.7,1.7 0 0,0 1.7,-1.7v-2.3"
+        android:strokeWidth="1.4"
+        android:strokeColor="#8B8E94"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

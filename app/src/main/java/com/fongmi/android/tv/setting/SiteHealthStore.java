@@ -210,6 +210,7 @@ public class SiteHealthStore {
             Map<String, Health> restored = App.gson().fromJson(Prefers.getString(KEY), TYPE);
             if (restored != null) items.putAll(restored);
         } catch (Throwable ignored) {
+            android.util.Log.e("SiteHealthStore", "health restore failed, starting with empty health data", ignored);
         }
     }
 

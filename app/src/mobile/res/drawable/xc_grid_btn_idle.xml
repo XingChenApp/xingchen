@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 格钮闲置衬底（统一落码规格 §2）：填充 rgba(25,26,29,.05)、圆角 9dp。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="9dp" />
+    <solid android:color="#0D191A1D" />
+</shape>

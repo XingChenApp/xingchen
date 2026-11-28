@@ -65,7 +65,10 @@ public class EpisodeGridDialog extends BaseBottomSheetDialog {
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogEpisodeGridBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogEpisodeGridBinding.inflate(inflater, container, false) : DialogEpisodeGridBinding.bind(inflater.inflate(R.layout.dialog_episode_grid_old, container, false));
+        // 弹窗框换皮（统一落码规格 §2）：膨胀后、显示前对根视图调一次
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+        return binding;
     }
 
     @Override

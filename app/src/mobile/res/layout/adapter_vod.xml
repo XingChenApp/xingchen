@@ -5,7 +5,7 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
-    android:foreground="@drawable/shape_vod">
+    android:foreground="@drawable/xc_home_twin_frame">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/image"
@@ -22,9 +22,9 @@
         android:layout_alignTop="@+id/image"
         android:layout_alignEnd="@+id/image"
         android:layout_alignBottom="@+id/name"
-        android:background="@color/black_50"
+        android:background="#6B14120E"
         android:scaleType="center"
-        android:src="@drawable/ic_vod_delete"
+        android:src="@drawable/ic_vod_delete_x"
         android:visibility="gone"
         app:shapeAppearanceOverlay="@style/Vod.Grid.Large"
         tools:visibility="visible" />
@@ -33,10 +33,18 @@
         android:id="@+id/site"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/shape_vod_site"
+        android:layout_alignTop="@+id/image"
+        android:layout_alignEnd="@+id/image"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/xc_badge_dark"
+        android:paddingStart="5dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="5dp"
+        android:paddingBottom="2dp"
         android:singleLine="true"
-        android:textColor="@color/text_site"
-        android:textSize="12sp"
+        android:textColor="@color/white"
+        android:textSize="10sp"
         android:visibility="gone"
         tools:text="泥巴"
         tools:visibility="visible" />
@@ -47,6 +55,7 @@
         android:layout_above="@+id/progress"
         android:layout_alignStart="@+id/image"
         android:layout_alignEnd="@+id/image"
+        android:layout_marginStart="6dp"
         android:orientation="vertical">
 
         <com.google.android.material.textview.MaterialTextView
@@ -54,10 +63,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="2dp"
-            android:background="@drawable/shape_vod_remark"
+            android:background="@drawable/xc_badge_dark"
             android:ellipsize="start"
+            android:paddingStart="5dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="5dp"
+            android:paddingBottom="2dp"
             android:singleLine="true"
-            android:textColor="@color/text_remark"
+            android:textColor="@color/white"
             android:textSize="12sp"
             android:visibility="gone"
             tools:text="已看 12:34"
@@ -67,10 +80,13 @@
             android:id="@+id/remark"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/shape_vod_remark"
+            android:background="@drawable/xc_badge_dark"
+            android:paddingStart="5dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="5dp"
+            android:paddingBottom="2dp"
             android:singleLine="true"
-            android:textColor="@color/text_remark"
+            android:textColor="@color/white"
             android:textSize="12sp"
             tools:text="第3集" />
 
@@ -80,13 +96,13 @@
         android:id="@+id/progress"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/image"
+        android:layout_alignBottom="@+id/image"
         android:layout_alignStart="@+id/image"
         android:layout_alignEnd="@+id/image"
-        android:background="@color/black_20"
-        app:indicatorColor="@color/white"
-        app:trackColor="@color/transparent"
-        app:trackStopIndicatorSize="0dp" />
+        app:indicatorColor="#CFA14E"
+        app:trackColor="#59FFFFFF"
+        app:trackStopIndicatorSize="0dp"
+        app:trackThickness="3dp" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/name"

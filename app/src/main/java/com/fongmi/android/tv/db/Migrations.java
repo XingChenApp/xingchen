@@ -425,4 +425,17 @@ public class Migrations {
             database.execSQL("CREATE TABLE IF NOT EXISTS `DownloadRecord` (`id` TEXT NOT NULL, `url` TEXT, `name` TEXT, `filePath` TEXT, `status` INTEGER NOT NULL, `totalBytes` INTEGER NOT NULL, `downloadedBytes` INTEGER NOT NULL, `isM3u8` INTEGER NOT NULL, `createTime` INTEGER NOT NULL, `finishTime` INTEGER NOT NULL, `lastPlayTime` INTEGER NOT NULL, `headersJson` TEXT, `pic` TEXT, `qualityName` TEXT, `error` TEXT, `storageUri` TEXT, `variantBandwidth` INTEGER NOT NULL, PRIMARY KEY(`id`))");
         }
     };
+
+    public static final Migration MIGRATION_46_47 = new Migration(46, 47) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // 下载分域：DownloadRecord 补 owner 列（空＝本体点播，'music'＝音乐）。
+            // 音乐下载借道本体 DownloadManager 入队，旧口径任务没域标记、本体下载
+            // 列表全量串显（他真机报障：音乐里下的歌跑进星辰下载列表）。新任务入队
+            // 即打标；存量已完成音乐下载按文件路径对 MusicDownload 表回填；在途的
+            // 由 MusicDownloadStore 按 pending 账自愈回填。纯追加列＋回填，存量行一行不丢。
+            database.execSQL("ALTER TABLE DownloadRecord ADD COLUMN owner TEXT");
+            database.execSQL("UPDATE DownloadRecord SET owner = 'music' WHERE filePath IN (SELECT filePath FROM MusicDownload WHERE filePath IS NOT NULL AND filePath <> '')");
+        }
+    };
 }

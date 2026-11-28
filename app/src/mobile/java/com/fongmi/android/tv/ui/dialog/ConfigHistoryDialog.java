@@ -68,7 +68,7 @@ public class ConfigHistoryDialog extends DialogFragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        binding = DialogConfigHistoryBinding.inflate(inflater, container, false);
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogConfigHistoryBinding.inflate(inflater, container, false) : DialogConfigHistoryBinding.bind(inflater.inflate(R.layout.dialog_config_history_old, container, false));
         return binding.getRoot();
     }
 
@@ -77,6 +77,13 @@ public class ConfigHistoryDialog extends DialogFragment {
         super.onViewCreated(view, savedInstanceState);
         initView();
         initEvent();
+        // 根背景在 show 之前落定（原 onStart 里出框后才铺，会闪一下）：onViewCreated 在
+        // DialogFragment.onStart 调 dialog.show() 之前、binding 已建，取值与原 onStart 逐值同。
+        // 两套分离：素白＝SkinSwap 新框；磨砂＝老本根背景 dialog_glass（b2fbac5e5 原写死值）。
+        if (binding != null) {
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
+            else binding.getRoot().setBackgroundResource(R.drawable.dialog_glass);
+        }
     }
 
     private ConfigHistoryAdapter createAdapter(List<Config> items) {
@@ -116,7 +123,7 @@ public class ConfigHistoryDialog extends DialogFragment {
                 Config config = adapter.getItem(pos);
                 boolean wasCurrent = isCurrentConfig(config);
                 // 名单内亲手删条目走全清（Config.deleteEntry）：行、派生行、当前指针、
-                // 已清空标记一次清干净，不许冷启再被剩余行顶替出已删来源的公告；
+                // 已清空标记一次清干净，并连带删其名下历史与收藏，不许冷启再被剩余行顶替出已删来源的公告；
                 // 猫源条目再清 bundle 落盘与在服务进程。
                 boolean slotHit = Config.deleteEntry(config.getUrl(), type, wasCurrent);
                 if (type == 0) CatSource.discardBundleIfOrphaned(config.getUrl());
@@ -195,7 +202,20 @@ public class ConfigHistoryDialog extends DialogFragment {
             })
             .setNegativeButton("取消", null)
             .create();
-        if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+        if (dialog.getWindow() != null) {
+            Window window = dialog.getWindow();
+            window.setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+            // 摆位与框面在 show 之前落定（照同文件「清空线路」框上轮的分皮定式补齐）：
+            // 宽 331 钉死（与本框宿主框 onCreateDialog 同值）、显式居中、高 WRAP；
+            // 素白窗底换定式实底框 xc_dlg_frame_subai，磨砂不设窗底、保持本框
+            // Material 原面逐值不动（本框基线从未铺 dialog_glass，与清空框不同）。
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = ResUtil.dp2px(331);
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity = Gravity.CENTER;
+            window.setAttributes(params);
+            if (com.xingchen.tv.theme.SkinSwap.isSubai()) window.setBackgroundDrawableResource(R.drawable.xc_dlg_frame_subai);
+        }
         dialog.show();
     }
 
@@ -204,6 +224,7 @@ public class ConfigHistoryDialog extends DialogFragment {
             String url = VodConfig.get().getConfig().getUrl();
             return config.getUrl() != null && config.getUrl().equals(url);
         } catch (Exception e) {
+            android.util.Log.e("ConfigHistoryDialog", "ConfigHistoryDialog.isCurrentVodConfig failed", e);
             return false;
         }
     }
@@ -215,6 +236,7 @@ public class ConfigHistoryDialog extends DialogFragment {
                 String url = LiveConfig.get().getConfig().getUrl();
                 return config.getUrl() != null && config.getUrl().equals(url);
             } catch (Exception e) {
+                android.util.Log.e("ConfigHistoryDialog", "ConfigHistoryDialog.isCurrentConfig failed", e);
                 return false;
             }
         }
@@ -273,9 +295,11 @@ public class ConfigHistoryDialog extends DialogFragment {
                     android.app.Activity top = App.activity();
                     if (top != null) AiFloatManager.get().refresh(top);
                 } catch (Exception ignored) {
+                    android.util.Log.e("ConfigHistoryDialog", "ConfigHistoryDialog.onUse failed", ignored);
                 }
             });
         } catch (Exception ignored) {
+            android.util.Log.e("ConfigHistoryDialog", "ConfigHistoryDialog.onUse failed", ignored);
         }
         if (switchListener != null) {
             switchListener.onSwitch(config);
@@ -301,17 +325,23 @@ public class ConfigHistoryDialog extends DialogFragment {
             progress.setMessage("正在切换线路…");
             progress.setCancelable(false);
             progress.show();
+            // 素白换自家框形（金线双框＋金圈＋墨字，SkinSwap.progressFrame 定式；磨砂空转）
+            com.xingchen.tv.theme.SkinSwap.progressFrame(progress);
         }
         final android.app.ProgressDialog shown = progress;
         com.fongmi.android.tv.api.config.VodConfig.load(config, new com.fongmi.android.tv.impl.Callback() {
             @Override
             public void success() {
-                try { if (shown != null) shown.dismiss(); } catch (Exception e) {}
+                try { if (shown != null) shown.dismiss(); } catch (Exception e) {
+                    android.util.Log.e("ConfigHistoryDialog", "ConfigHistoryDialog.success failed", e);
+                }
                 Notify.show("已切换");
             }
             @Override
             public void error(String msg) {
-                try { if (shown != null) shown.dismiss(); } catch (Exception e) {}
+                try { if (shown != null) shown.dismiss(); } catch (Exception e) {
+                    android.util.Log.e("ConfigHistoryDialog", "ConfigHistoryDialog.error failed", e);
+                }
                 Notify.show(msg == null || msg.isEmpty() ? "切换失败" : msg);
             }
         });
@@ -333,6 +363,7 @@ public class ConfigHistoryDialog extends DialogFragment {
                 try {
                     currentUrl = type == 1 ? LiveConfig.get().getConfig().getUrl() : VodConfig.get().getConfig().getUrl();
                 } catch (Exception ignored) {
+                    android.util.Log.e("ConfigHistoryDialog", "ConfigHistoryDialog.onClear failed", ignored);
                 }
                 boolean currentCleared = false;
                 if (currentUrl != null) {
@@ -343,7 +374,7 @@ public class ConfigHistoryDialog extends DialogFragment {
                         }
                     }
                 }
-                // 清空同样走全清：逐条 deleteEntry（当前条目落已清空标记、指针清掉），
+                // 清空同样走全清：逐条 deleteEntry（当前条目落已清空标记、指针清掉、连带删其名下历史与收藏），
                 // 猫源 bundle 的孤儿清理等行全删完再做（引用检查要看最终名单）。
                 for (Config c : items) Config.deleteEntry(c.getUrl(), type, c.getUrl() != null && c.getUrl().equals(currentUrl));
                 if (type == 0) for (Config c : items) CatSource.discardBundleIfOrphaned(c.getUrl());
@@ -358,8 +389,13 @@ public class ConfigHistoryDialog extends DialogFragment {
             .setNegativeButton("取消", null)
             .create();
         if (dialog.getWindow() != null) dialog.getWindow().setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+        // 框面在 show 之前落定＋按皮分流（第六轮修复件 1）：原 show 后才铺 dialog_glass，
+        // 首帧先出 Material 浅面再换玻璃、且两皮同面；素白走素白定式实底框
+        // xc_dlg_frame_subai（ConfigSourceActivity 清空历史框先例），磨砂保持
+        // dialog_glass 半透玻璃底逐值不变、只是落定时机挪到 show 前。
+        // 尺寸/居中维持 WRAP 未钉批口径，本件不动。
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(com.xingchen.tv.theme.SkinSwap.isSubai() ? R.drawable.xc_dlg_frame_subai : R.drawable.dialog_glass);
         dialog.show();
-        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(R.drawable.dialog_glass);
     }
 
     @Override
@@ -373,26 +409,22 @@ public class ConfigHistoryDialog extends DialogFragment {
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Dialog dialog = super.onCreateDialog(savedInstanceState);
         // 摆位在 show 之前落定（原 onStart 里整段改窗是出框后再定尺寸，会动一下）；
-        // 内容根的玻璃底不是窗几何，仍留在 onStart（彼时 binding 已建）
+        // 内容根的玻璃底不是窗几何，落在 onViewCreated（show 前、binding 已建）
         if (dialog.getWindow() != null) {
             Window window = dialog.getWindow();
             window.setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
             WindowManager.LayoutParams params = window.getAttributes();
-            boolean land = ResUtil.isLand(requireContext());
-            int width = Math.min(Math.round(ResUtil.getScreenWidth(requireContext()) * (land ? 0.58f : 0.92f)), ResUtil.dp2px(560));
-            params.width = Math.max(width, ResUtil.dp2px(320));
-            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            // 居中框宽高写死（2026-11-24 C2 批）：宽＝原公式 min(屏宽×0.58/0.92,560dp) 下限320
+            // 在竖屏 360dp 下的取值——0.92×360＝331dp（横屏参考＝min(0.58×屏宽,560dp)）。
+            // 高＝内容实测上限 475dp：磨砂形态总高（垫24＋标题行33＋下距16＋列表320＋
+            // 添加钮行58＋垫24；素白形态 446dp），两皮同钉；列表区布局写死 320dp 自带内滚。
+            params.width = ResUtil.dp2px(331);
+            params.height = ResUtil.dp2px(475);
             params.gravity = Gravity.CENTER;
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.getDecorView().setPadding(0, 0, 0, 0);
             window.setAttributes(params);
         }
         return dialog;
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (binding != null) binding.getRoot().setBackgroundResource(R.drawable.dialog_glass);
     }
 }

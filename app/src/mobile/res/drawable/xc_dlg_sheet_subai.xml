@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部表框·素白（2026-11-24 他定稿：整框套金线双框，稿已认）：填充 #FEFDFB
+     （2026-11-23 定版最亮一档，同弹窗框）、外圈 1dp 浅灰边 #B9BDC4、衬 2dp
+     白隙、内贴 1dp 金线 #C6A15B，圆角仅上 16dp（内线 14dp）、下 0，随现行
+     表形。只在素白档被引用（SkinSwap.dialogSheet），磨砂零引用。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners
+                android:topLeftRadius="16dp"
+                android:topRightRadius="16dp"
+                android:bottomLeftRadius="0dp"
+                android:bottomRightRadius="0dp" />
+            <solid android:color="#FEFDFB" />
+            <stroke android:width="1dp" android:color="#B9BDC4" />
+        </shape>
+    </item>
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <corners
+                android:topLeftRadius="14dp"
+                android:topRightRadius="14dp"
+                android:bottomLeftRadius="0dp"
+                android:bottomRightRadius="0dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#C6A15B" />
+        </shape>
+    </item>
+</layer-list>

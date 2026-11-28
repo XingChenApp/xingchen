@@ -8,10 +8,12 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.viewbinding.ViewBinding;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Filter;
 import com.fongmi.android.tv.databinding.DialogFilterBinding;
 import com.fongmi.android.tv.impl.FilterListener;
-import com.fongmi.android.tv.ui.adapter.FilterAdapter;
+import com.fongmi.android.tv.ui.adapter.FilterRowAdapter;
+import com.fongmi.android.tv.ui.adapter.FilterRowAdapterOld;
 
 import java.util.List;
 
@@ -46,11 +48,12 @@ public class FilterDialog extends BaseBottomSheetDialog {
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogFilterBinding.inflate(inflater, container, false);
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogFilterBinding.inflate(inflater, container, false) : DialogFilterBinding.bind(inflater.inflate(R.layout.dialog_filter_old, container, false));
     }
 
     @Override
     protected void initView() {
+        com.xingchen.tv.theme.SkinSwap.dialogSheet(binding.getRoot());
         if (filter == null && getArguments() != null) filter = getArguments().getParcelableArrayList("filter");
         if (filter == null) filter = new java.util.ArrayList<>();
         // 重建后 listener 字段已丢，从父 Fragment 重新取（show 时就是从它拿的）。
@@ -59,7 +62,10 @@ public class FilterDialog extends BaseBottomSheetDialog {
         // 封顶照 TypeDialog 同形（Hm-16）：列表换 CustomRecyclerView 后按屏高比例写死上限，超出框内滚动，不再整表撑满屏
         int ratio = com.fongmi.android.tv.utils.ResUtil.isLand(requireContext()) ? 46 : 58;
         binding.recycler.setMaxHeight(com.fongmi.android.tv.utils.ResUtil.getScreenHeight(requireContext()) * ratio / 100);
-        binding.recycler.setAdapter(new FilterAdapter(listener, filter));
+        // 两套主题同排版（一组一行、组名左列、值签横滑，他看图定版 2026-11-25，磨砂同版
+        // 他同日点名）：素白＝FilterRowAdapter（金框签）；磨砂＝FilterRowAdapterOld（老玻璃签，
+        // 组名与分隔线用磨砂既有色）。样式各归各皮，数据与点选回调两路完全一致。
+        binding.recycler.setAdapter(com.xingchen.tv.theme.SkinSwap.isSubai() ? new FilterRowAdapter(listener, filter) : new FilterRowAdapterOld(listener, filter));
     }
 
     @Override

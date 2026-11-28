@@ -9,7 +9,7 @@
         android:id="@+id/appBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/transparent"
+        android:background="@drawable/xc_bar_face_top"
         android:elevation="0dp"
         app:elevation="0dp"
         app:liftOnScrollColor="@color/transparent">
@@ -17,68 +17,83 @@
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="8dp">
+            android:paddingStart="20dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="4dp">
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/title"
+            <!-- 源图标位＋源名（稿 §3）：图标位 26dp，默认播放方标占位；
+                 接口自带图标的替换字段现行 Site 无此字段，接入点记名待补（见交卷）。
+                 源名裸文字、无胶囊底，标题左对齐 18sp 粗体 ink #191A1D。 -->
+            <androidx.appcompat.widget.LinearLayoutCompat
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/xc_capsule_glass"
-                android:ellipsize="marquee"
-                android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
-                android:singleLine="true"
-                android:text="@string/app_name"
-                android:textColor="#121417"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/srcIcon"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:src="@drawable/xc_play_logo" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="11dp"
+                    android:ellipsize="marquee"
+                    android:singleLine="true"
+                    android:text="@string/app_name"
+                    android:textColor="#191A1D"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/btnSearch"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/xc_circle_glass"
-                android:padding="10dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/xc_home_toolbtn_bg"
+                android:padding="8.5dp"
                 android:src="@drawable/ic_action_search"
-                app:tint="#464B53" />
+                app:tint="#191A1D" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/btnFav"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/xc_circle_glass"
-                android:padding="10dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/xc_home_toolbtn_bg"
+                android:padding="8.5dp"
                 android:src="@drawable/ic_action_keep"
-                app:tint="#464B53" />
+                app:tint="#191A1D" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/btnHistory"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/xc_circle_glass"
-                android:padding="10dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/xc_home_toolbtn_bg"
+                android:padding="8.5dp"
                 android:src="@drawable/ic_popup_history"
-                app:tint="#464B53" />
+                app:tint="#191A1D" />
 
             <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/btnMore"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/xc_circle_glass"
-                android:padding="10dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/xc_home_toolbtn_bg"
+                android:padding="8.5dp"
                 android:src="@drawable/ic_action_more_vert"
-                app:tint="#464B53" />
+                app:tint="#191A1D" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -89,7 +104,7 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="horizontal"
-            android:paddingEnd="4dp">
+            android:paddingEnd="12dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/type"
@@ -99,27 +114,29 @@
                 android:clipChildren="true"
                 android:clipToPadding="true"
                 android:orientation="horizontal"
-                android:paddingStart="4dp"
-                android:paddingTop="0dp"
+                android:paddingStart="7dp"
+                android:paddingTop="10dp"
                 android:paddingEnd="0dp"
-                android:paddingBottom="8dp"
+                android:paddingBottom="6dp"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:listitem="@layout/adapter_type" />
 
+            <!-- 右端钮（稿 §4）：功能照现行不动（点开 TypeDialog 全分类），只改形态——
+                 36dp 圆钮、上距 8dp、图标换占位①三横线列表；显隐照现行（溢出才显）。 -->
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/typeMore"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_gravity="center_vertical"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="top"
                 android:layout_marginStart="2dp"
-                android:background="@android:color/transparent"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/xc_home_toolbtn_bg"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:padding="8dp"
                 android:scaleType="center"
-                android:translationY="-4dp"
                 android:visibility="gone"
-                app:srcCompat="@drawable/ic_grid_9"
+                app:srcCompat="@drawable/ic_home_type_more"
                 tools:visibility="visible" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
@@ -143,7 +160,7 @@
 
     <include
         android:id="@+id/progress"
-        layout="@layout/view_progress"
+        layout="@layout/view_progress_subai"
         android:visibility="gone" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -152,7 +169,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
         android:visibility="gone"
-        app:backgroundTint="#B3FFFFFF"
+        app:backgroundTint="#FFFFFFFF"
         app:layout_anchor="@id/pager"
         app:layout_anchorGravity="end|bottom"
         app:layout_behavior="com.fongmi.android.tv.ui.custom.CustomFabBehavior"
@@ -165,7 +182,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_margin="16dp"
-        app:backgroundTint="#B3FFFFFF"
+        app:backgroundTint="#FFFFFFFF"
         app:layout_anchor="@id/pager"
         app:layout_anchorGravity="end|bottom"
         app:layout_behavior="com.fongmi.android.tv.ui.custom.CustomFabBehavior"
@@ -180,7 +197,7 @@
         android:layout_margin="16dp"
         android:tag="top"
         android:visibility="invisible"
-        app:backgroundTint="#B3FFFFFF"
+        app:backgroundTint="#FFFFFFFF"
         app:layout_anchor="@id/pager"
         app:layout_anchorGravity="end|bottom"
         app:layout_behavior="com.fongmi.android.tv.ui.custom.CustomFabBehavior"

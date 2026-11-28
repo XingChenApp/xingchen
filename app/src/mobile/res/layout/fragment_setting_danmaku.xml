@@ -1,22 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 弹幕设置页（Fragment 版，首页底栏第 4 签）·素白（新样子整套）：顶栏亮面＋XcPageTitle、
+     全幅平铺行（发丝线分隔、行题 15.5sp 粗墨字、行尾值 13sp 灰字、行尾 17dp 箭头），无卡片。
+     行件与现行功能逐个对齐、一件不增减（加载／接口／自动／爬虫优先四行，显隐口径照旧）；
+     行件与接线与磨砂 fragment_setting_danmaku_old.xml 逐个同 id 同类型（仅样式值按皮分），
+     由 SettingDanmakuFragment.getBinding 按 SkinSwap.isSubai() 选入；磨砂走 _old。 -->
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/xc_home_page_bg"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
         app:navigationIcon="@null"
         app:navigationIconTint="@android:color/white"
         app:title="@string/setting_danmaku"
-        app:titleTextAppearance="@style/ToolbarTextAppearance" />
+        app:titleTextAppearance="@style/XcPageTitle" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true"
         android:overScrollMode="never">
 
@@ -25,43 +34,57 @@
             android:layout_height="match_parent"
             android:animateLayoutChanges="true"
             android:orientation="vertical"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="16dp">
+            android:paddingBottom="24dp">
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/danmakuLoad"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/shape_item"
-                android:orientation="horizontal">
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp">
 
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/danmaku_load"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/danmakuLoadText"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:gravity="end"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textColor="#5F6267"
+                    android:textSize="13sp"
                     tools:text="開" />
 
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/danmakuApi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp"
                 android:visibility="gone"
                 tools:visibility="visible">
 
@@ -70,29 +93,40 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/danmaku_api"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/danmakuApiText"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:ellipsize="middle"
                     android:gravity="end"
                     android:singleLine="true"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textColor="#5F6267"
+                    android:textSize="13sp"
                     tools:text="https://" />
 
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/danmakuAuto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp"
                 android:visibility="gone"
                 tools:visibility="visible">
 
@@ -101,27 +135,38 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/danmaku_auto_load"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/danmakuAutoText"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:gravity="end"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textColor="#5F6267"
+                    android:textSize="13sp"
                     tools:text="關" />
 
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
             <androidx.appcompat.widget.LinearLayoutCompat
                 android:id="@+id/danmakuSpider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/xc_row_hairline_b"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
+                android:paddingStart="20dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="13dp"
                 android:visibility="gone"
                 tools:visibility="visible">
 
@@ -130,18 +175,25 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="16dp"
                     android:text="@string/danmaku_spider_first"
-                    android:textColor="@color/white"
-                    android:textSize="16sp" />
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/danmakuSpiderText"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:gravity="end"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textColor="#5F6267"
+                    android:textSize="13sp"
                     tools:text="關" />
 
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_marginStart="8dp"
+                    android:src="@drawable/xc_ic_chev_subai" />
             </androidx.appcompat.widget.LinearLayoutCompat>
         </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.core.widget.NestedScrollView>

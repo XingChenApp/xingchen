@@ -25,11 +25,13 @@ import android.widget.TextView;
 
 import androidx.viewbinding.ViewBinding;
 
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.cloud.PanAccountInfo;
 import com.fongmi.android.tv.cloud.drivepikpak.DrivePikPak;
 import com.fongmi.android.tv.login.LoginManager;
 import com.fongmi.android.tv.cloud.drivequark.DriveQuark;
 import com.fongmi.android.tv.databinding.ActivityPanLoginBinding;
+import com.fongmi.android.tv.event.PikPakCaptchaEvent;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.dialog.PanLoginDialog;
 import com.fongmi.android.tv.utils.Notify;
@@ -37,11 +39,14 @@ import com.fongmi.android.tv.utils.PanAuth;
 import com.fongmi.android.tv.utils.QRCode;
 import com.fongmi.android.tv.utils.ResUtil;
 
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.ThreadMode;
+
 public class PanLoginActivity extends BaseActivity {
 
     private ActivityPanLoginBinding binding;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private volatile boolean destroyed;
     private int qrLoginGen;
 
     public static void start(Activity activity) {
@@ -54,12 +59,129 @@ public class PanLoginActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivityPanLoginBinding.inflate(getLayoutInflater());
+        // 双布局（照 HistoryActivity 模板）：素白＝现行 activity_pan_login（顶栏亮面＋三行平铺）；
+        // 磨砂＝activity_pan_login_old（改前形态＋toolbar GONE 占位），两布局 id/类型全等。
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai()
+                ? ActivityPanLoginBinding.inflate(getLayoutInflater())
+                : ActivityPanLoginBinding.bind(getLayoutInflater().inflate(R.layout.activity_pan_login_old, null, false));
         return binding;
+    }
+
+    private boolean subai() {
+        return com.xingchen.tv.theme.SkinSwap.isSubai();
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap.pageBackground（素白 xc_home_page_bg／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    /**
+     * 弹窗挂皮分流（本页自建框：登录方式/扫码/导入 Cookie/退出确认/账号密码/验证框）：
+     * 磨砂维持 玻璃弹窗 深玻璃原样一字不动；素白不挂深玻璃，窗底换素白框、
+     * 显示时把内容翻墨系（applySubaiDialog）。壳子统一登录面（main login/ 包四件）各自内部分流，不走这里。
+     */
+    private void attachDialogSkin(AlertDialog dialog) {
+        attachDialogSkin(dialog, false);
+    }
+
+    /** plainFrame＝二维码类专用（2026-11-24 他定：二维码框不套金框）：素白窗底走
+     *  无金线留底 xc_dlg_frame_subai_plain，其余同 attachDialogSkin。 */
+    private void attachDialogSkin(AlertDialog dialog, boolean plainFrame) {
+        if (!subai()) {
+            return;
+        }
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(plainFrame ? R.drawable.xc_dlg_frame_subai_plain : R.drawable.xc_dlg_frame_subai);
+            dialog.getWindow().setWindowAnimations(R.style.HkDialogFade);
+        }
+        dialog.setOnShowListener(d -> applySubaiDialog(dialog));
+    }
+
+    /** 素白弹窗内容收口：钮按稿 .dbtns 落（主钮墨底白字、危险钮红底白字、闲置钮浅底墨字）；正文按字号分主/次墨色。 */
+    private void applySubaiDialog(AlertDialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        styleDlgButton(dialog, AlertDialog.BUTTON_POSITIVE);
+        styleDlgButton(dialog, AlertDialog.BUTTON_NEGATIVE);
+        styleDlgButton(dialog, AlertDialog.BUTTON_NEUTRAL);
+        View decor = dialog.getWindow().getDecorView();
+        if (decor == null) return;
+        java.util.List<TextView> texts = new java.util.ArrayList<>();
+        collectDlgTexts(decor, texts);
+        float max = 0;
+        for (TextView t : texts) max = Math.max(max, t.getTextSize());
+        for (TextView t : texts) {
+            if (t instanceof EditText) continue;
+            t.setTextColor(t.getTextSize() >= max - 0.5f ? 0xFF191A1D : 0xFF5F6267);
+        }
+    }
+
+    private void collectDlgTexts(View v, java.util.List<TextView> out) {
+        if (v instanceof android.widget.Button) return;
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectDlgTexts(g.getChildAt(i), out);
+        }
+    }
+
+    /**
+     * 素白居中框写死（全修批 12＋W4b 尺寸新口径）：宽 320dp（稿值查不到，按同类已达标素白框
+     * 320dp 定式）、Gravity.CENTER，show() 之前调、首帧即终态；
+     * 高不再留 WRAP_CONTENT——按终宽实测窗面后写死，实测超上限（屏高减上下各 48dp）
+     * 即钉死为上限（本法所钉各框内容均有界：方式列表≤3 行、扫码图 220dp 定高、
+     * 验证码 WebView 440dp 定高，实测即其自然高；量法照 SearchFragment W6 定式）。
+     * 磨砂支直接返回、维持 AlertDialog 系统自适应原样一字不动。
+     */
+    private void pinSubaiDialog(AlertDialog dialog) {
+        if (!subai() || dialog == null || dialog.getWindow() == null) return;
+        android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+        lp.width = ResUtil.dp2px(320);
+        android.view.View decor = dialog.getWindow().getDecorView();
+        if (decor != null) {
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            int cap = getResources().getDisplayMetrics().heightPixels - ResUtil.dp2px(96);
+            if (decor.getMeasuredHeight() > 0) lp.height = Math.min(decor.getMeasuredHeight(), cap);
+        }
+        lp.gravity = Gravity.CENTER;
+        dialog.getWindow().setAttributes(lp);
+    }
+
+    private void styleDlgButton(AlertDialog dialog, int which) {
+        android.widget.Button b = dialog.getButton(which);
+        if (b == null) return;
+        CharSequence text = b.getText();
+        boolean danger = text != null && (text.toString().contains("删除") || text.toString().contains("退出"));
+        if (which == AlertDialog.BUTTON_POSITIVE) {
+            b.setBackgroundResource(danger ? R.drawable.xc_cloud_btn_danger_subai : R.drawable.xc_dlg_btn_primary);
+            b.setTextColor(0xFFFFFFFF);
+        } else {
+            b.setBackgroundResource(R.drawable.xc_dlg_btn_idle);
+            b.setTextColor(0xFF191A1D);
+        }
+    }
+
+    /** 素白输入框按稿 .dinput 落：墨字、三级灰提示、rgba(25,26,29,.055) 底圆角 9（xc_dlg_input_bg）；磨砂不碰、维持调用方基线。 */
+    private void styleSubaiInput(EditText et) {
+        if (!subai()) return;
+        et.setTextColor(0xFF191A1D);
+        et.setHintTextColor(0xFF8B8E94);
+        et.setBackgroundResource(R.drawable.xc_dlg_input_bg);
+        int padH = ResUtil.dp2px(12);
+        int padV = ResUtil.dp2px(9);
+        et.setPadding(padH, padV, padH, padV);
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        applySkin();
+        // 顶栏配套只限素白（照 HistoryActivity）：根顶垫摘掉、顶栏亮面吃状态栏区；磨砂不动。
+        if (subai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
         refreshSub();
         binding.cardPan115.setOnClickListener(v -> on115Click());
         binding.cardPanQuark.setOnClickListener(v -> onQuarkClick());
@@ -72,6 +194,7 @@ public class PanLoginActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        applySkin();
         refreshSub();
     }
 
@@ -97,8 +220,27 @@ public class PanLoginActivity extends BaseActivity {
         }
         // 容量/VIP 按需后台抓取（登录/过期自动失效），回来后刷一次副标题
         PanAccountInfo.maybeFetch(() -> {
-            if (!destroyed && !isFinishing()) refreshSub();
+            if (!isFinishing()) refreshSub();
         });
+        // 稿 21 .ss b 口径（只管素白侧）：副行用量数字染深金 #B8862E＋粗体；磨砂不落 span
+        styleGoldDigits(binding.tvPan115Sub);
+        styleGoldDigits(binding.tvPanQuarkSub);
+        styleGoldDigits(binding.tvPanPikpakSub);
+    }
+
+    private void styleGoldDigits(TextView tv) {
+        if (!subai() || tv == null || tv.getText() == null) return;
+        String text = tv.getText().toString();
+        android.text.SpannableString ss = new android.text.SpannableString(text);
+        for (int i = 0; i < text.length(); ) {
+            if (!Character.isDigit(text.charAt(i))) { i++; continue; }
+            int j = i;
+            while (j < text.length() && (Character.isDigit(text.charAt(j)) || text.charAt(j) == '.')) j++;
+            ss.setSpan(new android.text.style.ForegroundColorSpan(0xFFB8862E), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), i, j, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            i = j;
+        }
+        tv.setText(ss);
     }
 
     /** 副标题拼装：「已登录 · VIP · 已用/总量」；两样都没有时回退原提示 */
@@ -139,6 +281,8 @@ public class PanLoginActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
         return true;
     }
@@ -204,6 +348,8 @@ public class PanLoginActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
         return true;
     }
@@ -235,6 +381,7 @@ public class PanLoginActivity extends BaseActivity {
         layout.addView(qrView);
         TextView tvStatus = new TextView(this);
         tvStatus.setText("正在获取二维码…");
+        if (subai()) tvStatus.setTextColor(0xFF5F6267);
         tvStatus.setTextSize(14);
         tvStatus.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -250,10 +397,12 @@ public class PanLoginActivity extends BaseActivity {
                 .setNegativeButton("取消", null)
                 .setCancelable(true)
                 .create();
+        attachDialogSkin(dialog, true);
         dialog.setOnDismissListener(d -> {
             if (qrGen == qrLoginGen) qrLoginGen++;
             handler.removeCallbacksAndMessages(null);
         });
+        pinSubaiDialog(dialog);
         dialog.show();
 
         DriveQuark drive = new DriveQuark();
@@ -262,23 +411,23 @@ public class PanLoginActivity extends BaseActivity {
                 DriveQuark.QrSession session = drive.qrStart();
                 Bitmap bmp = QRCode.getBitmap(session.qrUrl, 220, 1);
                 runOnUiThread(() -> {
-                    if (qrGen != qrLoginGen || destroyed) return;
+                    if (qrGen != qrLoginGen) return;
                     if (bmp != null) qrView.setImageBitmap(bmp);
                     tvStatus.setText("请用夸克 App 内扫一扫（不要用系统相机/微信扫）");
                 });
                 Runnable poll = new Runnable() {
                     @Override
                     public void run() {
-                        if (qrGen != qrLoginGen || destroyed) return;
+                        if (qrGen != qrLoginGen) return;
                         new Thread(() -> {
                             try {
                                 int r = drive.qrPoll(session);
-                                if (qrGen != qrLoginGen || destroyed) return;
+                                if (qrGen != qrLoginGen) return;
                                 if (r == 2) {
                                     boolean ok = drive.qrLogin(session);
-                                    if (qrGen != qrLoginGen || destroyed) return;
+                                    if (qrGen != qrLoginGen) return;
                                     runOnUiThread(() -> {
-                                        if (qrGen != qrLoginGen || destroyed || isFinishing()) return;
+                                        if (qrGen != qrLoginGen || isFinishing()) return;
                                         dialog.dismiss();
                                         if (ok) {
                                             PanAuth.putQuarkCookie(drive.getCookie());
@@ -290,28 +439,28 @@ public class PanLoginActivity extends BaseActivity {
                                     });
                                 } else if (r == -1) {
                                     runOnUiThread(() -> {
-                                        if (qrGen == qrLoginGen && !destroyed) tvStatus.setText("二维码已失效，请关闭重试");
+                                        if (qrGen == qrLoginGen) tvStatus.setText("二维码已失效，请关闭重试");
                                     });
                                 } else {
                                     runOnUiThread(() -> {
-                                        if (qrGen == qrLoginGen && !destroyed) tvStatus.setText("等待扫码…");
+                                        if (qrGen == qrLoginGen) tvStatus.setText("等待扫码…");
                                     });
                                     handler.postDelayed(this, 2500);
                                 }
                             } catch (Exception e) {
-                                if (qrGen != qrLoginGen || destroyed) return;
+                                if (qrGen != qrLoginGen) return;
                                 runOnUiThread(() -> {
-                                    if (qrGen == qrLoginGen && !destroyed) tvStatus.setText("网络异常，稍后重试");
+                                    if (qrGen == qrLoginGen) tvStatus.setText("网络异常，稍后重试");
                                 });
                                 handler.postDelayed(this, 2500);
                             }
                         }).start();
                     }
                 };
-                if (qrGen == qrLoginGen && !destroyed) handler.postDelayed(poll, 2500);
+                if (qrGen == qrLoginGen) handler.postDelayed(poll, 2500);
             } catch (Exception e) {
                 runOnUiThread(() -> {
-                    if (qrGen == qrLoginGen && !destroyed) tvStatus.setText("获取二维码失败：" + e.getMessage());
+                    if (qrGen == qrLoginGen) tvStatus.setText("获取二维码失败：" + e.getMessage());
                 });
             }
         }).start();
@@ -319,7 +468,6 @@ public class PanLoginActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        destroyed = true;
         qrLoginGen++;
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
@@ -362,6 +510,8 @@ public class PanLoginActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
         return true;
     }
@@ -375,9 +525,11 @@ public class PanLoginActivity extends BaseActivity {
         EditText etUser = new EditText(this);
         etUser.setHint("邮箱 / 手机号");
         etUser.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        styleSubaiInput(etUser);
         layout.addView(etUser);
         EditText etPass = new EditText(this);
         etPass.setHint("密码");
+        styleSubaiInput(etPass);
         etPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -386,6 +538,7 @@ public class PanLoginActivity extends BaseActivity {
         layout.addView(etPass);
         TextView tvTip = new TextView(this);
         tvTip.setText("大陆 IP 访问 PikPak 受限，请先开系统 VPN");
+        if (subai()) tvTip.setTextColor(0xFF5F6267);
         tvTip.setTextSize(12);
         tvTip.setLayoutParams(lp);
         layout.addView(tvTip);
@@ -404,6 +557,8 @@ public class PanLoginActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -426,7 +581,8 @@ public class PanLoginActivity extends BaseActivity {
                 if (attempt >= 2) {
                     runOnUiThread(() -> Notify.show("人机验证失败，请稍后重试"));
                 } else {
-                    runOnUiThread(() -> showPikPakCaptcha(u, p, ce, attempt));
+                    // 验证码面改投 EventBus 本页订阅（G1 结构改法）：页死已注销、到不了，不判活
+                    EventBus.getDefault().post(new PikPakCaptchaEvent(u, p, ce, attempt));
                 }
             } catch (Exception e) {
                 runOnUiThread(() -> Notify.show("登录失败：" + e.getMessage()));
@@ -443,6 +599,12 @@ public class PanLoginActivity extends BaseActivity {
      * 2. WebView 默认 UA 带 "; wv" 标记，会被风控直接拦截，改成正常 Chrome UA。
      * 3. WebView 的 Cookie 要和 OkHttp 共享（DrivePikPak 已加 WebViewCookieJar）。
      */
+    /** 验证码事件本页接收口（注册/注销在 BaseActivity 现成配对里）。 */
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onPikPakCaptchaEvent(PikPakCaptchaEvent event) {
+        showPikPakCaptcha(event.user, event.pass, event.error, event.attempt);
+    }
+
     private void showPikPakCaptcha(String u, String p, DrivePikPak.CaptchaRequiredException ce, int attempt) {
         String url = ce.getVerifyUrl();
         String token = ce.getCaptchaToken();
@@ -458,10 +620,12 @@ public class PanLoginActivity extends BaseActivity {
         layout.setPadding(pad, pad, pad, 0);
         TextView tvTip = new TextView(this);
         tvTip.setText("请在下方页面完成滑块验证，看到「已捕获验证凭证」后再点「已完成验证」");
+        if (subai()) tvTip.setTextColor(0xFF191A1D);
         tvTip.setTextSize(13);
         layout.addView(tvTip);
         TextView tvState = new TextView(this);
         tvState.setText("等待验证…");
+        if (subai()) tvState.setTextColor(0xFF5F6267);
         tvState.setTextSize(12);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -540,10 +704,14 @@ public class PanLoginActivity extends BaseActivity {
                 .setPositiveButton("已完成验证，继续登录", null)
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dlg);
         dlg.setOnDismissListener(d -> web.destroy());
+        pinSubaiDialog(dlg);
         dlg.show();
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}
+            try { CookieManager.getInstance().flush(); } catch (Exception ignored) {
+                // 静默可忽略：关闭/注销/释放类收尾调用，失败时资源已在释放路上、无后续状态可恢复（批G处置）
+            }
             dlg.dismiss();
             String useToken = !TextUtils.isEmpty(verifiedToken[0]) ? verifiedToken[0] : oldToken;
             if (TextUtils.isEmpty(verifiedToken[0])) {
@@ -562,6 +730,7 @@ public class PanLoginActivity extends BaseActivity {
         try {
             return java.net.URLDecoder.decode(m.group(1), "UTF-8");
         } catch (Exception e) {
+            android.util.Log.e("PanLoginActivity", "PanLoginActivity.extractCaptchaToken failed", e);
             return m.group(1);
         }
     }
@@ -593,7 +762,7 @@ public class PanLoginActivity extends BaseActivity {
         et.setLayoutParams(lp);
         layout.addView(et);
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("手动填写验证凭证")
                 .setView(layout)
                 .setPositiveButton("用此 token 登录", (d, w) -> {
@@ -605,7 +774,10 @@ public class PanLoginActivity extends BaseActivity {
                     doPikPakLogin(u, p, t, attempt + 1);
                 })
                 .setNegativeButton("取消", null)
-                .show();
+                .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
+        dialog.show();
     }
 
     // ================= 通用 =================
@@ -616,10 +788,13 @@ public class PanLoginActivity extends BaseActivity {
 
     private void showLoginMethods(String title, String[] methods, OnMethodSelected cb) {
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(title + "登录方式")
+                // 稿 21 登录方式框标题只挂网盘名（.confirm-t 左对齐）；磨砂维持基线「X登录方式」一字不动
+                .setTitle(subai() ? title : title + "登录方式")
                 .setItems(methods, (d, which) -> cb.onSelect(which))
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 
@@ -627,6 +802,7 @@ public class PanLoginActivity extends BaseActivity {
     private void showCookieImport(String title) {
         EditText et = new EditText(this);
         et.setHint("粘贴 Cookie 字符串");
+        styleSubaiInput(et);
         et.setMinLines(4);
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         int pad = ResUtil.dp2px(24);
@@ -658,6 +834,8 @@ public class PanLoginActivity extends BaseActivity {
                 })
                 .setNegativeButton("取消", null)
                 .create();
+        attachDialogSkin(dialog);
+        pinSubaiDialog(dialog);
         dialog.show();
     }
 }

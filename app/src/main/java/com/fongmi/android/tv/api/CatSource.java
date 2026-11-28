@@ -111,6 +111,7 @@ public class CatSource {
             JsonElement video = object.get(VIDEO);
             return video != null && video.isJsonObject() && video.getAsJsonObject().has("sites");
         } catch (Throwable e) {
+            SpiderDebug.log("cat-source", "probe match failed err=%s", e.toString());
             return false;
         }
     }

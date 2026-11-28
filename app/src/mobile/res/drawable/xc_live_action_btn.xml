@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播源行 pass/boot 图标钮浅底（补缺）：原 selector_live_action_button 是深底向白填充，
+     在已换皮的浅色弹窗行里发亮；改浅底口径——闲置 #0D191A1D、按压/聚焦 #1F191A1D，圆角 8dp（规格 §3 设备行钮）。 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#1A191A1D">
+    <item>
+        <selector>
+            <item android:state_pressed="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="8dp" />
+                    <solid android:color="#1F191A1D" />
+                </shape>
+            </item>
+            <item android:state_focused="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="8dp" />
+                    <solid android:color="#1F191A1D" />
+                    <stroke
+                        android:width="1dp"
+                        android:color="#8CB8862E" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="8dp" />
+                    <solid android:color="#0D191A1D" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

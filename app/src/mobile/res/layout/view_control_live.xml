@@ -52,7 +52,8 @@
                 android:ellipsize="marquee"
                 android:singleLine="true"
                 android:textColor="@color/white"
-                android:textSize="16sp"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
                 tools:text="CCTV-4K" />
 
             <com.google.android.material.textview.MaterialTextView
@@ -61,7 +62,7 @@
                 android:layout_height="wrap_content"
                 android:singleLine="true"
                 android:textColor="@color/white_80"
-                android:textSize="11sp"
+                android:textSize="10.5sp"
                 android:visibility="gone"
                 tools:text="3840 x 2160"
                 tools:visibility="visible" />

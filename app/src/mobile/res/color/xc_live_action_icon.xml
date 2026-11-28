@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播源行 pass/boot 图标 tint 浅底口径（补缺）：原 selector_live_action_icon 是白色系（深底用），
+     浅底上改墨色 #191A1D，按压/聚焦全色、闲置 0.94 透明度（与原白系的档位对应）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="1.00" android:color="#191A1D" android:state_pressed="true" />
+    <item android:alpha="1.00" android:color="#191A1D" android:state_focused="true" />
+    <item android:alpha="0.94" android:color="#191A1D" />
+</selector>

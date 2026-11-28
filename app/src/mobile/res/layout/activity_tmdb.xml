@@ -1,67 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- TMDB 页·素白（B 稿 19）：顶栏亮面＋标题 XcPageTitle；分组题「配置」＋API Key 一行平铺
+     （名 15.5sp/600 墨、状态副 12sp #5F6267、行尾箭头、发丝线）＋用途说明一行。
+     磨砂走 activity_tmdb_old.xml（原形逐字＋GONE 顶栏占位），两布局 id/类型逐个全等。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/xc_bar_face_top"
+        app:title="TMDB"
+        app:titleTextAppearance="@style/XcPageTitle" />
+
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp"
-        android:paddingTop="48dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:letterSpacing="0.12"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="4dp"
+            android:text="配置"
+            android:textColor="#8B8E94"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/card_tmdb_key"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/xc_setcard_v2"
+            android:background="@drawable/xc_row_hairline_b"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
             android:gravity="center_vertical"
-            android:minHeight="64dp"
             android:orientation="horizontal"
-            android:padding="15dp">
+            android:paddingStart="20dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="13dp">
+
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical">
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="API Key"
-                    android:textColor="#0C0E12"
-                    android:textSize="16sp"
+                    android:textColor="#191A1D"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
+
                 <TextView
                     android:id="@+id/tv_tmdb_key_sub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="未配置"
-                    android:textColor="#1B2431"
-                    android:textSize="13sp"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
                     android:singleLine="true"
-                    android:ellipsize="end" />
+                    android:text="未配置"
+                    android:textColor="#5F6267"
+                    android:textSize="12sp" />
             </LinearLayout>
+
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:src="@drawable/ic_chev_v2" />
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:src="@drawable/xc_ic_chev_subai" />
         </LinearLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="配置后首页海报显示年份与评分"
-            android:textColor="#101216"
-            android:textSize="13sp"
-            android:paddingLeft="4dp" />
-
     </LinearLayout>
 </LinearLayout>

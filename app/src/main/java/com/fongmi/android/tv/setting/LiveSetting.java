@@ -4,6 +4,9 @@ import com.github.catvod.utils.Prefers;
 
 public class LiveSetting {
 
+    // 列表样式（C-01）：175 修正批以新样子统一样式为由摘除，2026-11-23 两套主题分离批
+    // 磨砂侧恢复——值与读写口径照 b2fbac5e5 基线；素白侧无任何调用点（开关只在
+    // dialog_live_control_old 出现、各消费点均以 SkinSwap.isSubai() 分流到新样子分支）。
     private static final int LIST_STYLE_GLASS = 0;
     private static final int LIST_STYLE_CLASSIC = 1;
 

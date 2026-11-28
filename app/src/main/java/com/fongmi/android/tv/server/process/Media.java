@@ -12,6 +12,7 @@ import com.fongmi.android.tv.server.Nano;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.server.impl.Process;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.github.catvod.crawler.SpiderDebug;
 import com.google.gson.JsonObject;
 
 import java.util.Map;
@@ -47,6 +48,7 @@ public class Media implements Process {
             // 永久占住，反复请求能耗尽全部会话线程、本地服务整片假死。
             return Nano.ok(future.get(5, TimeUnit.SECONDS));
         } catch (Exception ignored) {
+            SpiderDebug.log("server", "media state build failed error=%s", String.valueOf(ignored));
             return Nano.ok("{}");
         }
     }

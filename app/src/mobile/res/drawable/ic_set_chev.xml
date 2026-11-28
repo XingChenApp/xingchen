@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页·行尾箭头（稿各行 chev svg：17×17、path M9 5l7 7-7 7、线宽 2、色 ink3 #8B8E94、圆头） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="17dp"
+    android:height="17dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M9,5l7,7 -7,7"
+        android:strokeWidth="2"
+        android:strokeColor="#8B8E94"
+        android:strokeLineCap="round" />
+</vector>

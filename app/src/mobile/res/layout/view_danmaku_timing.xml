@@ -18,12 +18,15 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_auto_search"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/autoSearchSwitch"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            app:thumbTint="#B8862E" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -40,14 +43,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_time_offset"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/timeOffsetValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -59,7 +65,10 @@
         android:stepSize="1000"
         android:valueFrom="-60000"
         android:valueTo="60000"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -74,14 +83,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_duration"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/durationValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -93,7 +105,10 @@
         android:stepSize="500"
         android:valueFrom="3000"
         android:valueTo="15000"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="match_parent"
@@ -108,14 +123,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/danmaku_fixed_duration"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="#191A1D"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/fixedDurationValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorPrimary" />
+            android:textColor="#8B8E94"
+            android:textSize="11sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -127,6 +145,9 @@
         android:stepSize="500"
         android:valueFrom="2000"
         android:valueTo="10000"
-        app:tickVisible="false" />
+        app:tickVisible="false"
+        app:thumbColor="#FFFFFF"
+        app:trackColorActive="#CFA14E"
+        app:trackColorInactive="#1F191A1D" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

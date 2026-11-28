@@ -136,6 +136,7 @@ public final class ReadingDownload {
             byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
             return new String(b, StandardCharsets.UTF_8);
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingDownload", "ReadingDownload.loadNovelChapter failed", ignored);
             return "";
         }
     }
@@ -180,6 +181,7 @@ public final class ReadingDownload {
             File part = new File(f.getParent(), f.getName() + ".part");
             if (part.exists()) part.delete();
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingDownload", "ReadingDownload.deleteNovelChapter failed", ignored);
         }
     }
 
@@ -247,6 +249,7 @@ public final class ReadingDownload {
             tmp.delete();
             return null;
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingDownload", "ReadingDownload.downloadToFile failed", ignored);
             tmp.delete();
             return null;
         }
@@ -267,6 +270,7 @@ public final class ReadingDownload {
                 if (f.isDirectory() && new File(f, "manifest.txt").exists()) n++;
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingDownload", "ReadingDownload.cachedChapters failed", ignored);
         }
         return n;
     }
@@ -291,6 +295,7 @@ public final class ReadingDownload {
             if (fs == null) return 0;
             for (File f : fs) s += f.isDirectory() ? dirSize(f) : f.length();
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingDownload", "ReadingDownload.dirSize failed", ignored);
         }
         return s;
     }
@@ -314,6 +319,7 @@ public final class ReadingDownload {
             }
             d.delete();
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingDownload", "ReadingDownload.deleteDir failed", ignored);
         }
     }
 
@@ -330,6 +336,7 @@ public final class ReadingDownload {
                 if (dirSize(r) <= QUOTA) break;
             }
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingDownload", "ReadingDownload.enforceQuota failed", ignored);
         }
     }
 

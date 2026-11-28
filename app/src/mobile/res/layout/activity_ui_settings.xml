@@ -1,30 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 界面设置页·素白（新样子整套）：B 稿 06 节平铺形——拆卡平铺 .srow（行 padding 13/20、
+     底边发丝线自左 20dp 起 xc_ui_row_hairline、行题 15.5sp/600 副行 12sp #5F6267、
+     分段选 .seg 浅灰轨道＋金 pill）。本页不设顶栏（他 2026-11-24 裁定），状态栏
+     让位照磨砂老布局同式：根 fitsSystemWindows 自带顶垫，首行不顶状态栏。
+     行序照稿：首页封面／封面方向／封面比例／主题切换／壁纸段；素白下壁纸段整段隐藏
+     （applySkin 落 GONE，他 2026-11-23 亲定），切回磨砂走 activity_ui_settings_old 老布局。
+     两布局 id/类型逐个全等；页面底由 applySkin 落中央令牌 xc_set_page_bg。
+     磨砂布局与磨砂支代码一字未动。 -->
 <ScrollView
-    android:fitsSystemWindows="true" xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fitsSystemWindows="true"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:clipToPadding="false"
-    android:paddingTop="16dp"
-    android:paddingLeft="16dp"
-    android:paddingRight="16dp"
-    android:paddingBottom="16dp">
+    android:clipToPadding="false">
 
 <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-<!-- 1. Theme Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
+
+<!-- 1. 首页封面行 -->
 <LinearLayout
+    android:id="@+id/card_cover"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:background="@drawable/xc_setcard_v2"
-        android:layout_marginHorizontal="16dp"
-    android:padding="20dp"
-    android:layout_marginBottom="12dp">
+    android:background="@drawable/xc_ui_row_hairline"
+    android:paddingStart="20dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="13dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -36,9 +50,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="首页封面"
-            android:textSize="17sp"
+            android:textSize="15.5sp"
             android:textStyle="bold"
-            android:textColor="#0C0E12"/>
+            android:textColor="#191A1D"/>
 
         <TextView
             android:id="@+id/tv_cover_desc"
@@ -46,59 +60,63 @@
             android:layout_height="wrap_content"
             android:text="中封面：一行显示 3 个海报"
             android:textSize="12sp"
-            android:textColor="#1B2431"
-            android:layout_marginTop="4dp"/>
+            android:textColor="#5F6267"
+            android:layout_marginTop="2dp"/>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:background="@drawable/seg_container"
-        android:padding="4dp">
+        android:background="@drawable/xc_ui_seg_container"
+        android:padding="3dp">
 
         <TextView
             android:id="@+id/seg_cover_small"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="小"
-            android:textSize="14sp"
-            android:textColor="#1B2431"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="10dp"/>
+            android:textSize="12.5sp"
+            android:textColor="#5F6267"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"/>
 
         <TextView
             android:id="@+id/seg_cover_medium"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="中"
-            android:textSize="14sp"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="10dp"
-            android:background="@drawable/seg_selected"/>
+            android:textSize="12.5sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"
+            android:background="@drawable/xc_ui_seg_selected"/>
 
         <TextView
             android:id="@+id/seg_cover_large"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="大"
-            android:textSize="14sp"
-            android:textColor="#1B2431"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="10dp"/>
+            android:textSize="12.5sp"
+            android:textColor="#5F6267"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"/>
     </LinearLayout>
 </LinearLayout>
 
-<!-- 3. Orientation Card -->
+<!-- 2. 封面方向行 -->
 <LinearLayout
+    android:id="@+id/card_orient"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:background="@drawable/xc_setcard_v2"
-        android:layout_marginHorizontal="16dp"
-    android:padding="20dp"
-    android:layout_marginBottom="12dp">
+    android:background="@drawable/xc_ui_row_hairline"
+    android:paddingStart="20dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="13dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -110,58 +128,55 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="封面方向"
-            android:textSize="17sp"
+            android:textSize="15.5sp"
             android:textStyle="bold"
-            android:textColor="#0C0E12"/>
+            android:textColor="#191A1D"/>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="竖屏封面：海报按 2:3 竖版显示"
-            android:textSize="12sp"
-            android:textColor="#1B2431"
-            android:layout_marginTop="4dp"/>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:background="@drawable/seg_container"
-        android:padding="4dp">
+        android:background="@drawable/xc_ui_seg_container"
+        android:padding="3dp">
 
         <TextView
             android:id="@+id/seg_orient_portrait"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="竖屏"
-            android:textSize="14sp"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="10dp"
-            android:background="@drawable/seg_selected"/>
+            android:textSize="12.5sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"
+            android:background="@drawable/xc_ui_seg_selected"/>
 
         <TextView
             android:id="@+id/seg_orient_landscape"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="横屏"
-            android:textSize="14sp"
-            android:textColor="#1B2431"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="10dp"/>
+            android:textSize="12.5sp"
+            android:textColor="#5F6267"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"/>
     </LinearLayout>
 </LinearLayout>
 
-<!-- 4. Ratio Card -->
+<!-- 3. 封面比例行 -->
 <LinearLayout
+    android:id="@+id/card_ratio"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:background="@drawable/xc_setcard_v2"
-        android:layout_marginHorizontal="16dp"
-    android:padding="20dp"
-    android:layout_marginBottom="12dp">
+    android:background="@drawable/xc_ui_row_hairline"
+    android:paddingStart="20dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="13dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -173,73 +188,138 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="封面比例"
-            android:textSize="17sp"
+            android:textSize="15.5sp"
             android:textStyle="bold"
-            android:textColor="#0C0E12"/>
+            android:textColor="#191A1D"/>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="竖屏比例 2:3（竖版）"
-            android:textSize="12sp"
-            android:textColor="#1B2431"
-            android:layout_marginTop="4dp"/>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:background="@drawable/seg_container"
-        android:padding="4dp">
+        android:background="@drawable/xc_ui_seg_container"
+        android:padding="3dp">
 
         <TextView
             android:id="@+id/seg_ratio_23"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="2:3"
-            android:textSize="14sp"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="10dp"
-            android:background="@drawable/seg_selected"/>
+            android:textSize="12.5sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"
+            android:background="@drawable/xc_ui_seg_selected"/>
 
         <TextView
             android:id="@+id/seg_ratio_34"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="3:4"
-            android:textSize="14sp"
-            android:textColor="#1B2431"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="10dp"/>
+            android:textSize="12.5sp"
+            android:textColor="#5F6267"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"/>
 
         <TextView
             android:id="@+id/seg_ratio_916"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="9:16"
-            android:textSize="14sp"
-            android:textColor="#1B2431"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="10dp"/>
+            android:textSize="12.5sp"
+            android:textColor="#5F6267"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"/>
     </LinearLayout>
 </LinearLayout>
 
-<!-- 7. Wallpaper Card -->
+<!-- 4. 主题切换行（磨砂／素白，壁纸段正上方；切的是整套样子，tv_theme_desc 文案与磨砂布局同口径） -->
 <LinearLayout
+    android:id="@+id/card_theme"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/xc_ui_row_hairline"
+    android:paddingStart="20dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="13dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="主题切换"
+            android:textSize="15.5sp"
+            android:textStyle="bold"
+            android:textColor="#191A1D"/>
+
+        <TextView
+            android:id="@+id/tv_theme_desc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="当前：磨砂（原来的样子：卡片＋壁纸）"
+            android:textSize="12sp"
+            android:textColor="#5F6267"
+            android:layout_marginTop="2dp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@drawable/xc_ui_seg_container"
+        android:padding="3dp">
+
+        <TextView
+            android:id="@+id/seg_theme_mosha"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="磨砂"
+            android:textSize="12.5sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"
+            android:background="@drawable/xc_ui_seg_selected"/>
+
+        <TextView
+            android:id="@+id/seg_theme_subai"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="素白"
+            android:textSize="12.5sp"
+            android:textColor="#5F6267"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="6dp"/>
+    </LinearLayout>
+</LinearLayout>
+
+<!-- 5. 壁纸段（素白下整段隐藏、切回磨砂走老布局，此件在素白布局内恒 GONE，结构照平铺排） -->
+<LinearLayout
+    android:id="@+id/card_wallpaper"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/xc_setcard_v2"
-        android:layout_marginHorizontal="16dp"
-    android:padding="20dp"
-    android:layout_marginBottom="12dp">
+    android:background="@drawable/xc_ui_row_hairline">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="13dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="13dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -251,9 +331,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="壁纸"
-                android:textSize="17sp"
+                android:textSize="15.5sp"
                 android:textStyle="bold"
-                android:textColor="#0C0E12"/>
+                android:textColor="#191A1D"/>
 
             <TextView
                 android:id="@+id/tv_wp_desc"
@@ -261,157 +341,165 @@
                 android:layout_height="wrap_content"
                 android:text="当前：默认壁纸"
                 android:textSize="12sp"
-                android:textColor="#1B2431"
-                android:layout_marginTop="4dp"/>
+                android:textColor="#5F6267"
+                android:layout_marginTop="2dp"/>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:background="@drawable/seg_container"
-            android:padding="4dp">
+            android:background="@drawable/xc_ui_seg_container"
+            android:padding="3dp">
 
             <TextView
                 android:id="@+id/seg_wp_default"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="默认"
-                android:textSize="14sp"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="10dp"
-                android:background="@drawable/seg_selected"/>
+                android:textSize="12.5sp"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"
+                android:background="@drawable/xc_ui_seg_selected"/>
 
             <TextView
                 android:id="@+id/seg_wp_local"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="本地"
-                android:textSize="14sp"
-                android:textColor="#1B2431"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="10dp"/>
+                android:textSize="12.5sp"
+                android:textColor="#5F6267"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"/>
 
             <TextView
                 android:id="@+id/seg_wp_url"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="URL"
-                android:textSize="14sp"
-                android:textColor="#1B2431"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="10dp"/>
+                android:textSize="12.5sp"
+                android:textColor="#5F6267"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"/>
         </LinearLayout>
     </LinearLayout>
 
-    <HorizontalScrollView
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/wp_thumbs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:scrollbars="none">
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:layout_marginTop="2dp">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <ImageView
+            android:id="@+id/thumb_default"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginEnd="6dp"
+            android:scaleType="centerCrop"
+            android:background="@drawable/xc_wp_thumb_mosha"
+            android:src="@drawable/poster_shanjian"
+            app:layout_constraintDimensionRatio="3:4"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/thumb_local"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <ImageView
+            android:id="@+id/thumb_local"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
+            android:scaleType="centerCrop"
+            android:background="@drawable/xc_wp_thumb_mosha"
+            app:layout_constraintDimensionRatio="3:4"
+            app:layout_constraintStart_toEndOf="@id/thumb_default"
+            app:layout_constraintEnd_toStartOf="@id/thumb_url"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <ImageView
+            android:id="@+id/thumb_url"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="6dp"
+            android:scaleType="centerCrop"
+            android:background="@drawable/xc_wp_thumb_mosha"
+            app:layout_constraintDimensionRatio="3:4"
+            app:layout_constraintStart_toEndOf="@id/thumb_local"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"/>
+
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_marginTop="6dp"
+            android:text="默认"
+            android:textSize="12sp"
+            android:textColor="#5F6267"
+            android:gravity="center"
+            app:layout_constraintStart_toStartOf="@id/thumb_default"
+            app:layout_constraintEnd_toEndOf="@id/thumb_default"
+            app:layout_constraintTop_toBottomOf="@id/thumb_default"/>
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginEnd="12dp">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="本地"
+            android:textSize="12sp"
+            android:textColor="#5F6267"
+            android:gravity="center"
+            app:layout_constraintStart_toStartOf="@id/thumb_local"
+            app:layout_constraintEnd_toEndOf="@id/thumb_local"
+            app:layout_constraintTop_toBottomOf="@id/thumb_local"/>
 
-                <ImageView
-                    android:id="@+id/thumb_default"
-                    android:layout_width="80dp"
-                    android:layout_height="120dp"
-                    android:scaleType="centerCrop"
-                    android:background="@drawable/xc_setcard_v2"
-        android:layout_marginHorizontal="16dp"
-                    android:src="@drawable/poster_shanjian"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="默认"
-                    android:textSize="11sp"
-                    android:textColor="#1B2431"
-                    android:gravity="center"
-                    android:layout_marginTop="4dp"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginEnd="12dp">
-
-                <ImageView
-                    android:id="@+id/thumb_local"
-                    android:layout_width="80dp"
-                    android:layout_height="120dp"
-                    android:scaleType="centerCrop"
-                    android:background="@drawable/xc_setcard_v2"
-        android:layout_marginHorizontal="16dp"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="本地"
-                    android:textSize="11sp"
-                    android:textColor="#1B2431"
-                    android:gravity="center"
-                    android:layout_marginTop="4dp"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <ImageView
-                    android:id="@+id/thumb_url"
-                    android:layout_width="80dp"
-                    android:layout_height="120dp"
-                    android:scaleType="centerCrop"
-                    android:background="@drawable/xc_setcard_v2"
-        android:layout_marginHorizontal="16dp"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="URL"
-                    android:textSize="11sp"
-                    android:textColor="#1B2431"
-                    android:gravity="center"
-                    android:layout_marginTop="4dp"/>
-            </LinearLayout>
-        </LinearLayout>
-    </HorizontalScrollView>
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="URL"
+            android:textSize="12sp"
+            android:textColor="#5F6267"
+            android:gravity="center"
+            app:layout_constraintStart_toStartOf="@id/thumb_url"
+            app:layout_constraintEnd_toEndOf="@id/thumb_url"
+            app:layout_constraintTop_toBottomOf="@id/thumb_url"/>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginTop="16dp"
-        android:paddingTop="16dp">
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="13dp"
+        android:paddingBottom="13dp"
+        android:layout_marginTop="4dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="模糊壁纸"
-            android:textSize="15sp"
-            android:textColor="#0C0E12"/>
+            android:textSize="15.5sp"
+            android:textStyle="bold"
+            android:textColor="#191A1D"/>
 
         <Switch
             android:id="@+id/switch_blur"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"/>
+            android:layout_width="47dp"
+            android:layout_height="28dp"
+            android:switchMinWidth="47dp"
+            android:showText="false"
+            android:track="@drawable/xc_ui_switch_track"
+            android:thumb="@drawable/xc_ui_switch_thumb"/>
     </LinearLayout>
 </LinearLayout>
 
+    </LinearLayout>
 </LinearLayout>
 </ScrollView>

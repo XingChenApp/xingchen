@@ -25,6 +25,7 @@ public class EpisodeHoriHolder extends BaseEpisodeHolder {
     public void initView(Episode item) {
         binding.text.setMaxWidth(maxWidth);
         binding.text.setSelected(item.isSelected());
+        binding.text.setTypeface(com.xingchen.tv.theme.SkinSwap.isSubai() && item.isSelected() ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
         binding.text.setText(item.getDisplayName());
         binding.text.setOnClickListener(v -> listener.onItemClick(item));
         binding.text.setOnLongClickListener(v -> {

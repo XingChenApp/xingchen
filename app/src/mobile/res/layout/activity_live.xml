@@ -8,6 +8,16 @@
     android:keepScreenOn="true"
     android:orientation="vertical">
 
+    <!-- 顶栏面（素白，稿通则「顶栏亮面盖住状态栏区连成一片」）：本页无标题栏，
+         只一条亮面盖住状态栏那截——高由 LiveActivity 的 barEatsStatusArea 按
+         状态栏真实占用落（wrap_content＋顶垫吃占用，无占用时塌为 0）。
+         磨砂 activity_live_old 同 id 同类型为 GONE 占位、零出面。 -->
+    <FrameLayout
+        android:id="@+id/top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/xc_bar_face_top" />
+
     <FrameLayout
         android:id="@+id/video"
         android:layout_width="match_parent"
@@ -39,7 +49,7 @@
 
         <include
             android:id="@+id/progress"
-            layout="@layout/view_progress"
+            layout="@layout/view_progress_subai"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
@@ -63,21 +73,19 @@
         <androidx.appcompat.widget.LinearLayoutCompat
             android:id="@+id/liveCurrent"
             android:layout_width="match_parent"
-            android:layout_height="86dp"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="12dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/shape_live"
+            android:layout_height="wrap_content"
+            android:background="@drawable/xc_live_band_bg"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingEnd="10dp">
+            android:paddingStart="16dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="12dp">
 
             <FrameLayout
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:layout_marginEnd="14dp">
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="12dp">
 
                 <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/liveLogo"
@@ -90,10 +98,11 @@
                     android:id="@+id/liveLogoFallback"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
+                    android:background="@drawable/xc_live_logo_bg"
                     android:gravity="center"
                     android:text="TV"
-                    android:textColor="@color/white_90"
-                    android:textSize="20sp"
+                    android:textColor="#F7F5F1"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </FrameLayout>
 
@@ -109,20 +118,21 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="marquee"
                     android:singleLine="true"
-                    android:textColor="@color/white"
-                    android:textSize="17sp"
+                    android:textColor="#191A1D"
+                    android:textSize="16.5sp"
+                    android:textStyle="bold"
                     tools:text="CCTV3" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/liveProgram"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="3dp"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/live_no_epg"
-                    android:textColor="@color/white_80"
-                    android:textSize="13sp" />
+                    android:textColor="#5F6267"
+                    android:textSize="12sp" />
 
                 <com.google.android.material.textview.MaterialTextView
                     android:id="@+id/liveProgramNext"
@@ -132,28 +142,30 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/live_no_epg"
-                    android:textColor="@color/white_70"
-                    android:textSize="13sp" />
+                    android:textColor="#8B8E94"
+                    android:textSize="12sp" />
             </androidx.appcompat.widget.LinearLayoutCompat>
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/liveSource"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:layout_marginStart="8dp"
-                android:background="@null"
+                android:background="@drawable/xc_live_btn"
                 android:contentDescription="@string/live_control_source"
                 android:padding="11dp"
+                android:tint="#191A1D"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_live_source" />
 
             <androidx.appcompat.widget.AppCompatImageView
                 android:id="@+id/liveSetting"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:layout_marginStart="4dp"
-                android:background="@null"
+                android:background="@drawable/xc_live_btn"
                 android:padding="11dp"
+                android:tint="#191A1D"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_control_setting_shadow" />
 
@@ -166,8 +178,8 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
             android:paddingBottom="10dp">
 
             <androidx.recyclerview.widget.RecyclerView
@@ -175,9 +187,10 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="31"
+                android:background="@drawable/xc_col_divider_r"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:paddingEnd="6dp"
+                android:paddingEnd="0dp"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:itemCount="5"
                 tools:listitem="@layout/adapter_group" />
@@ -187,10 +200,11 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="57"
+                android:background="@drawable/xc_col_divider_r"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:paddingStart="6dp"
-                android:paddingEnd="6dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:itemCount="5"
                 tools:listitem="@layout/adapter_channel" />
@@ -202,7 +216,7 @@
                 android:layout_weight="0"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:paddingStart="4dp"
+                android:paddingStart="0dp"
                 android:visibility="gone"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
                 tools:itemCount="5"

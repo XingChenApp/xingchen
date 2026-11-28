@@ -63,6 +63,8 @@ public class SyncPathDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         selected.addAll(SyncFiles.getPaths(Setting.getSyncPaths()));
         expanded.add("");
         selected.forEach(this::expandPath);
@@ -86,7 +88,19 @@ public class SyncPathDialog extends BaseAlertDialog {
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Dialog dialog = super.onCreateDialog(savedInstanceState);
         // 摆位在 show 之前落定（原 onStart 里 setWidth 是出框后改宽，会动一下）
-        setWidth(dialog, ResUtil.isLand(requireContext()) ? 0.52f : 0.92f);
+        // 宽写死 331dp（C1 钉死批：原 setWidth 因子 横0.52/竖0.92，360dp 竖屏 =331.2→331；本框无高代码、高不动）
+        // 高写死 522dp（2026-11-24 补钉，与同批框同口径）：内容实测求和——根内距
+        // 上 16＋下 12＋标题行 32（20sp＋底垫 8）＋摘要两行 36（13sp×2，maxLines=2
+        // 全显形态）＋工具行 46（上距 10＋行高 36）＋目录列表区 328（上距 8＋
+        // maxHeight 320 封顶、区内滚）＋钮行 52（上距 12＋行高 40）＝522；目录再
+        // 多也在列表区内滚（布局 app:maxHeight 既有封顶），总高不随目录数变。
+        if (dialog.getWindow() != null) {
+            android.view.WindowManager.LayoutParams lp = dialog.getWindow().getAttributes();
+            lp.width = ResUtil.dp2px(331);
+            lp.height = ResUtil.dp2px(522);
+            lp.gravity = android.view.Gravity.CENTER;
+            dialog.getWindow().setAttributes(lp);
+        }
         return dialog;
     }
 
@@ -120,6 +134,8 @@ public class SyncPathDialog extends BaseAlertDialog {
                 if (expanded.contains(child)) appendChildren(child, depth + 1);
             }
         } catch (Exception ignored) {
+            // 可忽略：逐目录列表探针，读不动的目录按空目录处理、其余目录照常
+            // 列出，不写任何状态。
         }
     }
 

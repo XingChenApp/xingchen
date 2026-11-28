@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 直播信息带台标 fallback 衬底（统一落码·直播页）：填充 ink #191A1D、圆角 10dp。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#191A1D" />
+    <corners android:radius="10dp" />
+</shape>

@@ -3,7 +3,9 @@ package com.fongmi.android.tv.setting;
 import android.graphics.Color;
 import android.text.TextUtils;
 
+import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.cloud.SecurePrefs;
 import com.github.catvod.utils.Prefers;
 
 /**
@@ -126,16 +128,25 @@ public class SubtitleSetting {
         Prefers.put("subtitle_src_" + src, value);
     }
 
+    // OpenSubtitles API Key 是凭证：准存储走加密轨 SecurePrefs（2026-11-22 明文
+    // 凭证同型补账，件4 ASSRT 同形），默认 SP 里的旧明文经迁移形收口
+    // （写加密→回读校验→删明文，校验不过保留明文并留痕）。
+    private static final String KEY_OPENSUBTITLES_KEY = "subtitle_opensubtitles_key";
+
     public static String getOpenSubtitlesKey() {
-        return Prefers.getString("subtitle_opensubtitles_key", "");
+        return SecurePrefs.readMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_OPENSUBTITLES_KEY);
     }
 
     public static void putOpenSubtitlesKey(String key) {
-        Prefers.put("subtitle_opensubtitles_key", key == null ? "" : key.trim());
+        SecurePrefs.writeMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_OPENSUBTITLES_KEY, key == null ? "" : key.trim());
     }
 
+    // ASSRT token 是凭证：准存储走加密轨 SecurePrefs（2026-11-22 结构账件4），
+    // 默认 SP 里的旧明文经迁移形收口（写加密→回读校验→删明文）。
+    private static final String KEY_ASSRT_TOKEN = "subtitle_assrt_token";
+
     public static String getAssrtToken() {
-        return Prefers.getString("subtitle_assrt_token", "");
+        return SecurePrefs.readMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_ASSRT_TOKEN);
     }
 
     /** 生效 token（照 FongMi 口径）：用户自填的优先，没填就用当前配置顶层 assrt 字段带的。 */
@@ -145,6 +156,6 @@ public class SubtitleSetting {
     }
 
     public static void putAssrtToken(String token) {
-        Prefers.put("subtitle_assrt_token", token == null ? "" : token.trim());
+        SecurePrefs.writeMigrated(App.get(), SecurePrefs.FILE_CREDENTIALS, Prefers.getPrefers(), KEY_ASSRT_TOKEN, token == null ? "" : token.trim());
     }
 }

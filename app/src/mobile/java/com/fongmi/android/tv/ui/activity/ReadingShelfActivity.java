@@ -560,6 +560,7 @@ public class ReadingShelfActivity extends AppCompatActivity {
         try {
             item.setElevation(dp(4));
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingShelfActivity", "ReadingShelfActivity.bookCard failed", ignored);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -809,6 +810,7 @@ public class ReadingShelfActivity extends AppCompatActivity {
                         .closeSessionIfTitle(isTts ? "tts" : "audiobook",
                                 r.bookTitle);
             } catch (Throwable ignored) {
+                android.util.Log.e("ReadingShelfActivity", "ReadingShelfActivity.audioCard failed", ignored);
             }
             removeRecord(r);
             return true;
@@ -1004,6 +1006,7 @@ public class ReadingShelfActivity extends AppCompatActivity {
                 else if (s.bookSourceType == LegadoSource.TYPE_IMAGE) r[2]++;
             }
         } catch (Throwable ignored) {
+            // 静默可忽略：书源计数遍历中单条解析失败只使计数少计该条，纯展示数字、无数据写入（批G处置）
         }
         return r;
     }
@@ -1018,6 +1021,7 @@ public class ReadingShelfActivity extends AppCompatActivity {
             if (latest <= 0) return "";
             return humanTime(latest) + "同步";
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingShelfActivity", "ReadingShelfActivity.syncText failed", ignored);
             return "";
         }
     }
@@ -1053,6 +1057,7 @@ public class ReadingShelfActivity extends AppCompatActivity {
             EdgeVoice v = EdgeVoiceCatalog.find(EdgeVoiceCatalog.builtIn(), id);
             if (v != null) return v.label();
         } catch (Throwable ignored) {
+            android.util.Log.e("ReadingShelfActivity", "ReadingShelfActivity.defaultVoiceLabel failed", ignored);
         }
         return "神经朗读";
     }

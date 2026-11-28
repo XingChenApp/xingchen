@@ -60,6 +60,7 @@ public class Force implements Source.Extractor, ServiceConnection {
         try {
             if (!set.isEmpty()) App.get().unbindService(this);
         } catch (Exception e) {
+            // 可忽略：exit 解绑失败无后果——finally 必清 set，进程退出期服务连接随进程消亡；printStackTrace 仅作残痕。
             e.printStackTrace();
         } finally {
             set.clear();

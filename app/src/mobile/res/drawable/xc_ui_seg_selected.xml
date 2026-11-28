@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 界面设置页分段钮·选中（稿 .seg button.on：background #e9a63b、radius 999px；
+     金影 0 3px 9px -2px rgba(233,166,59,.6) 靠代码 elevation 近似。此金与全局 gold #B8862E 是稿中两个不同值，不混用；
+     仅本页用，不动多页共用的 seg_selected） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="999dp" />
+    <solid android:color="#E9A63B" />
+</shape>

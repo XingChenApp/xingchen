@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 件 6/8：下载页信息弹窗（容量清理报告用）——白毛玻璃面板，单确认钮 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/shape_dialog_glass_white_panel"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/tv_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="提示"
+        android:textColor="#B3000000"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <!-- 正文滚动区（B 组补结构，与素白份同结构）：0dp＋weight 承接框的封顶高——长文案时
+         正文只在本区内滚、下方确认钮恒钉框底可见；短文案时按内容高收。id/类型与素白份全等。 -->
+    <ScrollView
+        android:id="@+id/message_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1">
+
+        <TextView
+            android:id="@+id/tv_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#B3000000"
+            android:textSize="14sp" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/btn_ok"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/shape_shield_btn_yellow"
+        android:gravity="center"
+        android:text="知道了"
+        android:textColor="#B3000000"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+</LinearLayout>

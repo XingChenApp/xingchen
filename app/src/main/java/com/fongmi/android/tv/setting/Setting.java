@@ -536,6 +536,7 @@ public class Setting {
             for (String key : keys) if (key != null && !key.trim().isEmpty() && !result.contains(key.trim())) result.add(key.trim());
             return result;
         } catch (Exception e) {
+            android.util.Log.e("Setting", "csp warmup sites parse failed, returning empty list", e);
             return Collections.emptyList();
         }
     }
@@ -671,6 +672,8 @@ public class Setting {
             }
             return list;
         } catch (Exception e) {
+            // 可忽略：关键词表在去广告/弹幕过滤热路径上被反复读，解析失败回空表
+            // 只是本次不过滤，已存 JSON 不被改写；逐次留痕会刷屏。
             return new java.util.ArrayList<>();
         }
     }
@@ -681,6 +684,7 @@ public class Setting {
             for (String k : keywords) array.put(k);
             Prefers.put("adblock_keywords", array.toString());
         } catch (Exception e) {
+            android.util.Log.e("Setting", "adblock keywords save failed, stored keywords reset to []", e);
             Prefers.put("adblock_keywords", "[]");
         }
     }

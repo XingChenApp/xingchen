@@ -77,6 +77,9 @@ public class LoginStatePathDialog extends BaseAlertDialog {
     private TreeAdapter sdcardAdapter;
     private Runnable callback;
     private Dialog editor;
+    /** 编辑器载荷待消费位（G1 结构改法）：后台读回只写此位，消费在 onStart 或已 start 时直达 */
+    private PreviewPayload pendingEditor;
+    private boolean started;
     private boolean stateLoaded;
     private int loadGeneration;
     private boolean appPanelCollapsed;
@@ -107,6 +110,8 @@ public class LoginStatePathDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         binding.appRecycler.setHasFixedSize(false);
         binding.sdcardRecycler.setHasFixedSize(false);
         binding.appRecycler.addItemDecoration(new SpaceItemDecoration(1, 4));
@@ -147,8 +152,11 @@ public class LoginStatePathDialog extends BaseAlertDialog {
         boolean land = ResUtil.isLand(requireContext());
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        params.width = (int) (screenWidth * (land ? 0.82f : 0.96f));
+        // 宽写死 346dp（C1 钉死批：原公式 屏宽×(横0.82/竖0.96)，360dp 竖屏 =345.6→346；高 屏高×0.86 百分比无 dp 基线、停下登记）
+        params.width = ResUtil.dp2px(346);
         params.height = (int) (screenHeight * (land ? 0.96f : 0.86f));
+        // 显式居中（第五轮修复件 6）：原靠窗默认居中、位置不错，只补显式性，尺寸形态不动
+        params.gravity = Gravity.CENTER;
         window.setAttributes(params);
         window.setLayout(params.width, params.height);
         ViewGroup.LayoutParams rootParams = binding.getRoot().getLayoutParams();
@@ -158,12 +166,25 @@ public class LoginStatePathDialog extends BaseAlertDialog {
 
     public void onStart() {
         super.onStart();
+        started = true;
+        // 待消费载荷在 onStart 消费（框架保证此刻宿主活着，生命周期契约而非判活）
+        if (pendingEditor != null) {
+            PreviewPayload payload = pendingEditor;
+            pendingEditor = null;
+            showEditor(payload);
+        }
         if (getDialog() == null) return;
         setCancelable(false);
         getDialog().setCanceledOnTouchOutside(false);
         if (!appPanelCollapsed) binding.appRecycler.requestFocus();
         else if (!sdcardPanelCollapsed) binding.sdcardRecycler.requestFocus();
         else binding.appTitle.requestFocus();
+    }
+
+    @Override
+    public void onStop() {
+        started = false;
+        super.onStop();
     }
 
     @Override
@@ -444,7 +465,14 @@ public class LoginStatePathDialog extends BaseAlertDialog {
             try {
                 LoginStateSync.TextPreview preview = LoginStateSync.preview(path);
                 PreviewPayload payload = PreviewPayload.create(preview);
-                App.post(() -> showEditor(payload));
+                // 结果只写待消费位：已 start 直达 showEditor，未 start 等 onStart 消费（G1 结构改法）
+                App.post(() -> {
+                    pendingEditor = payload;
+                    if (started) {
+                        pendingEditor = null;
+                        showEditor(payload);
+                    }
+                });
             } catch (Exception e) {
                 App.post(() -> Notify.show(e.getMessage()));
             }

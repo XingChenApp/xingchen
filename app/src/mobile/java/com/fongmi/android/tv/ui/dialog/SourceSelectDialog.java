@@ -72,8 +72,9 @@ public class SourceSelectDialog extends Dialog {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        binding = DialogSourceSelectBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogSourceSelectBinding.inflate(getLayoutInflater()) : DialogSourceSelectBinding.bind(getLayoutInflater().inflate(R.layout.dialog_source_select_old, null, false));
         setContentView(binding.getRoot());
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
 
         Window window = getWindow();
         if (window != null) {
@@ -167,11 +168,16 @@ public class SourceSelectDialog extends Dialog {
                     }
                 }
             } catch (Exception e) {
+                // 可忽略：ext 解析失败按高级配置打开，用户仍可查看编辑
                 startAdvanced = true;
             }
 
             Dialog dialog = new Dialog(ctx, android.R.style.Theme_Translucent_NoTitleBar);
             dialog.setContentView(R.layout.dialog_py_ext_config);
+            // 素白面（金框批补缺）：内嵌配置框浅玻璃＋墨字两皮同形，素白只把框面换金线双框定式
+            // （SkinSwap.dialogFrame，磨砂空转、dialog_glass 原面一字不动）。
+            android.view.ViewGroup extContent = dialog.findViewById(android.R.id.content);
+            if (extContent != null && extContent.getChildCount() > 0) com.xingchen.tv.theme.SkinSwap.dialogFrame(extContent.getChildAt(0));
             dialog.setCanceledOnTouchOutside(true);
             dialog.setCancelable(true);
             if (dialog.getWindow() != null) {
@@ -287,7 +293,8 @@ public class SourceSelectDialog extends Dialog {
         // 事件管线是干净的（VodConfig.postEvent → EventBus），弹窗此前只是没订阅。
         try {
             EventBus.getDefault().register(this);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            android.util.Log.e("SourceSelectDialog", "EventBus register failed", e);
         }
     }
 
@@ -295,7 +302,8 @@ public class SourceSelectDialog extends Dialog {
     protected void onStop() {
         try {
             EventBus.getDefault().unregister(this);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            android.util.Log.e("SourceSelectDialog", "EventBus unregister failed", e);
         }
         super.onStop();
     }
@@ -318,6 +326,7 @@ public class SourceSelectDialog extends Dialog {
                 com.fongmi.android.tv.bean.Site home = VodConfig.get().getHome();
                 if (home != null && home.getKey() != null) currentKey = home.getKey();
             } catch (Exception ignored) {
+                // 可忽略：主页站键取不到沿用旧 currentKey，列表刷新照常
             }
             adapter = new SourceSelectAdapter(filteredSites, currentKey, site -> {
                 dismiss();

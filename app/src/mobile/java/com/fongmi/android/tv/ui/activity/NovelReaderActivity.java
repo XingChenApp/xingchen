@@ -357,6 +357,7 @@ public class NovelReaderActivity extends AppCompatActivity {
             if (rule != null) f.setRuleUrl(rule.getUrl());
             return f;
         } catch (Throwable t) {
+            android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.buildTopBar failed", t);
             return null;
         }
     }
@@ -517,6 +518,7 @@ public class NovelReaderActivity extends AppCompatActivity {
         try {
             ttsBtn.setElevation(dp(6));
         } catch (Throwable ignored) {
+            android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.buildBottomBar failed", ignored);
         }
         LinearLayout.LayoutParams ttslp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -992,6 +994,7 @@ public class NovelReaderActivity extends AppCompatActivity {
                     tf = android.graphics.Typeface.createFromFile(path);
                 }
             } catch (Throwable ignored) {
+                android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.applyTextStyle failed", ignored);
             }
         }
         tvContent.setTypeface(tf);
@@ -1197,6 +1200,7 @@ public class NovelReaderActivity extends AppCompatActivity {
                     return rs.text;
                 }
             } catch (Throwable ignored) {
+                android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.resolveText failed", ignored);
             }
         }
         // Legado 书源：按书源规则抓正文
@@ -1434,7 +1438,8 @@ public class NovelReaderActivity extends AppCompatActivity {
                             .saveNovelChapter(this, key, nextIdx, text);
                 }
             } catch (Throwable ignored) {
-            } finally {
+                android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.preloadNextChapter failed", ignored);
+} finally {
                 if (preloadingFor == nextIdx) preloadingFor = -1;
             }
         });
@@ -1519,6 +1524,7 @@ public class NovelReaderActivity extends AppCompatActivity {
                             (scrollView.getScrollY() - top) * 1f / denom));
                 }
             } catch (Throwable ignored) {
+                android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.currentFraction failed", ignored);
             }
         }
         try {
@@ -1528,6 +1534,7 @@ public class NovelReaderActivity extends AppCompatActivity {
             int max = Math.max(1, tvContent.getHeight() - scrollView.getHeight());
             return Math.min(1f, Math.max(0f, scrollView.getScrollY() * 1f / max));
         } catch (Throwable t) {
+            android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.currentFraction failed", t);
             return 0f;
         }
     }
@@ -1548,12 +1555,14 @@ public class NovelReaderActivity extends AppCompatActivity {
                     return;
                 }
             } catch (Throwable ignored) {
+                android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.scrollToFraction failed", ignored);
             }
         }
         try {
             int max = Math.max(1, tvContent.getHeight() - scrollView.getHeight());
             scrollView.scrollTo(0, (int) (frac * max));
         } catch (Throwable ignored) {
+            android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.scrollToFraction failed", ignored);
         }
     }
 
@@ -1613,6 +1622,7 @@ public class NovelReaderActivity extends AppCompatActivity {
                             session.currentChapter().name, session.chapterUrl,
                             Math.round(fraction * 10000));
                 } catch (Throwable ignored) {
+                    android.util.Log.e("NovelReaderActivity", "NovelReaderActivity.saveProgressAt failed", ignored);
                 }
             }
             return;

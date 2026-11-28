@@ -3,9 +3,12 @@ package com.fongmi.android.tv.ui.dialog;
 import android.app.Activity;
 import android.content.Intent;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -103,11 +106,13 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
 
     @Override
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogTrackBinding.inflate(inflater, container, false);
+        return binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? DialogTrackBinding.inflate(inflater, container, false) : DialogTrackBinding.bind(inflater.inflate(R.layout.dialog_track_old, container, false));
     }
 
     @Override
     protected void initView() {
+        // 弹窗框换皮（统一落码规格 §2）：内容视图就绪后对根视图调一次，根背景由 SkinSwap 接管
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         binding.recycler.setItemAnimator(null);
         binding.recycler.setHasFixedSize(true);
         binding.recycler.setAdapter(adapter);
@@ -223,6 +228,8 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
             binding.aiRealtime.setText(enabled ? "AI实时字幕·开" : "AI实时字幕");
             binding.aiRealtime.setTextColor(enabled ? 0xFFE8A33D : 0xB3000000);
         } catch (Exception ignored) {
+            // 可忽略：AI 实时字幕文案是附带展示，探针失败只是文案不刷新，
+            // 字幕功能本身不受影响。
         }
     }
 
@@ -315,11 +322,11 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
         dstSpinner.setSelection(0);
         layout.addView(dstSpinner);
 
-        new AlertDialog.Builder(activity)
+        AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("选择翻译语言")
                 .setView(layout)
                 .setNegativeButton("取消", null)
-                .setPositiveButton("下一步", (dialog, which) -> {
+                .setPositiveButton("下一步", (d, which) -> {
                     String srcLang = AiSubtitleTranslator.LANG_CODES[srcSpinner.getSelectedItemPosition()];
                     String targetLang = AiSubtitleTranslator.LANG_CODES[dstSpinner.getSelectedItemPosition()];
                     if (srcLang.equals(targetLang)) {
@@ -328,8 +335,9 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
                     }
                     onSelected.onSelected(srcLang, targetLang);
                 })
-                .create()
-                .show();
+                .create();
+        applyAiDialogFrame(dialog);
+        dialog.show();
     }
 
     private interface OnLangPairSelected {
@@ -428,9 +436,26 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
                 .setView(layout)
                 .setCancelable(false)
                 .create();
+        applyAiDialogFrame(translateProgressDialog);
         translateProgressDialog.show();
         translateHost = activity;
         activity.getLifecycle().addObserver(translateHostObserver);
+    }
+
+    /** AI 翻译两框（选语言/翻译进度）的窗定式（全应用居中框口径）：宽 331 钉死、
+     *  显式居中、淡入淡出，全部在 show 之前落定；框面按皮分流——素白窗底换定式
+     *  实底框 xc_dlg_frame_subai，磨砂不设窗底、保持平台原面逐值不动。
+     *  两框原为平台 AlertDialog 裸建（无钉宽、无显式居中、无分皮），功能与流程不动。 */
+    private void applyAiDialogFrame(AlertDialog dialog) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        Window window = dialog.getWindow();
+        window.setWindowAnimations(R.style.HkDialogFade); // 统一淡入淡出 200ms
+        WindowManager.LayoutParams params = window.getAttributes();
+        params.width = ResUtil.dp2px(331);
+        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        params.gravity = Gravity.CENTER;
+        window.setAttributes(params);
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) window.setBackgroundDrawableResource(R.drawable.xc_dlg_frame_subai);
     }
 
     private void updateTranslateProgress(int done, int total) {
@@ -447,6 +472,8 @@ public final class TrackDialog extends BaseBottomSheetDialog implements TrackAda
             try {
                 translateProgressDialog.dismiss();
             } catch (Exception ignored) {
+                // 可忽略：销毁期关进度窗的拆除动作，其后字段置 null，
+                // 失败无后续使用者。
             }
             translateProgressDialog = null;
         }

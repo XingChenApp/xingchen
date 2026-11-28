@@ -91,8 +91,10 @@ public class PlaybackRemoteSyncDialog extends BaseAlertDialog {
         boolean land = ResUtil.isLand(requireContext());
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.getDecorView().setPadding(0, 0, 0, 0);
-        params.width = (int) (screenWidth * (land ? 0.72f : 0.94f));
+        // 宽写死 338dp（C1 钉死批：原公式 屏宽×(横0.72/竖0.94)，360dp 竖屏 =338.4→338；高 竖 WRAP/横 屏高×0.96 百分比、无 dp 基线、停下登记）
+        params.width = ResUtil.dp2px(338);
         params.height = land ? (int) (screenHeight * 0.96f) : WindowManager.LayoutParams.WRAP_CONTENT;
+        params.gravity = Gravity.CENTER; // 居中显式落定（第六轮修复件 4：原靠窗缺省居中、无明写；尺寸形态不动）
         window.setAttributes(params);
         window.setLayout(params.width, params.height);
         ViewGroup.LayoutParams rootParams = binding.root.getLayoutParams();
@@ -119,6 +121,8 @@ public class PlaybackRemoteSyncDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         setupInputs();
         showList();
     }

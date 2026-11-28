@@ -85,7 +85,8 @@ public class ProxyDialog extends BaseAlertDialog {
         WindowManager.LayoutParams params = window.getAttributes();
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         float density = getResources().getDisplayMetrics().density;
-        params.width = Math.min((int) (screenWidth * 0.94), (int) (700 * density));
+        // 宽写死 338dp（C1 钉死批：原公式 min(屏宽×0.94, 700dp)，360dp 竖屏 =338.4→338；本框无高代码、高不动）
+        params.width = (int) (338 * density);
         window.setAttributes(params);
     }
 
@@ -95,6 +96,8 @@ public class ProxyDialog extends BaseAlertDialog {
 
     @Override
     protected void initView() {
+        // 素白面（W5 项18）：本框自有浅面板＋墨字在两皮同形，素白只把框面换 xc_dlg_frame_subai（SkinSwap.dialogFrame，磨砂空转、原面板一字不动）；字底两皮自洽，不另翻色。
+        com.xingchen.tv.theme.SkinSwap.dialogFrame(binding.getRoot());
         binding.etProxyUrl.setText(Setting.getShellProxyUrl());
         workingRules = Setting.getShellProxyRules();
         if (TextUtils.isEmpty(workingRules)) workingRules = "{\"proxy\":[]}";

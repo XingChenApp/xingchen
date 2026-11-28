@@ -82,6 +82,7 @@ public class CatMessage implements Process {
         try {
             latch.await(Math.max(1000, timeout), TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
+            // 静默可忽略：等待被中断与超时同路：finally 照常释放 WebView，结果由 hit 是否命中表达
         } finally {
             // 命中、出错、超时都要释放：WebView 占用原生资源，且不停会在后台继续加载
             release(holder);
@@ -109,6 +110,7 @@ public class CatMessage implements Process {
                 webView.stop(false);
                 webView.destroy();
             } catch (Exception ignored) {
+                // 静默可忽略：WebView 销毁清理失败无后续依赖：该实例已停用不再复用
             }
         });
     }
@@ -136,6 +138,7 @@ public class CatMessage implements Process {
         try {
             return JsonParser.parseString(body).getAsJsonObject();
         } catch (Exception ignored) {
+            // 静默可忽略：请求体非 JSON 即空对象，调用方按无参数处理，是该接口的既定容错
             return new JsonObject();
         }
     }

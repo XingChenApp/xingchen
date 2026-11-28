@@ -5270,7 +5270,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
         });
         putFunction("fileExist", args -> {
             // 8.83 JSEngine.java:1574 @JSAnnotation(returnType=BOOL)：JS 侧拿到的是真布尔。
-            // 曾回字符串 "false"——JS 里非空字符串为真，红果代理 if(!fileExist(...)) 永不成立、
+            // 曾回字符串 "false"——JS 里非空字符串为真，短剧代理 if(!fileExist(...)) 永不成立、
             // 密文从不下载、只回 45 字节报错文本（真机+字节级实证）。
             // 环13：包内 libs 已按官落全局 libs/，全局路径直查即命中；旧自造
             // 「全局 miss 回退规则 libs」层随落点修回一并摘除（官无此层）。
@@ -9897,7 +9897,7 @@ public class HkJsRuntime implements HkSelector.JsEvaluator, Parser.JsEvaluator {
                 f = new File(f, name);
             }
             if (f.getParentFile() != null) f.getParentFile().mkdirs();
-            // 毒文件根治（红果冷播可行性 §四）：最终路径「存在即完整」。
+            // 毒文件根治（短剧冷播可行性 §四）：最终路径「存在即完整」。
             // 同目标的历史临时文件先清（60 分钟前的 .part-<唯一> 残留；在途的并发下载因年轻跳过；
             // P0 预热的固定名 X.part 不带 "-<唯一>" 后缀，不会被扫到）。
             sweepStalePartFiles(f);
@@ -13849,7 +13849,7 @@ private String wrapTryScript(String script) {
 
     // ---- JavaAdapter 垫片（星辰适配，2026-10-16）----
     // 原生 JavaAdapter 靠运行时生成字节码，安卓 ART 上抛 java.lang.Error：穿透 JS 的
-    // try/catch、也穿透宿主 catch(Exception)，红果代理真机实证回 200 空包。海阔规则
+    // try/catch、也穿透宿主 catch(Exception)，短剧代理真机实证回 200 空包。海阔规则
     // 常用 new JavaAdapter(接口, js对象)（如 Enumeration 懒解密流）——接口情形一律走
     // java.lang.reflect.Proxy（ART 支持），回调时在调用线程进 Context 执行 JS 函数；
     // 抽象类情形自 2026-11-13 起，已知七父类（hikerPop 用集）走 HkJsAdapterBridges

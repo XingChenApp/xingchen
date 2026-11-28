@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 条目双线框（稿 §5 .frame-twin）叠画版：绕条目整体（图＋剧名条一体）外圈，
+     只作 foreground 叠画、不占版面、不吃间距（条目 padding/margin 一字不动，
+     图缘仍 16dp）。由外向内：外线 1dp rgba(25,26,29,.72) 圆角 10 →
+     衬层 2dp #FDFCF9 → 内金线 1dp rgba(184,134,46,.9) 圆角 8；
+     最上层保留原 ripple 按压反馈（mask 圆角随外框改 10）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="10dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#B8191A1D" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="9dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="2dp" android:color="#FDFCF9" />
+        </shape>
+    </item>
+    <item
+        android:bottom="3dp"
+        android:left="3dp"
+        android:right="3dp"
+        android:top="3dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="8dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="#E6B8862E" />
+        </shape>
+    </item>
+    <item>
+        <ripple android:color="?attr/colorControlHighlight">
+            <item android:id="@android:id/mask">
+                <shape android:shape="rectangle">
+                    <solid android:color="@android:color/white" />
+                    <corners android:radius="10dp" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+</layer-list>

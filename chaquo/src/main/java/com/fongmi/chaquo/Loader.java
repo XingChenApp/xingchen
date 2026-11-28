@@ -115,7 +115,8 @@ public class Loader {
         if (o == null) return;
         try {
             o.close();
-        } catch (Throwable ignored) {
+        } catch (Throwable th) {
+            SpiderDebug.log("python-spider", th);
         }
     }
 
@@ -237,6 +238,7 @@ public class Loader {
                     try {
                         bytes = java.nio.file.Files.readAllBytes(f.toPath());
                     } catch (Exception readEx) {
+                        SpiderDebug.log("python-spider", "readAllBytes failed, fallback FileInputStream: %s", readEx.getMessage());
                         // Files.readAllBytes 对中文路径可能失败，fallback 用 FileInputStream
                         java.io.FileInputStream fis = null;
                         try {
@@ -246,7 +248,7 @@ public class Loader {
                             while (offset < buf.length && (n = fis.read(buf, offset, buf.length - offset)) != -1) offset += n;
                             bytes = buf;
                         } finally {
-                            if (fis != null) try { fis.close(); } catch (Exception ignored) {}
+                            if (fis != null) try { fis.close(); } catch (Exception closeEx) { SpiderDebug.log("python-spider", closeEx); }
                         }
                     }
                     return new String(bytes, StandardCharsets.UTF_8);

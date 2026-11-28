@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.player;
 
+import android.util.Log;
 import android.text.TextUtils;
 
 import com.fongmi.android.tv.App;
@@ -160,7 +161,7 @@ public class ParseJob implements ParseCallback {
         try {
             jsonParse(item, webUrl, false);
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e("ParseJob", "jsonParse failed from=" + item.getName(), e);
         } finally {
             latch.countDown();
         }

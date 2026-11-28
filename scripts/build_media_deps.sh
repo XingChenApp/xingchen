@@ -244,6 +244,44 @@ PYEOF2
   add_media_jar_dependency "org.brotli:dec"
 }
 
+patch_decoder_flac_publish() {
+  # Upstream decoder_flac does not apply the publish plugin (Google Maven never
+  # ships media3-decoder-flac); add it so :lib-decoder-flac can publish like the
+  # other modules. Idempotent; the tree is reset by clone_or_update each run.
+  local file="$MEDIA_DIR/libraries/decoder_flac/build.gradle.kts"
+  [[ -f "$file" ]] || return 0
+  if grep -q 'id("media3.publish")' "$file"; then
+    return 0
+  fi
+  perl -0pi -e 's/plugins \{ id\("media3\.android-library"\) \}/plugins {\n  id("media3.android-library")\n  id("media3.publish")\n}/' "$file"
+  grep -q 'id("media3.publish")' "$file" || {
+    echo "Failed to add media3.publish to decoder_flac build file" >&2
+    exit 1
+  }
+  echo "Added media3.publish plugin to decoder_flac."
+}
+
+ensure_libflac() {
+  # decoder_flac's native build needs the xiph libflac sources nested in its
+  # jni directory. clone_or_update resets the media tree, so (re)fetch libflac
+  # afterwards, pinned to the commit recorded in media-lock.json.
+  local libflac_dir="$MEDIA_DIR/libraries/decoder_flac/src/main/jni/libflac"
+  local commit
+  commit="$(awk '/"libflac"/ { in_block = 1 } in_block && /"commit"/ { line = $0; sub(/^.*: *"/, "", line); sub(/".*$/, "", line); print line; exit }' "$LOCK_FILE")"
+  require_value fongmi_media.libflac.commit "$commit"
+  if [[ -d "$libflac_dir/.git" ]]; then
+    if [[ "$(git -C "$libflac_dir" rev-parse HEAD 2>/dev/null)" == "$commit" ]]; then
+      return 0
+    fi
+    git -C "$libflac_dir" fetch origin
+    git -C "$libflac_dir" checkout --force --detach "$commit"
+    return 0
+  fi
+  echo "Cloning xiph/flac into $libflac_dir"
+  git clone https://github.com/xiph/flac.git "$libflac_dir"
+  git -C "$libflac_dir" checkout --force --detach "$commit"
+}
+
 apply_media_patches() {
   local patch_dir="$THIRD_PARTY_DIR/patches"
   local patch_file
@@ -379,6 +417,8 @@ publish_media() {
   apply_media_build_mirrors
   patch_media_release_version "$media_version"
   patch_media_pom_workaround
+  patch_decoder_flac_publish
+  ensure_libflac
   prepare_media_compile_sdk
   patch_media_build_tools
 
@@ -390,6 +430,7 @@ publish_media() {
     lib-datasource-okhttp
     lib-datasource-rtmp
     lib-decoder
+    lib-decoder-flac
     lib-effect
     lib-exoplayer
     lib-exoplayer-dash

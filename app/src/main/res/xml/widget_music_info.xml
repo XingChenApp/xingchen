@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 音乐小部件：横向 4 格 × 1 格窄条；日常刷新由播放服务状态推送，另设系统
+     周期刷新取平台下限 30 分钟一档：进程被强杀后没有任何代码能跑，桌面会停在
+     被杀前最后一帧，靠这一档 onUpdate 读盘上断点把面纠回真值（自愈上限就是
+     这一档的间隔；强行停止后系统封杀广播、手动重开 App 前无解，属平台硬限） -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="56dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="56dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_music"
+    android:previewLayout="@layout/widget_music"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

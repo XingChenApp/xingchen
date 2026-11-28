@@ -24,12 +24,19 @@ public class SubtitleSettingsActivity extends BaseActivity {
 
     @Override
     protected ViewBinding getBinding() {
-        binding = ActivitySubtitleSettingsBinding.inflate(getLayoutInflater());
+        binding = com.xingchen.tv.theme.SkinSwap.isSubai() ? ActivitySubtitleSettingsBinding.inflate(getLayoutInflater()) : ActivitySubtitleSettingsBinding.bind(getLayoutInflater().inflate(R.layout.activity_subtitle_settings_old, null, false));
         return binding;
     }
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        // 素白顶栏配套（照 HistoryActivity 样本）：顶栏亮面盖住状态栏区、根顶垫转给顶栏；磨砂无顶栏、不动。
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            setSupportActionBar(binding.toolbar);
+            com.xingchen.tv.theme.SkinSwap.rootTopToBar(binding.getRoot());
+            com.xingchen.tv.theme.SkinSwap.barEatsStatusArea(binding.toolbar);
+        }
+        applySkin();
         boolean subEnable = SubtitleSetting.isEnabled();
         binding.switchSubEnable.setChecked(subEnable);
         binding.switchSubEnable.setOnCheckedChangeListener((b, c) -> {
@@ -158,6 +165,28 @@ public class SubtitleSettingsActivity extends BaseActivity {
         });
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applySkin();
+    }
+
+    /** 本页皮面按当前皮重绘：页面底走 SkinSwap 统一口径（素白暖柔白三段／磨砂清底透壁纸）。 */
+    private void applySkin() {
+        com.xingchen.tv.theme.SkinSwap.pageBackground(binding.getRoot());
+    }
+
+    /** 选项 chip 按态落形：素白＝金线双框签（xc_chip_twin_on/off＋选中深金字加粗）；磨砂＝现行 xc_seg_selected 口径一字不改。 */
+    private void setChip(android.widget.TextView v, boolean selected) {
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            v.setBackgroundResource(selected ? R.drawable.xc_chip_twin_on : R.drawable.xc_chip_twin_off);
+            v.setTextColor(selected ? 0xFF7A5410 : 0xFF191A1D);
+            v.setTypeface(null, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        } else {
+            v.setBackgroundResource(selected ? R.drawable.xc_seg_selected : 0);
+        }
+    }
+
     private void updateSubCardsVisibility(boolean enable) {
         int v = enable ? View.VISIBLE : View.GONE;
         binding.cardSubSize.setVisibility(v);
@@ -172,13 +201,23 @@ public class SubtitleSettingsActivity extends BaseActivity {
 
     private void updateSubSizeUI() {
         String s = SubtitleSetting.getSizeMode();
-        binding.subSizeSmall.setBackgroundResource("small".equals(s) ? R.drawable.xc_seg_selected : 0);
-        binding.subSizeMedium.setBackgroundResource("medium".equals(s) ? R.drawable.xc_seg_selected : 0);
-        binding.subSizeLarge.setBackgroundResource("large".equals(s) ? R.drawable.xc_seg_selected : 0);
+        setChip(binding.subSizeSmall, "small".equals(s));
+        setChip(binding.subSizeMedium, "medium".equals(s));
+        setChip(binding.subSizeLarge, "large".equals(s));
     }
 
     private void updateSubColorUI() {
         int c = SubtitleSetting.hasCustomColor() ? SubtitleSetting.getColor() : Color.WHITE;
+        if (com.xingchen.tv.theme.SkinSwap.isSubai()) {
+            // 素白＝稿 .cdot.on：选中点换金圈版底图、其余恒亮（不走磨砂的 alpha 压暗口径）。
+            binding.colorWhite.setBackgroundResource(c == Color.WHITE ? R.drawable.xc_cdot_white_sel_subai : R.drawable.xc_cdot_white_subai);
+            binding.colorYellow.setBackgroundResource(c == Color.YELLOW ? R.drawable.xc_cdot_yellow_sel_subai : R.drawable.xc_cdot_yellow_subai);
+            binding.colorRed.setBackgroundResource(c == Color.RED ? R.drawable.xc_cdot_red_sel_subai : R.drawable.xc_cdot_red_subai);
+            binding.colorGreen.setBackgroundResource(c == Color.GREEN ? R.drawable.xc_cdot_green_sel_subai : R.drawable.xc_cdot_green_subai);
+            binding.colorCyan.setBackgroundResource(c == Color.CYAN ? R.drawable.xc_cdot_cyan_sel_subai : R.drawable.xc_cdot_cyan_subai);
+            binding.colorBlue.setBackgroundResource(c == Color.BLUE ? R.drawable.xc_cdot_blue_sel_subai : R.drawable.xc_cdot_blue_subai);
+            return;
+        }
         float sel = 1.0f, unsel = 0.45f;
         binding.colorWhite.setAlpha(c == Color.WHITE ? sel : unsel);
         binding.colorYellow.setAlpha(c == Color.YELLOW ? sel : unsel);
@@ -190,26 +229,26 @@ public class SubtitleSettingsActivity extends BaseActivity {
 
     private void updateSubPosUI() {
         String p = SubtitleSetting.getPositionMode();
-        binding.posTop.setBackgroundResource("top".equals(p) ? R.drawable.xc_seg_selected : 0);
-        binding.posMiddle.setBackgroundResource("middle".equals(p) ? R.drawable.xc_seg_selected : 0);
-        binding.posBottom.setBackgroundResource("bottom".equals(p) ? R.drawable.xc_seg_selected : 0);
+        setChip(binding.posTop, "top".equals(p));
+        setChip(binding.posMiddle, "middle".equals(p));
+        setChip(binding.posBottom, "bottom".equals(p));
     }
 
     private void updateSubDelayUI() {
         int d = (int) (SubtitleSetting.getDelayMs() / 1000L);
-        binding.delayM2.setBackgroundResource(d == -2 ? R.drawable.xc_seg_selected : 0);
-        binding.delayM1.setBackgroundResource(d == -1 ? R.drawable.xc_seg_selected : 0);
-        binding.delay0.setBackgroundResource(d == 0 ? R.drawable.xc_seg_selected : 0);
-        binding.delayP1.setBackgroundResource(d == 1 ? R.drawable.xc_seg_selected : 0);
-        binding.delayP2.setBackgroundResource(d == 2 ? R.drawable.xc_seg_selected : 0);
+        setChip(binding.delayM2, d == -2);
+        setChip(binding.delayM1, d == -1);
+        setChip(binding.delay0, d == 0);
+        setChip(binding.delayP1, d == 1);
+        setChip(binding.delayP2, d == 2);
     }
 
     private void updateSubLangUI() {
         String l = SubtitleSetting.getLang();
-        binding.langCnFirst.setBackgroundResource("cn_first".equals(l) ? R.drawable.xc_seg_selected : 0);
-        binding.langCnS.setBackgroundResource("cn_s".equals(l) ? R.drawable.xc_seg_selected : 0);
-        binding.langCnT.setBackgroundResource("cn_t".equals(l) ? R.drawable.xc_seg_selected : 0);
-        binding.langEn.setBackgroundResource("en".equals(l) ? R.drawable.xc_seg_selected : 0);
+        setChip(binding.langCnFirst, "cn_first".equals(l));
+        setChip(binding.langCnS, "cn_s".equals(l));
+        setChip(binding.langCnT, "cn_t".equals(l));
+        setChip(binding.langEn, "en".equals(l));
     }
 
     private void updateOpensubUI() {
