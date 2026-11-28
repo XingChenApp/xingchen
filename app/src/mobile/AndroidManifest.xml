@@ -142,11 +142,6 @@
              documentLaunchMode=never 与旧条目及 HomeActivity 同口径，不许改 taskAffinity/launchMode。 -->
 
         <!-- 均衡器独立屏（S-53）：EQ 整套从工具面子面搬家成独立页，宿主 PlayerRoot 经 onEqClick 拉起 -->
-        <activity
-            android:name=".ui.music.player.MusicEqActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
-            android:screenOrientation="fullUser"
-            android:theme="@style/Theme.XingChen.Music" />
 
 
 
